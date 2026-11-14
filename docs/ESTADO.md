@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14, inicio de la Fase 2
+**Última actualización:** 2026-11-14, fin de la Fase 2
 
 ## Cómo retomar
 
@@ -18,7 +18,7 @@
 |---|---|
 | 0 Preparación | ✅ hecha y respondida |
 | 1 Esqueleto y despliegue | ✅ código y build en Vercel OK · ⏳ falta: ver `api/diag` en el preview (protegido por Vercel Auth), variables en Vercel, claves en `.env`, borrar `diag` |
-| 2 Base de datos | 🔄 en curso |
+| 2 Base de datos | ✅ esquema, RLS, RPC, vista y seed aplicados; 13 pruebas de seguridad OK · ⏳ revisión crítica de Fable pendiente (estaba saturado) |
 | 2–9 | pendientes |
 
 ## Datos clave (sin secretos)
@@ -64,3 +64,12 @@ Al responder, marcar la casilla y anotar la decisión.
 - `api/diag` es **temporal**: borrarlo (y quitarlo de `AV_APIS` en `index.php`) cuando se lea su resultado en el preview.
 - Local: `C:/xampp/php/php.exe -d extension=pdo_pgsql -S localhost:8765 index.php`.
 - PDO con el usuario `postgres` se salta la RLS: todo endpoint público es de solo lectura y con parámetros; escrituras públicas solo por RPC.
+
+## Base de datos (Fase 2)
+
+- Esquema: `database/schema.sql` (migraciones `aquaviva_schema_v1` y `registrar_lectura_429` en Supabase). Seed: `database/seed.sql`, generado por un script (regiones y sectores de `frontend/assets/geo/*.geojson`, 9 parcelas de ejemplo, AR-001 activo, AR-002 y AR-003 inactivos).
+- Tokens de prototipos: **sha256** con `pgcrypto.digest` (son aleatorios de 256 bits; bcrypt no aporta con esa entropía). El texto plano está solo en `firmware/secrets.local.txt` (ignorado).
+- Tabla `parcelas` con `prioridades text[]` (las 8 del reto) además de `prioridad` (las 3 del prompt). `cultivos.valor_forraje` añadido (lo pide el reto). `datos_nasa.producto` admite también `NDVI` y `SMAP`.
+- Pruebas: `bash database/pruebas_seguridad.sh` (luego `delete from lecturas where fuente='prueba'`).
+- Aviso del Security Advisor «Public Can Execute SECURITY DEFINER Function» en `registrar_lectura`: **intencional** (el ESP-01 llama sin sesión; la función valida token, rango y frecuencia).
+- Ubicación de AR-001 = la de la demo, `ubicacion_verificada = false` hasta medir en campo (altura, umbral y GPS).

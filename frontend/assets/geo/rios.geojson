@@ -1,0 +1,123 @@
+{
+ "type": "FeatureCollection",
+ "name": "rios",
+ "nota": "Trazado muy aproximado, solo referencia visual",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Río Yaque del Norte",
+    "aproximado": true
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.9,
+      19.628
+     ],
+     [
+      -70.96,
+      19.622
+     ],
+     [
+      -71.01,
+      19.618
+     ],
+     [
+      -71.05,
+      19.612
+     ],
+     [
+      -71.09,
+      19.624
+     ],
+     [
+      -71.14,
+      19.645
+     ],
+     [
+      -71.19,
+      19.672
+     ],
+     [
+      -71.24,
+      19.7
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Río Mao",
+    "aproximado": true
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -71.12,
+      19.48
+     ],
+     [
+      -71.1,
+      19.515
+     ],
+     [
+      -71.084,
+      19.54
+     ],
+     [
+      -71.079,
+      19.556
+     ],
+     [
+      -71.068,
+      19.58
+     ],
+     [
+      -71.052,
+      19.608
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nombre": "Río Amina",
+    "aproximado": true
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.96,
+      19.47
+     ],
+     [
+      -70.985,
+      19.505
+     ],
+     [
+      -71.003,
+      19.533
+     ],
+     [
+      -71.02,
+      19.565
+     ],
+     [
+      -71.038,
+      19.592
+     ],
+     [
+      -71.048,
+      19.609
+     ]
+    ]
+   }
+  }
+ ]
+}

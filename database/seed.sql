@@ -1,0 +1,72 @@
+-- =====================================================================
+-- AquaViva · Datos semilla. Generado por script; idempotente.
+-- Poligonos APROXIMADOS (dibujados a mano): reemplazar por limites oficiales de la ONE.
+-- Parcelas = EJEMPLOS (es_demo = true), no fincas reales.
+-- Tokens de prototipos: aqui solo va su sha256. El texto plano esta en firmware/secrets.local.txt (ignorado por git).
+-- =====================================================================
+
+insert into public.regiones (slug, nombre, geojson) values ('mao', 'Mao', '{"type": "Polygon", "coordinates": [[[-71.115, 19.515], [-70.97, 19.495], [-70.962, 19.553], [-71.02, 19.563], [-71.018, 19.64], [-71.072, 19.636], [-71.078, 19.597], [-71.115, 19.577], [-71.115, 19.515]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson;
+insert into public.regiones (slug, nombre, geojson) values ('esperanza', 'Esperanza', '{"type": "Polygon", "coordinates": [[[-70.962, 19.553], [-70.925, 19.56], [-70.93, 19.645], [-71.018, 19.64], [-71.02, 19.563], [-70.962, 19.553]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson;
+insert into public.regiones (slug, nombre, geojson) values ('laguna-salada', 'Laguna Salada', '{"type": "Polygon", "coordinates": [[[-71.185, 19.585], [-71.115, 19.577], [-71.078, 19.597], [-71.072, 19.636], [-71.018, 19.64], [-71.03, 19.69], [-71.125, 19.695], [-71.185, 19.655], [-71.185, 19.585]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson;
+insert into public.sectores (region_id, slug, nombre, geojson) values ((select id from public.regiones where slug = 'mao'), 'mao-centro', 'Mao Centro – Río Mao', '{"type": "Polygon", "coordinates": [[[-71.05533, 19.56022], [-71.0667, 19.57143], [-71.08215, 19.57118], [-71.09549, 19.56507], [-71.10211, 19.55143], [-71.09405, 19.53874], [-71.08177, 19.52958], [-71.06722, 19.53498], [-71.05478, 19.54442], [-71.05533, 19.56022]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
+insert into public.sectores (region_id, slug, nombre, geojson) values ((select id from public.regiones where slug = 'mao'), 'amina', 'Amina', '{"type": "Polygon", "coordinates": [[[-70.98605, 19.54201], [-70.99724, 19.54946], [-71.01075, 19.54597], [-71.01888, 19.53564], [-71.01917, 19.52255], [-71.00885, 19.51405], [-70.99596, 19.51268], [-70.98247, 19.51727], [-70.98057, 19.53077], [-70.98605, 19.54201]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
+insert into public.sectores (region_id, slug, nombre, geojson) values ((select id from public.regiones where slug = 'mao'), 'boca-de-mao', 'Boca de Mao', '{"type": "Polygon", "coordinates": [[[-71.04213, 19.62493], [-71.05408, 19.62589], [-71.06366, 19.61949], [-71.06878, 19.60889], [-71.06158, 19.59961], [-71.05206, 19.59267], [-71.04117, 19.59748], [-71.03308, 19.60531], [-71.03476, 19.61627], [-71.04213, 19.62493]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
+insert into public.sectores (region_id, slug, nombre, geojson) values ((select id from public.regiones where slug = 'esperanza'), 'esperanza', 'Esperanza', '{"type": "Polygon", "coordinates": [[[-70.98827, 19.60592], [-71.00069, 19.6025], [-71.01042, 19.59323], [-71.00815, 19.5801], [-70.99772, 19.57254], [-70.98528, 19.57118], [-70.97306, 19.57674], [-70.96945, 19.58962], [-70.97736, 19.59982], [-70.98827, 19.60592]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
+insert into public.sectores (region_id, slug, nombre, geojson) values ((select id from public.regiones where slug = 'laguna-salada'), 'jaibon', 'Jaibón', '{"type": "Polygon", "coordinates": [[[-71.14063, 19.63349], [-71.1531, 19.6265], [-71.15563, 19.61296], [-71.15039, 19.59999], [-71.13638, 19.59648], [-71.1236, 19.60021], [-71.11655, 19.61067], [-71.1169, 19.62331], [-71.12729, 19.6313], [-71.14063, 19.63349]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
+insert into public.sectores (region_id, slug, nombre, geojson) values ((select id from public.regiones where slug = 'laguna-salada'), 'laguna-salada', 'Laguna Salada', '{"type": "Polygon", "coordinates": [[[-71.09711, 19.66502], [-71.10498, 19.65428], [-71.10263, 19.64147], [-71.09285, 19.63242], [-71.07871, 19.63084], [-71.068, 19.63968], [-71.06645, 19.65221], [-71.0711, 19.66414], [-71.08403, 19.6687], [-71.09711, 19.66502]]]}'::jsonb)
+  on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
+
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 1 · Ribera del Mao', '{"type": "Polygon", "coordinates": [[[-71.081785, 19.549181], [-71.079402, 19.549181], [-71.079402, 19.55099], [-71.081785, 19.55099], [-71.081785, 19.549181]]]}'::jsonb, 5.0, 'arroz', 'arroz', 3, '2026-07-10', 'suelo', array['estructura_suelo','nitrogeno']::text[], true, 'tractor y cosechadora alquilados', 'molinos de Mao', '["arroz", "arroz", "arroz"]'::jsonb, true
+from public.sectores s where s.slug = 'mao-centro'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 1 · Ribera del Mao');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 2 · Platanal alto', '{"type": "Polygon", "coordinates": [[[-71.075588, 19.553251], [-71.073205, 19.553251], [-71.073205, 19.55506], [-71.075588, 19.55506], [-71.075588, 19.553251]]]}'::jsonb, 5.0, 'platano', 'platano', 1, '2025-09-15', 'ingreso', array['ingreso','mercado']::text[], true, 'manual', 'mercado local y exportación', '["platano"]'::jsonb, true
+from public.sectores s where s.slug = 'mao-centro'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 2 · Platanal alto');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 3 · Valle de Amina', '{"type": "Polygon", "coordinates": [[[-71.001185, 19.52914], [-70.998802, 19.52914], [-70.998802, 19.530949], [-71.001185, 19.530949], [-71.001185, 19.52914]]]}'::jsonb, 5.0, 'arroz', 'habichuela', 1, '2026-07-25', 'ingreso', array['ingreso']::text[], true, 'tractor alquilado', 'molinos de Mao', '["habichuela", "arroz"]'::jsonb, true
+from public.sectores s where s.slug = 'amina'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 3 · Valle de Amina');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 4 · Guineal de Amina', '{"type": "Polygon", "coordinates": [[[-70.997372, 19.526879], [-70.994989, 19.526879], [-70.994989, 19.528688], [-70.997372, 19.528688], [-70.997372, 19.526879]]]}'::jsonb, 5.0, 'guineo', 'guineo', 1, '2025-03-01', 'agua', array['agua','erosion']::text[], false, 'manual', 'exportación (orgánico)', '["guineo"]'::jsonb, true
+from public.sectores s where s.slug = 'amina'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 4 · Guineal de Amina');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 5 · Llanura de Esperanza', '{"type": "Polygon", "coordinates": [[[-70.99362, 19.588413], [-70.991236, 19.588413], [-70.991236, 19.590222], [-70.99362, 19.590222], [-70.99362, 19.588413]]]}'::jsonb, 5.0, 'arroz', 'arroz', 2, '2026-06-20', 'agua', array['agua','ingreso']::text[], false, 'tractor propio', 'molinos de Esperanza', '["arroz", "arroz"]'::jsonb, true
+from public.sectores s where s.slug = 'esperanza'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 5 · Llanura de Esperanza');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 6 · Bananal de Esperanza', '{"type": "Polygon", "coordinates": [[[-70.988376, 19.5857], [-70.985992, 19.5857], [-70.985992, 19.587509], [-70.988376, 19.587509], [-70.988376, 19.5857]]]}'::jsonb, 5.0, 'guineo', 'arroz', 0, '2026-02-10', 'ingreso', array['ingreso','materia_organica']::text[], true, 'manual', 'exportación', '["arroz", "guineo"]'::jsonb, true
+from public.sectores s where s.slug = 'esperanza'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 6 · Bananal de Esperanza');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 7 · Terreno bajo de Laguna Salada', '{"type": "Polygon", "coordinates": [[[-71.086288, 19.648958], [-71.083903, 19.648958], [-71.083903, 19.650767], [-71.086288, 19.650767], [-71.086288, 19.648958]]]}'::jsonb, 5.0, 'arroz', 'arroz', 4, '2026-07-01', 'suelo', array['estructura_suelo','materia_organica','forraje']::text[], true, 'tractor alquilado', 'molinos de la zona', '["arroz", "arroz", "arroz", "arroz"]'::jsonb, true
+from public.sectores s where s.slug = 'laguna-salada'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 7 · Terreno bajo de Laguna Salada');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 8 · Canal de Jaibón', '{"type": "Polygon", "coordinates": [[[-71.134893, 19.61499], [-71.132508, 19.61499], [-71.132508, 19.616799], [-71.134893, 19.616799], [-71.134893, 19.61499]]]}'::jsonb, 5.0, 'platano', 'yuca', 0, '2026-04-05', 'agua', array['agua','ingreso']::text[], true, 'manual', 'mercado local', '["yuca", "platano"]'::jsonb, true
+from public.sectores s where s.slug = 'jaibon'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 8 · Canal de Jaibón');
+insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
+select s.id, 'Parcela de ejemplo 9 · Boca de Mao', '{"type": "Polygon", "coordinates": [[[-71.052767, 19.608251], [-71.050383, 19.608251], [-71.050383, 19.61006], [-71.052767, 19.61006], [-71.052767, 19.608251]]]}'::jsonb, 5.0, 'habichuela', 'arroz', 0, '2026-10-20', 'ingreso', array['ingreso','nitrogeno']::text[], true, 'tractor alquilado', 'mercado local', '["arroz", "arroz", "habichuela"]'::jsonb, true
+from public.sectores s where s.slug = 'boca-de-mao'
+  and not exists (select 1 from public.parcelas p where p.nombre = 'Parcela de ejemplo 9 · Boca de Mao');
+
+insert into public.prototipos (codigo, nombre, sector_id, parcela_id, lat, lon, altura_montaje_cm, umbral_desborde_cm, token_hash, activo)
+values ('AR-001', 'Puente río Mao', (select id from public.sectores where slug = 'mao-centro'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 1 · Ribera del Mao'), 19.5552, -71.0812, 200, 150, 'bc33028d5c2b9b3841252674eaf97ecb717cb4eb34b0a71d89a7b079fae70ba1', true)
+  on conflict (codigo) do update set token_hash = excluded.token_hash, activo = excluded.activo, parcela_id = excluded.parcela_id, sector_id = excluded.sector_id;
+insert into public.prototipos (codigo, nombre, sector_id, parcela_id, lat, lon, altura_montaje_cm, umbral_desborde_cm, token_hash, activo)
+values ('AR-002', 'Canal río Amina', (select id from public.sectores where slug = 'amina'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 3 · Valle de Amina'), 19.5328, -71.003, 180, 130, '710170bdad5e86802b4065fc24d5e6b3d10e457edea94a85a61a5d11456bb94c', false)
+  on conflict (codigo) do update set token_hash = excluded.token_hash, activo = excluded.activo, parcela_id = excluded.parcela_id, sector_id = excluded.sector_id;
+insert into public.prototipos (codigo, nombre, sector_id, parcela_id, lat, lon, altura_montaje_cm, umbral_desborde_cm, token_hash, activo)
+values ('AR-003', 'Canal de riego Jaibón', (select id from public.sectores where slug = 'jaibon'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 8 · Canal de Jaibón'), 19.6172, -71.1368, 120, 90, '4de090320682a8cab4611c65d3f661f0c08883a8cc8949ccda116cf444f1ba42', false)
+  on conflict (codigo) do update set token_hash = excluded.token_hash, activo = excluded.activo, parcela_id = excluded.parcela_id, sector_id = excluded.sector_id;

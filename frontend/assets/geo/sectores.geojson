@@ -1,0 +1,355 @@
+{
+ "type": "FeatureCollection",
+ "name": "sectores",
+ "nota": "Aproximado: reemplazar por límites oficiales (ONE)",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "mao-centro",
+   "properties": {
+    "id": "mao-centro",
+    "nombre": "Mao Centro – Río Mao",
+    "region_id": "mao",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.05533,
+       19.56022
+      ],
+      [
+       -71.0667,
+       19.57143
+      ],
+      [
+       -71.08215,
+       19.57118
+      ],
+      [
+       -71.09549,
+       19.56507
+      ],
+      [
+       -71.10211,
+       19.55143
+      ],
+      [
+       -71.09405,
+       19.53874
+      ],
+      [
+       -71.08177,
+       19.52958
+      ],
+      [
+       -71.06722,
+       19.53498
+      ],
+      [
+       -71.05478,
+       19.54442
+      ],
+      [
+       -71.05533,
+       19.56022
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "amina",
+   "properties": {
+    "id": "amina",
+    "nombre": "Amina",
+    "region_id": "mao",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -70.98605,
+       19.54201
+      ],
+      [
+       -70.99724,
+       19.54946
+      ],
+      [
+       -71.01075,
+       19.54597
+      ],
+      [
+       -71.01888,
+       19.53564
+      ],
+      [
+       -71.01917,
+       19.52255
+      ],
+      [
+       -71.00885,
+       19.51405
+      ],
+      [
+       -70.99596,
+       19.51268
+      ],
+      [
+       -70.98247,
+       19.51727
+      ],
+      [
+       -70.98057,
+       19.53077
+      ],
+      [
+       -70.98605,
+       19.54201
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "boca-de-mao",
+   "properties": {
+    "id": "boca-de-mao",
+    "nombre": "Boca de Mao",
+    "region_id": "mao",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.04213,
+       19.62493
+      ],
+      [
+       -71.05408,
+       19.62589
+      ],
+      [
+       -71.06366,
+       19.61949
+      ],
+      [
+       -71.06878,
+       19.60889
+      ],
+      [
+       -71.06158,
+       19.59961
+      ],
+      [
+       -71.05206,
+       19.59267
+      ],
+      [
+       -71.04117,
+       19.59748
+      ],
+      [
+       -71.03308,
+       19.60531
+      ],
+      [
+       -71.03476,
+       19.61627
+      ],
+      [
+       -71.04213,
+       19.62493
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "esperanza",
+   "properties": {
+    "id": "esperanza",
+    "nombre": "Esperanza",
+    "region_id": "esperanza",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -70.98827,
+       19.60592
+      ],
+      [
+       -71.00069,
+       19.6025
+      ],
+      [
+       -71.01042,
+       19.59323
+      ],
+      [
+       -71.00815,
+       19.5801
+      ],
+      [
+       -70.99772,
+       19.57254
+      ],
+      [
+       -70.98528,
+       19.57118
+      ],
+      [
+       -70.97306,
+       19.57674
+      ],
+      [
+       -70.96945,
+       19.58962
+      ],
+      [
+       -70.97736,
+       19.59982
+      ],
+      [
+       -70.98827,
+       19.60592
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jaibon",
+   "properties": {
+    "id": "jaibon",
+    "nombre": "Jaibón",
+    "region_id": "laguna-salada",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.14063,
+       19.63349
+      ],
+      [
+       -71.1531,
+       19.6265
+      ],
+      [
+       -71.15563,
+       19.61296
+      ],
+      [
+       -71.15039,
+       19.59999
+      ],
+      [
+       -71.13638,
+       19.59648
+      ],
+      [
+       -71.1236,
+       19.60021
+      ],
+      [
+       -71.11655,
+       19.61067
+      ],
+      [
+       -71.1169,
+       19.62331
+      ],
+      [
+       -71.12729,
+       19.6313
+      ],
+      [
+       -71.14063,
+       19.63349
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "laguna-salada",
+   "properties": {
+    "id": "laguna-salada",
+    "nombre": "Laguna Salada",
+    "region_id": "laguna-salada",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.09711,
+       19.66502
+      ],
+      [
+       -71.10498,
+       19.65428
+      ],
+      [
+       -71.10263,
+       19.64147
+      ],
+      [
+       -71.09285,
+       19.63242
+      ],
+      [
+       -71.07871,
+       19.63084
+      ],
+      [
+       -71.068,
+       19.63968
+      ],
+      [
+       -71.06645,
+       19.65221
+      ],
+      [
+       -71.0711,
+       19.66414
+      ],
+      [
+       -71.08403,
+       19.6687
+      ],
+      [
+       -71.09711,
+       19.66502
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

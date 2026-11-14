@@ -1,0 +1,154 @@
+{
+ "type": "FeatureCollection",
+ "name": "regiones",
+ "nota": "Aproximado: reemplazar por límites oficiales (ONE)",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "mao",
+   "properties": {
+    "id": "mao",
+    "nombre": "Región Mao",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.115,
+       19.515
+      ],
+      [
+       -70.97,
+       19.495
+      ],
+      [
+       -70.962,
+       19.553
+      ],
+      [
+       -71.02,
+       19.563
+      ],
+      [
+       -71.018,
+       19.64
+      ],
+      [
+       -71.072,
+       19.636
+      ],
+      [
+       -71.078,
+       19.597
+      ],
+      [
+       -71.115,
+       19.577
+      ],
+      [
+       -71.115,
+       19.515
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "esperanza",
+   "properties": {
+    "id": "esperanza",
+    "nombre": "Región Esperanza",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -70.962,
+       19.553
+      ],
+      [
+       -70.925,
+       19.56
+      ],
+      [
+       -70.93,
+       19.645
+      ],
+      [
+       -71.018,
+       19.64
+      ],
+      [
+       -71.02,
+       19.563
+      ],
+      [
+       -70.962,
+       19.553
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "laguna-salada",
+   "properties": {
+    "id": "laguna-salada",
+    "nombre": "Región Laguna Salada",
+    "aproximado": true,
+    "nota": "Aproximado: reemplazar por límites oficiales (ONE)"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -71.185,
+       19.585
+      ],
+      [
+       -71.115,
+       19.577
+      ],
+      [
+       -71.078,
+       19.597
+      ],
+      [
+       -71.072,
+       19.636
+      ],
+      [
+       -71.018,
+       19.64
+      ],
+      [
+       -71.03,
+       19.69
+      ],
+      [
+       -71.125,
+       19.695
+      ],
+      [
+       -71.185,
+       19.655
+      ],
+      [
+       -71.185,
+       19.585
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
