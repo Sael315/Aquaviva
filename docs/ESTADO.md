@@ -126,3 +126,15 @@ Al responder, marcar la casilla y anotar la decisión.
 - ⏳ IMERG diario: autorizado por el equipo; reintento automático en segundo plano mientras GES DISC (gpm1) da ConnectTimeout.
 - ⚠️ En Vercel la BD aún no conecta → la ficha mostrará «Información insuficiente» en el preview hasta corregir la variable (ver `tipo_error` en `/api/estado`).
 - Siguiente: series DSWx/NDVI + mini calendario en la ficha; dashboard; mapa (capas estado hídrico, cultivos, limitaciones); fuentes.
+
+## Vistas completas (2026-11-14, última tanda)
+
+- ✅ BD conecta en Vercel (contraseña corregida por el equipo). La ficha mostraba «Información insuficiente» porque la API devolvía 503 sin BD.
+- ✅ **IMERG Late diario** en `datos_nasa` (40 días × 3 regiones; script `imerg_diario.py`, parser OPeNDAP corregido). **La lluvia mostrada ahora es IMERG**; POWER solo si IMERG falta (>5 días).
+- ✅ Ficha completa (radar DSWx con banda de riego, NDVI, IMERG 30 d, calendario 52 semanas con «Comparar con mi plan», restricción, plan de preparación). Falta solo el bloque IA (Fase 7).
+- ✅ Panel (`dashboard`), Fuentes (`fuentes`) y Mapa (`mapa`, 3 capas + radar). APIs: `series`, `parcelas`, `mapa` (resúmenes en caché 3 h en `recomendaciones`). `maxDuration` 60 s.
+- ✅ Fechas de siembra del arroz alineadas con las campañas que observa el radar (dic–jun y sep–nov). P9 pasó a arroz.
+- Tests: motor 1185/1185, calendario 6092/6092 (incluye barrido de fugas de español en EN), plan 51/51.
+- Textos por vista: `frontend/assets/i18n/<vista>.<lang>.json` (se fusionan solos).
+- GitHub muy lento hoy: subir capturas en lotes pequeños (`git -c http.version=HTTP/1.1 push`).
+- Pendiente: ruta `calendario` (vista completa), `rotacion`, `prototipos` (temas `aquaviva/Humedad|Temperatura|Distancia`), `sobre`; Fase 6 hardware; Fase 7 Gemini; textos EN de `api/series` (límites aún en ES).
