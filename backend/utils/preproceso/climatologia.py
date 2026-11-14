@@ -140,78 +140,86 @@ def _ges(url: str, params=None) -> requests.Response:
 
 
 def _celda(lat: float, lon: float) -> tuple[int, int]:
-    # celdas de 0.1°, centros lon -179.95..179.95, lat -89.95..89.95
+    # celdas de 0.1°, centros lon -179.95..179.95, lat -89.95..89.95; dimensiones [time][lon][lat]
     return int(np.floor((lon + 180) / 0.1)), int(np.floor((lat + 90) / 0.1))
 
 
-def imerg_mensual(lat: float, lon: float, anio: int, mes: int) -> float | None:
-    """mm/mes de la celda; None si falta. Descubre el nombre real en el listado del directorio."""
-    base = f"{GES}/{anio}/"
-    listado = _ges(base + "contents.html" if False else base)
-    if listado.status_code != 200:
-        return None
-    m = re.search(rf"(3B-MO\.MS\.MRG\.3IMERG\.{anio}{mes:02d}01-S000000-E\d{{6}}\.\d{{2}}\.V07\w\.HDF5)", listado.text)
-    if not m:
-        return None
-    ilon, ilat = _celda(lat, lon)
-    url = f"{base}{m.group(1)}.ascii?precipitation[0][{ilon}][{ilat}]"
-    r = _ges(url)
-    if r.status_code != 200:
-        return None
-    nums = re.findall(r"\[0\]\[0\],\s*(-?[\d.]+(?:e[-+]?\d+)?)", r.text) or re.findall(r",\s*(-?[\d.]+)\s*$", r.text, re.M)
-    if not nums:
-        return None
-    v = float(nums[-1])
-    if v < 0 or v > 1e3:  # relleno -9999.9
-        return None
-    dias = (date(anio + (mes == 12), mes % 12 + 1, 1) - date(anio, mes, 1)).days
-    return v * 24 * dias  # mm/h → mm/mes (unidad verificada con --imerg en el .das)
-
-
-def calcular_imerg(reg: dict) -> dict:
-    # comprobación de unidades en los metadatos .das (primer mes disponible)
-    base = f"{GES}/{INICIO}/"
-    lis = _ges(base)
-    if lis.status_code != 200:
-        raise RuntimeError(f"GES DISC respondió {lis.status_code} al listar {base}")
-    m = re.search(r"(3B-MO\.MS\.MRG\.3IMERG\.200101\d{2}-S000000-E\d{6}\.\d{2}\.V07\w\.HDF5)", lis.text)
-    if not m:
-        raise RuntimeError("No encontré el granule de 2001-01 en el listado")
-    das = _ges(base + m.group(1) + ".das").text
-    if "mm/hr" not in das and "mm/h" not in das:
-        raise RuntimeError("Unidades de precipitation no confirmadas como mm/h en el .das; abortado")
-    hoy = date.today()
-    meses: dict[tuple[int, int], float] = {}
-    for a in range(INICIO, hoy.year + 1):
-        for mes in range(1, 13):
-            if (a, mes) >= (hoy.year, hoy.month):
+def _mes(anio: int, mes: int, celdas: dict[str, tuple[int, int]], archivos: dict[str, str]) -> dict[str, float | None]:
+    """mm/h de cada región en un mes (una sola petición con ventana que cubre todas las celdas)."""
+    nombre = archivos.get(f"{anio}{mes:02d}")
+    if not nombre:
+        return {s: None for s in celdas}
+    x0, x1 = min(c[0] for c in celdas.values()), max(c[0] for c in celdas.values())
+    y0, y1 = min(c[1] for c in celdas.values()), max(c[1] for c in celdas.values())
+    url = f"{GES}/{anio}/{nombre}.ascii?precipitation[0][{x0}:{x1}][{y0}:{y1}]"
+    for i in range(3):
+        try:
+            r = _ges(url)
+            if r.status_code == 200:
                 break
-            v = imerg_mensual(reg["lat"], reg["lon"], a, mes)
-            if v is not None:
-                meses[(a, mes)] = v
-    # reparto semanal: la tasa diaria (mm/día) del mes se asigna al centro del mes y se interpola
-    # linealmente entre centros de mes; la semana suma 7 días de esa tasa interpolada.
-    centros, tasas = [], []
-    for (a, mes), v in sorted(meses.items()):
-        ini, fin = date(a, mes, 1), date(a + (mes == 12), mes % 12 + 1, 1)
-        centros.append(((ini + (fin - ini) / 2) - date(1970, 1, 1)).days)
-        tasas.append(v / (fin - ini).days)
-    por_sem: dict[int, list[float]] = {}
-    for a in sorted({k[0] for k in meses}):
-        for s in range(1, SEMANAS + 1):
-            d0 = date(a, 1, 1) + timedelta(days=(s - 1) * 7)
-            dias = [(d0 + timedelta(days=i) - date(1970, 1, 1)).days for i in range(7)]
-            if dias[0] < centros[0] or dias[-1] > centros[-1]:
-                continue
-            por_sem.setdefault(s, []).append(float(np.sum(np.interp(dias, centros, tasas))))
-    filas = [{"semana": s,
-              "lluvia_p50": round(float(np.percentile(por_sem[s], 50)), 2) if s in por_sem else None,
-              "lluvia_p90": round(float(np.percentile(por_sem[s], 90)), 2) if s in por_sem else None,
-              "gwet_medio": None, "t2m_max": None, "n_anios": len(por_sem.get(s, []))}
-             for s in range(1, SEMANAS + 1)]
-    anios = sorted({k[0] for k in meses})
-    return {"fuente": FUENTE_IMERG, "periodo": f"{anios[0]}-{anios[-1]} ({len(meses)} meses)", "filas": filas}
+        except requests.RequestException:
+            pass
+        time.sleep(3 * (i + 1))
+    else:
+        return {s: None for s in celdas}
+    ventana: dict[int, list[float]] = {}
+    for m in re.finditer(r"precipitation\[0\]\[(\d+)\],\s*(.+)", r.text):
+        ventana[int(m.group(1)) + x0] = [float(t) for t in m.group(2).split(",")]
+    sal = {}
+    for s, (ix, iy) in celdas.items():
+        v = ventana.get(ix, [None] * (y1 - y0 + 1))[iy - y0]
+        sal[s] = v if v is not None and 0 <= v < 100 else None  # -9999.9 = faltante
+    return sal
 
+
+def calcular_imerg(regs: list[dict]) -> dict[str, dict]:
+    from concurrent.futures import ThreadPoolExecutor
+    hoy = date.today()
+    archivos: dict[str, str] = {}
+    das = None
+    for a in range(INICIO, hoy.year + 1):
+        lis = _ges(f"{GES}/{a}/")
+        if lis.status_code == 404:
+            continue  # año aún sin directorio mensual V07
+        if lis.status_code != 200:
+            raise RuntimeError(f"GES DISC respondió {lis.status_code} al listar {a}")
+        for m in re.finditer(r"3B-MO\.MS\.MRG\.3IMERG\.(\d{6})01-S000000-E235959\.\d{2}\.V07\w\.HDF5", lis.text):
+            archivos.setdefault(m.group(1), m.group(0))
+    primero = archivos[min(archivos)]
+    das = _ges(f"{GES}/{min(archivos)[:4]}/{primero}.das")
+    if das.status_code != 200 or 'String Units "mm/hr"' not in das.text[das.text.find("precipitation {"):][:400]:
+        raise RuntimeError("Unidades de precipitation no confirmadas como mm/hr en el .das; abortado")
+    celdas = {r["slug"]: _celda(r["lat"], r["lon"]) for r in regs}
+    claves = [(a, m) for a in range(INICIO, hoy.year + 1) for m in range(1, 13) if f"{a}{m:02d}" in archivos]
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(lambda k: _mes(k[0], k[1], celdas, archivos), claves))
+    salida = {}
+    for r in regs:
+        s = r["slug"]
+        meses = {k: v[s] * 24 * ((date(k[0] + (k[1] == 12), k[1] % 12 + 1, 1) - date(k[0], k[1], 1)).days)
+                 for k, v in zip(claves, res) if v[s] is not None}  # mm/h -> mm/mes
+        centros, tasas = [], []
+        for (a, mes), v in sorted(meses.items()):
+            ini, fin = date(a, mes, 1), date(a + (mes == 12), mes % 12 + 1, 1)
+            centros.append(((ini + (fin - ini) / 2) - date(1970, 1, 1)).days)
+            tasas.append(v / (fin - ini).days)
+        por_sem: dict[int, list[float]] = {}
+        for a in sorted({k[0] for k in meses}):
+            for sm in range(1, SEMANAS + 1):
+                d0 = date(a, 1, 1) + timedelta(days=(sm - 1) * 7)
+                dias = [(d0 + timedelta(days=i) - date(1970, 1, 1)).days for i in range(7)]
+                if dias[0] < centros[0] or dias[-1] > centros[-1]:
+                    continue
+                por_sem.setdefault(sm, []).append(float(np.sum(np.interp(dias, centros, tasas))))
+        filas = [{"semana": sm,
+                  "lluvia_p50": round(float(np.percentile(por_sem[sm], 50)), 2) if sm in por_sem else None,
+                  "lluvia_p90": round(float(np.percentile(por_sem[sm], 90)), 2) if sm in por_sem else None,
+                  "gwet_medio": None, "t2m_max": None, "n_anios": len(por_sem.get(sm, []))}
+                 for sm in range(1, SEMANAS + 1)]
+        anios = sorted({k[0] for k in meses})
+        salida[s] = {"fuente": FUENTE_IMERG, "periodo": f"{anios[0]}-{anios[-1]} ({len(meses)} meses, celda 0.1°)",
+                     "filas": filas, "mensual_mm": {f"{a}-{m:02d}": round(v, 1) for (a, m), v in sorted(meses.items())}}
+    return salida
 
 # ---------------------------------------------------------------- salida
 def q(v) -> str:
@@ -266,8 +274,11 @@ def main() -> int:
     print("Regiones:", [(r["slug"], r["lat"], r["lon"]) for r in regs])
     resultados = {}
     try:
-        for r in regs:
-            resultados[r["slug"]] = calcular_imerg(r) if a.imerg else calcular_power(r, a.refrescar)
+        if a.imerg:
+            resultados = calcular_imerg(regs)
+        else:
+            for r in regs:
+                resultados[r["slug"]] = calcular_power(r, a.refrescar)
     except Sin401:
         print(MENSAJE_401)
         return 2

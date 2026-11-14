@@ -1,0 +1,121 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Pesos, umbrales y reglas de rotación del motor (docs/PROMPT 7.1 y 7.2).
+ * TODO lo numérico de este archivo es «propuesta inicial, calibrar». Nada fue calibrado con
+ * datos de campo. Las reglas de rotación son una tabla editable.
+ */
+$estimacion = 'Estimación del equipo a partir de literatura agronómica general. A validar con técnicos locales.';
+$aviso = 'Propuesta inicial. Validar con técnicos del Ministerio de Agricultura, IDIAF o la asociación de productores.';
+
+return [
+    'aviso' => $aviso,
+    'ciclos_estrategia' => 3, // ciclos que se simulan en cada estrategia
+
+    // Pesos del índice hídrico (suman 1.00). Propuesta inicial, calibrar.
+    'pesos' => [
+        'dswx_persistencia' => 0.30,
+        'sensor'            => 0.20,
+        'lluvia'            => 0.15,
+        'gwetroot'          => 0.15,
+        'zona_baja'         => 0.10,
+        'pronostico'        => 0.10,
+    ],
+
+    // Límite superior (exclusivo) de cada estado sobre el índice 0-100. Propuesta inicial, calibrar.
+    'estados' => ['seco' => 25, 'optimo' => 55, 'humedo' => 75], // >= 75: saturado
+    'cobertura_minima' => 0.5,       // por debajo: «insuficiente»
+    'confianza' => [
+        'alta_cobertura' => 0.8, 'media_cobertura' => 0.6,
+        'frescura_dias' => 14,       // datos dinámicos de menos de 14 días para confianza alta
+    ],
+
+    // Normalización de cada indicador a un subíndice 0-1. Propuesta inicial, calibrar.
+    'dswx' => [
+        'pasadas' => 6, 'pct_agua_min' => 10.0, 'min_pasadas_validas' => 3,
+        'recurrente_min' => 4,       // pasadas con agua (de 6) para hablar de encharcamiento recurrente
+    ],
+    'lluvia' => [
+        'ref_7d_mm' => 100.0, 'ref_30d_mm' => 300.0, // sin «normal», 100 % del subíndice con estos mm
+        'extrema_7d_mm' => 150.0,                    // lluvia 7 d que confirma exceso en ciclo de arroz
+    ],
+    'zona_baja' => ['percentil_ref' => 70.0, 'umbral_bajo' => 30.0],
+    'pronostico' => ['ref_7d_mm' => 100.0],
+    'espera' => ['mm_3d' => 50.0, 'prob_pct' => 60, 'dias_espera' => 3], // regla 7.2: esperar para sembrar
+
+    // Mapa de prioridades del agricultor (las 8 del reto) -> criterio de puntaje.
+    'prioridades' => ['agua', 'ingreso', 'estructura_suelo', 'forraje', 'nitrogeno', 'erosion', 'materia_organica', 'mercado'],
+    // Prioridad antigua de una sola palabra -> prioridades nuevas.
+    'prioridad_antigua' => [
+        'suelo' => ['estructura_suelo', 'materia_organica'],
+        'ingreso' => ['ingreso'],
+        'agua' => ['agua'],
+    ],
+
+    // Pesos del puntaje de un cultivo candidato. Propuesta inicial, calibrar.
+    'puntaje' => ['hidrico' => 0.40, 'rotacion' => 0.25, 'prioridades' => 0.25, 'restricciones' => 0.10],
+
+    // Tabla editable de reglas de rotación (7.2). La evaluación está en RotacionService::recomendar
+    // por 'id'; la condición escrita aquí es la que se muestra al revisor.
+    'reglas_rotacion' => [
+        [
+            'id' => 'R1_saturado',
+            'condicion' => 'Estado saturado o encharcamiento recurrente (fuera del ciclo de arroz)',
+            'sugerencia' => ['arroz', 'barbecho'],
+            'porque' => 'Plátano, guineo y la mayoría de las leguminosas sufren con raíces encharcadas.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+        [
+            'id' => 'R2_arroz_continuo',
+            'condicion' => 'Arroz 2 o más ciclos seguidos y estado óptimo o húmedo',
+            'sugerencia' => ['habichuela', 'caupi', 'gandul'],
+            'porque' => 'Una leguminosa fija nitrógeno y rompe el ciclo de plagas y enfermedades del arroz.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+        [
+            'id' => 'R3_optimo_ingreso',
+            'condicion' => 'Estado óptimo y prioridad ingreso',
+            'sugerencia' => ['maiz', 'habichuela', 'platano*', 'guineo*'],
+            'porque' => 'Buen drenaje. (*) El perenne solo si la parcela no es zona baja y no hay restricción.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+        [
+            'id' => 'R4_seco_ahorro_agua',
+            'condicion' => 'Estado seco y prioridad ahorrar agua (o sin riego)',
+            'sugerencia' => ['caupi', 'gandul', 'yuca', 'batata'],
+            'porque' => 'El arroz necesita mucha agua; las leguminosas y raíces de bajo consumo aguantan mejor.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+        [
+            'id' => 'R5_perenne_encharcamiento',
+            'condicion' => 'Plátano o guineo en zona con encharcamiento recurrente o estado húmedo/saturado',
+            'sugerencia' => ['aviso'],
+            'porque' => 'Riesgo para la plantación (asfixia de raíces y enfermedades de suelo): revisar drenaje y no ampliar la siembra ahí.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+        [
+            'id' => 'R6_lluvia_fuerte',
+            'condicion' => 'Más de 50 mm en 3 días con probabilidad mayor de 60 %',
+            'sugerencia' => ['esperar'],
+            'porque' => 'Riesgo de perder la semilla o de arrastre de suelo.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+        [
+            'id' => 'R7_restriccion',
+            'condicion' => 'Zona de restricción por inundación «restringida» o «no sembrar»',
+            'sugerencia' => ['sin_perennes'],
+            'porque' => 'No se propone plátano ni guineo nuevos; con «no sembrar» se espera a que baje el agua.',
+            'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
+        ],
+    ],
+
+    // Enlaces a la documentación de cada fuente (comprobados con HTTP 200 el 2026-11-14).
+    'enlaces' => [
+        'dswx' => 'https://podaac.jpl.nasa.gov/dataset/OPERA_L3_DSWX-S1_V1',
+        'imerg' => 'https://gpm.nasa.gov/data/imerg',
+        'power' => 'https://power.larc.nasa.gov/',
+        'nasadem' => 'https://lpdaac.usgs.gov/products/nasadem_hgtv001/',
+        'gfs' => 'https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',
+    ],
+];

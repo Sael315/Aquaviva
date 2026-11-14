@@ -1,30 +1,152 @@
 <?php
-/** Landing provisional (Fase 1). El diseño VERDA llega en la Fase 5. */
+/** Landing de AquaViva (Fase 5, estilo VERDA). Se carga desde index.php (url(), asset(), e() ya existen). */
 declare(strict_types=1);
-$titulo = 'AquaViva';
-?><!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($titulo) ?></title>
-  <style>
-    :root { --azul-900:#113348; --arena:#ECE2CC; --oliva:#657046; }
-    body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--azul-900);
-           color:var(--arena); font-family:system-ui, sans-serif; padding:16px; box-sizing:border-box; }
-    main { max-width:40rem; text-align:center; }
-    h1 { font-weight:300; font-size:clamp(2.5rem, 6vw, 4.5rem); margin:0 0 .5rem; }
-    p { line-height:1.6; }
-    small { display:block; margin-top:2rem; opacity:.85; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>AquaViva</h1>
-    <p>Sembrar lo correcto, en el momento correcto.<br>Apoyo a la rotación de cultivos con datos satelitales para Mao, Valverde.</p>
-    <p>En construcción.</p>
-    <small>Proyecto independiente para NASA Space Apps Challenge 2026. No está afiliado ni respaldado por la NASA.<br>
-    Independent project for the NASA Space Apps Challenge 2026. Not affiliated with or endorsed by NASA.</small>
-  </main>
-</body>
-</html>
+require_once AV_RAIZ . '/backend/utils/i18n.php';
+$pagina = 'landing';
+$titulo = t('app.nombre');
+$descripcion = t('app.lema');
+
+$fotoAutor = 'Eyestetix Studio';
+
+$fuentes = [
+    ['fuentes.dswx', 'fuentes.dswx_t', 'https://podaac.jpl.nasa.gov/dataset/OPERA_L3_DSWX-S1_V1', 'fuentes.nasa'],
+    ['fuentes.imerg', 'fuentes.imerg_t', 'https://gpm.nasa.gov/data/imerg', 'fuentes.nasa'],
+    ['fuentes.power', 'fuentes.power_t', 'https://power.larc.nasa.gov', 'fuentes.nasa'],
+    ['fuentes.nasadem', 'fuentes.nasadem_t', 'https://lpdaac.usgs.gov/products/nasadem_hgtv001/', 'fuentes.nasa'],
+    ['fuentes.gfs', 'fuentes.gfs_t', 'https://open-meteo.com/en/docs/gfs-api', 'fuentes.noaa'],
+];
+
+require AV_RAIZ . '/frontend/partials/head.php';
+require AV_RAIZ . '/frontend/partials/header.php';
+?>
+<main id="contenido">
+
+  <!-- HERO: foto dentro de marco redondeado. REEMPLAZAR por foto propia de Mao -->
+  <!-- REEMPLAZAR por foto propia de Mao (public/images/hero.jpg; créditos en docs/REFERENCIAS.md) -->
+  <section class="hero p-3 sm:p-4">
+    <div class="relative isolate flex min-h-[calc(100svh-24px)] flex-col justify-between overflow-hidden rounded-[28px] bg-azul-900 text-arena sm:rounded-[32px] lg:min-h-[calc(100svh-32px)]">
+      <img src="<?= e(asset('public/images/hero.jpg')) ?>" alt="<?= e(t('hero.foto_alt')) ?>"
+           class="absolute inset-0 -z-20 h-full w-full object-cover" width="2000" height="1125" fetchpriority="high">
+      <div class="absolute inset-0 -z-10 bg-gradient-to-b from-azul-900/80 via-azul-900/35 to-azul-900/90" aria-hidden="true"></div>
+
+      <div class="px-5 pt-28 sm:px-10 sm:pt-32 lg:px-14">
+        <p class="pildora-vidrio hero-entra"><?= e(t('hero.eyebrow')) ?></p>
+        <h1 class="hero-entra hero-entra-2 mt-5 max-w-4xl font-display font-light leading-[1.05] tracking-tight text-[clamp(2.5rem,7vw,4.5rem)]">
+          <?= t('hero.l1') ?><br><?= t('hero.l2') ?>
+        </h1>
+      </div>
+
+      <div class="grid gap-6 px-5 pb-5 pt-12 sm:px-10 sm:pb-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,26rem)] lg:items-end lg:justify-between lg:px-14 lg:pb-10">
+        <div class="vidrio flex items-center gap-4 rounded-3xl p-4 sm:p-5">
+          <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-arena/15" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 3.5c3 4 5.5 6.6 5.5 9.8a5.5 5.5 0 0 1-11 0C6.5 10.100 9 7.500 12 3.500Z"/><path d="M9.5 14.500c1 1 4 1 5 0"/></svg>
+          </span>
+          <p class="text-sm leading-snug sm:text-base"><span class="font-display text-3xl font-medium sm:text-4xl">9</span> <?= t('hero.dato') ?></p>
+        </div>
+        <div class="lg:justify-self-end">
+          <p class="max-w-md text-base leading-relaxed text-arena"><?= t('hero.parrafo') ?></p>
+          <a href="<?= e(url('', ['route' => 'dashboard'])) ?>" class="btn-pill mt-4 w-full sm:w-auto"><?= t('hero.cta') ?> <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="text-xs text-arena/90 lg:col-span-2"><?= t('hero.foto_credito', ['autor' => $fotoAutor]) ?></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOBRE AQUAVIVA (editorial) -->
+  <section class="seccion bg-arena" id="sobre-aquaviva">
+    <div class="contenedor grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
+      <div>
+        <h2 class="font-display text-sm font-medium text-tierra-700"><?= t('sobre.etiqueta') ?></h2>
+        <figure class="mt-6 inline-block">
+          <img src="<?= e(asset('img/logo_aquaviva.png')) ?>" alt="<?= e(t('sobre.logo_alt')) ?>" class="h-auto w-56 max-w-full" width="460" height="201" loading="lazy">
+          <figcaption class="mt-2"><span class="ia-etiqueta"><?= t('sobre.logo_ia') ?></span></figcaption>
+        </figure>
+      </div>
+      <p class="font-display text-[clamp(1.5rem,3.4vw,2.5rem)] font-light leading-snug text-azul-900">
+        <?= t('sobre.a') ?>
+        <span class="text-oliva-700"><?= t('sobre.b') ?></span><?= t('sobre.c') ?>
+      </p>
+    </div>
+  </section>
+
+  <!-- EL PROBLEMA EN MAO -->
+  <section class="seccion on-dark bg-azul-900 text-arena" id="problema">
+    <div class="contenedor">
+      <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('problema.titulo') ?></h2>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-arena/90"><?= t('problema.intro') ?></p>
+      <div class="mt-10 grid gap-4 md:grid-cols-3">
+        <?php foreach ([['problema.arroz', 'problema.arroz_t'], ['problema.platano', 'problema.platano_t'], ['problema.guineo', 'problema.guineo_t']] as [$a, $b]): ?>
+          <article class="tarjeta border border-arena/20 bg-azul-700/50 p-6">
+            <h3 class="font-display text-xl font-medium"><?= t($a) ?></h3>
+            <p class="mt-3 leading-relaxed text-arena/90"><?= t($b) ?></p>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </section>
+
+  <!-- CÓMO FUNCIONA: Agua → Suelo → Qué sembrar -->
+  <section class="seccion bg-arena" id="como-funciona">
+    <div class="contenedor">
+      <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('como.titulo') ?></h2>
+      <ol class="mt-10 grid gap-4 md:grid-cols-3">
+        <?php
+        $pasos = [
+            ['como.agua', 'como.agua_t', 'bg-azul-700 text-arena', '<path d="M12 3.500c3 4 5.500 6.600 5.500 9.800a5.500 5.500 0 0 1-11 0C6.500 10.100 9 7.500 12 3.500Z"/>'],
+            ['como.suelo', 'como.suelo_t', 'bg-tierra-700 text-arena', '<path d="M3 17c3-2 6-2 9 0s6 2 9 0M3 12c3-2 6-2 9 0s6 2 9 0"/>'],
+            ['como.sembrar', 'como.sembrar_t', 'bg-oliva-700 text-arena', '<path d="M12 20v-8M12 12c0-4 3-6 7-6 0 4-3 6-7 6ZM12 15c0-3-2-5-6-5 0 3 2 5 6 5Z"/>'],
+        ];
+        foreach ($pasos as $i => [$h, $p, $cls, $svg]): ?>
+          <li class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10">
+            <div class="flex items-center gap-3">
+              <span class="grid h-12 w-12 place-items-center rounded-full <?= $cls ?>" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><?= $svg ?></svg>
+              </span>
+              <h3 class="font-display text-xl font-medium"><?= t($h) ?></h3>
+              <?php if ($i < 2): ?><span class="ml-auto hidden text-2xl text-azul-700 md:inline" aria-hidden="true">→</span><?php endif; ?>
+            </div>
+            <p class="mt-4 leading-relaxed"><?= t($p) ?></p>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+    </div>
+  </section>
+
+  <!-- FUENTES -->
+  <section class="seccion on-dark bg-azul-700 text-arena" id="fuentes">
+    <div class="contenedor">
+      <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('fuentes.titulo') ?></h2>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed"><?= t('fuentes.intro') ?></p>
+      <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <?php foreach ($fuentes as [$n, $d, $href, $org]): ?>
+          <li class="tarjeta flex flex-col bg-azul-900 p-6">
+            <p class="text-sm text-arena/80"><?= t($org) ?></p>
+            <h3 class="mt-1 font-display text-xl font-medium"><?= t($n) ?></h3>
+            <p class="mt-3 flex-1 leading-relaxed text-arena/90"><?= t($d) ?></p>
+            <a href="<?= e($href) ?>" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex min-h-[44px] items-center gap-1 self-start underline decoration-arena/50 underline-offset-4 hover:decoration-arena"><?= t('fuentes.origen') ?> <span aria-hidden="true">↗</span></a>
+          </li>
+        <?php endforeach; ?>
+        <li class="tarjeta flex flex-col justify-end border border-arena/30 p-6">
+          <a href="<?= e(url('fuentes')) ?>" class="btn-pill btn-pill-claro self-start"><?= t('fuentes.ver_todas') ?> <span aria-hidden="true">→</span></a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- EQUIPO -->
+  <section class="seccion bg-arena" id="equipo">
+    <div class="contenedor grid items-center gap-10 lg:grid-cols-[1fr_auto]">
+      <div>
+        <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('equipo.titulo') ?></h2>
+        <p class="mt-4 max-w-xl text-lg leading-relaxed"><?= t('equipo.texto') ?></p>
+        <p class="mt-6 inline-flex items-center gap-2 rounded-full bg-oliva-700 px-5 py-3 text-arena">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <span><?= t('equipo.apoyo') ?></span>
+        </p>
+      </div>
+      <img src="<?= e(asset('img/logo_agrobyterd.png')) ?>" alt="<?= e(t('equipo.logo_alt')) ?>" class="h-24 w-auto sm:h-28" width="300" height="120" loading="lazy">
+    </div>
+  </section>
+
+</main>
+<?php require AV_RAIZ . '/frontend/partials/footer.php'; ?>

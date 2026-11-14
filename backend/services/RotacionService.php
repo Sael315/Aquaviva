@@ -1,0 +1,1046 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Motor de rotación de AquaViva (Fase 4). Funciones puras: sin base de datos ni red.
+ * El motor de reglas DECIDE; la IA solo explica. Todo es «propuesta inicial» a validar con
+ * técnicos del Ministerio de Agricultura, IDIAF o la asociación de productores.
+ *
+ * Contrato de entrada y salida: docs/CONTRATO_MOTOR.md.
+ */
+final class RotacionService
+{
+    /** @var array<string,mixed>|null */
+    private static ?array $cfg = null;
+
+    // ------------------------------------------------------------------ configuración y utilidades
+
+    /** @return array<string,mixed> */
+    private static function cfg(): array
+    {
+        if (self::$cfg === null) {
+            $dir = __DIR__ . '/../config/';
+            self::$cfg = [
+                'cultivos' => require $dir . 'cultivos.php',
+                'etapas'   => require $dir . 'etapas.php',
+                'reglas'   => require $dir . 'reglas.php',
+                'textos'   => require $dir . 'textos_motor.php',
+            ];
+        }
+        return self::$cfg;
+    }
+
+    /** @param array<string,scalar|null> $v */
+    public static function t(string $clave, array $v = [], string $idioma = 'es'): string
+    {
+        $tx = self::cfg()['textos'];
+        $idioma = isset($tx[$idioma]) ? $idioma : 'es';
+        $s = $tx[$idioma][$clave] ?? $tx['es'][$clave] ?? $clave;
+        foreach ($v as $k => $val) {
+            $s = str_replace('{' . $k . '}', (string) $val, $s);
+        }
+        return $s;
+    }
+
+    private static function nombre(string $slug, string $idioma): string
+    {
+        $c = self::cfg()['cultivos'][$slug] ?? null;
+        if ($c === null) {
+            return $slug;
+        }
+        return $idioma === 'en' ? $c['nombre_en'] : $c['nombre_es'];
+    }
+
+    private static function clamp(float $x, float $lo = 0.0, float $hi = 1.0): float
+    {
+        return max($lo, min($hi, $x));
+    }
+
+    private static function num(mixed $x): ?float
+    {
+        return (is_int($x) || is_float($x) || (is_string($x) && is_numeric($x))) && (float) $x > -990 ? (float) $x : null;
+    }
+
+    private static function dt(?string $f): DateTimeImmutable
+    {
+        try {
+            return new DateTimeImmutable($f ?: 'today');
+        } catch (Throwable) {
+            return new DateTimeImmutable('today');
+        }
+    }
+
+    private static function dias(DateTimeImmutable $a, DateTimeImmutable $b): int
+    {
+        return (int) $a->diff($b)->format('%r%a');
+    }
+
+    private static function aviso(): string
+    {
+        return (string) self::cfg()['reglas']['aviso'];
+    }
+
+    private static function arrozEnCiclo(array $p, DateTimeImmutable $hoy): bool
+    {
+        if (($p['cultivo_actual'] ?? null) !== 'arroz' || empty($p['fecha_siembra'])) {
+            return false;
+        }
+        $ciclo = (int) self::cfg()['cultivos']['arroz']['ciclo_dias'];
+        $d = self::dias(self::dt((string) $p['fecha_siembra']), $hoy);
+        return $d >= 0 && $d <= $ciclo;
+    }
+
+    // ------------------------------------------------------------------ 1. estado hídrico
+
+    /**
+     * @param array<string,mixed> $entrada
+     * @return array<string,mixed>
+     */
+    public static function estadoHidrico(array $entrada, string $idioma = 'es'): array
+    {
+        $R = self::cfg()['reglas'];
+        $W = $R['pesos'];
+        $L = $R['enlaces'];
+        $hoy = self::dt($entrada['hoy'] ?? null);
+        $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $t = fn(string $k, array $v = []) => self::t($k, $v, $idioma);
+
+        // Banderas para la regla del arroz
+        $enCiclo = self::arrozEnCiclo($p, $hoy);
+        $sensor = is_array($entrada['sensor'] ?? null) ? $entrada['sensor'] : null;
+        $sNivel = $sensor ? self::num($sensor['nivel_agua_cm'] ?? null) : null;
+        $sUmbral = $sensor ? self::num($sensor['umbral_desborde_cm'] ?? null) : null;
+        $sOk = $sNivel !== null && $sUmbral !== null && $sUmbral > 0;
+        $sVerif = $sOk && !empty($sensor['ubicacion_verificada']);
+        $sSupera = $sVerif && $sNivel >= $sUmbral;
+        $lluvia = is_array($entrada['lluvia'] ?? null) ? $entrada['lluvia'] : null;
+        $pron = is_array($entrada['pronostico'] ?? null) ? $entrada['pronostico'] : null;
+        $l7 = $lluvia ? self::num($lluvia['lluvia_7d'] ?? null) : null;
+        $l30 = $lluvia ? self::num($lluvia['lluvia_30d'] ?? null) : null;
+        $lExtrema = (!empty($pron['regla_esperar'])) || ($l7 !== null && $l7 >= (float) $R['lluvia']['extrema_7d_mm']);
+        $arrozRiego = $enCiclo && !$sSupera && !$lExtrema;
+
+        $ind = [];
+        $cobertura = 0.0;
+        $suma = 0.0;
+        $fechas = [];
+        $dswxN = null;
+        $dswxM = null;
+        $recurrente = false;
+        $zonaBaja = false;
+
+        // DSWx-S1: persistencia en las últimas 6 pasadas válidas
+        $d = $entrada['dswx'] ?? null;
+        if (is_array($d)) {
+            $val = array_values(array_filter($d, static fn($x) => is_array($x)
+                && self::num($x['pct_agua'] ?? null) !== null && (!isset($x['validos']) || $x['validos'] > 0)));
+            usort($val, static fn($a, $b) => strcmp((string) ($a['fecha'] ?? ''), (string) ($b['fecha'] ?? '')));
+            $ult = array_slice($val, -(int) $R['dswx']['pasadas']);
+            $m = count($ult);
+            if ($m >= (int) $R['dswx']['min_pasadas_validas']) {
+                $n = 0;
+                foreach ($ult as $x) {
+                    if ((float) $x['pct_agua'] >= (float) $R['dswx']['pct_agua_min']) {
+                        $n++;
+                    }
+                }
+                $dswxN = $n;
+                $dswxM = $m;
+                $sub = $arrozRiego ? 0.0 : $n / $m;
+                $nota = $arrozRiego ? $t('nota_arroz_ciclo') : ($enCiclo ? $t('nota_arroz_excepcion') : null);
+                $f = (string) ($ult[$m - 1]['fecha'] ?? '');
+                $fechas[] = $f;
+                $ind[] = [
+                    'clave' => 'dswx_persistencia', 'valor' => $t('valor_n_de', ['n' => $n, 'm' => $m]),
+                    'subindice' => round($sub, 2), 'peso' => $W['dswx_persistencia'],
+                    'fuente' => $t('fuente_dswx'), 'fecha' => $f, 'tipo' => $t('tipo_satelite'),
+                    'enlace' => $L['dswx'], 'nota' => $nota,
+                ];
+                $cobertura += $W['dswx_persistencia'];
+                $suma += $W['dswx_persistencia'] * $sub;
+                $recurrente = !$arrozRiego && $n >= (int) $R['dswx']['recurrente_min'];
+            }
+        }
+
+        // Sensor de nivel (prototipo): solo pesa con ubicación verificada
+        if ($sOk) {
+            $sub = self::clamp($sNivel / $sUmbral);
+            $ind[] = [
+                'clave' => 'sensor_nivel', 'valor' => $t('valor_cm', ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)]),
+                'subindice' => round($sub, 2), 'peso' => $sVerif ? $W['sensor'] : 0.0,
+                'fuente' => $t('fuente_sensor'), 'fecha' => (string) ($sensor['ts'] ?? ''), 'tipo' => $t('tipo_prototipo'),
+                'enlace' => null, 'raw' => ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)],
+                'nota' => $sVerif ? ($sSupera ? $t('nota_sensor_supera') : null) : $t('nota_sensor_no_verificado'),
+            ];
+            if ($sVerif) {
+                $cobertura += $W['sensor'];
+                $suma += $W['sensor'] * $sub;
+            }
+        }
+
+        // Lluvia 7 y 30 días, rotulada con su fuente real
+        $fuenteLluvia = 'POWER';
+        if ($lluvia && ($l7 !== null || $l30 !== null)) {
+            $fuenteLluvia = strtoupper((string) ($lluvia['fuente'] ?? 'POWER')) === 'IMERG' ? 'IMERG' : 'POWER';
+            $n7 = self::num($lluvia['normal_7d'] ?? null);
+            $n30 = self::num($lluvia['normal_30d'] ?? null);
+            $subs = [];
+            $sinNormal = false;
+            if ($l7 !== null) {
+                $subs[] = ($n7 !== null && $n7 > 0) ? self::clamp($l7 / (2 * $n7)) : self::clamp($l7 / (float) $R['lluvia']['ref_7d_mm']);
+                $sinNormal = $sinNormal || !($n7 !== null && $n7 > 0);
+            }
+            if ($l30 !== null) {
+                $subs[] = ($n30 !== null && $n30 > 0) ? self::clamp($l30 / (2 * $n30)) : self::clamp($l30 / (float) $R['lluvia']['ref_30d_mm']);
+                $sinNormal = $sinNormal || !($n30 !== null && $n30 > 0);
+            }
+            $sub = array_sum($subs) / count($subs);
+            $f = (string) ($lluvia['fecha_dato'] ?? '');
+            if ($f !== '') {
+                $fechas[] = $f;
+            }
+            $ind[] = [
+                'clave' => 'lluvia', 'valor' => $t('valor_lluvia', ['l7' => $l7 !== null ? round($l7, 1) : '—', 'l30' => $l30 !== null ? round($l30, 1) : '—']),
+                'subindice' => round($sub, 2), 'peso' => $W['lluvia'],
+                'fuente' => $fuenteLluvia === 'IMERG' ? $t('fuente_imerg') : $t('fuente_power'),
+                'fecha' => $f, 'tipo' => $fuenteLluvia === 'IMERG' ? $t('tipo_satelite') : $t('tipo_reanalisis'),
+                'enlace' => $fuenteLluvia === 'IMERG' ? $L['imerg'] : $L['power'],
+                'raw' => ['l7' => $l7 !== null ? round($l7, 1) : '—', 'l30' => $l30 !== null ? round($l30, 1) : '—'],
+                'nota' => $sinNormal ? $t('nota_lluvia_sin_normal') : null,
+            ];
+            $cobertura += $W['lluvia'];
+            $suma += $W['lluvia'] * $sub;
+        }
+
+        // Humedad del suelo de raíz (POWER GWETROOT)
+        $pw = is_array($entrada['power'] ?? null) ? $entrada['power'] : null;
+        $gw = $pw ? self::num($pw['gwetroot'] ?? null) : null;
+        if ($gw !== null) {
+            $sub = self::clamp($gw);
+            $f = (string) ($pw['gwetroot_fecha'] ?? '');
+            if ($f !== '') {
+                $fechas[] = $f;
+            }
+            $ind[] = [
+                'clave' => 'gwetroot', 'valor' => $t('valor_gwet', ['v' => round($gw, 2)]),
+                'subindice' => round($sub, 2), 'peso' => $W['gwetroot'],
+                'fuente' => $t('fuente_power'), 'fecha' => $f, 'tipo' => $t('tipo_reanalisis'),
+                'enlace' => $L['power'], 'nota' => null, 'raw' => ['v' => round($gw, 2)],
+            ];
+            $cobertura += $W['gwetroot'];
+            $suma += $W['gwetroot'] * $sub;
+        }
+
+        // Zona baja (NASADEM)
+        $nd = is_array($entrada['nasadem'] ?? null) ? $entrada['nasadem'] : null;
+        $pct = $nd ? self::num($nd['percentil_altura_3km'] ?? null) : null;
+        if ($pct !== null) {
+            $ref = (float) $R['zona_baja']['percentil_ref'];
+            $sub = self::clamp(($ref - $pct) / $ref);
+            $zonaBaja = $pct <= (float) $R['zona_baja']['umbral_bajo'];
+            $ind[] = [
+                'clave' => 'zona_baja', 'valor' => $t('valor_percentil', ['v' => round($pct, 1)]),
+                'subindice' => round($sub, 2), 'peso' => $W['zona_baja'],
+                'fuente' => $t('fuente_nasadem'), 'fecha' => (string) ($nd['fecha_dato'] ?? ''), 'tipo' => $t('tipo_dem'),
+                'enlace' => $L['nasadem'], 'raw' => ['v' => round($pct, 1)], 'nota' => $zonaBaja ? $t('nota_zona_baja') : null,
+            ];
+            $cobertura += $W['zona_baja'];
+            $suma += $W['zona_baja'] * $sub;
+        }
+
+        // Pronóstico de lluvia a 7 días
+        $pl7 = $pron ? self::num($pron['lluvia_7d'] ?? null) : null;
+        if ($pl7 !== null) {
+            $prob = self::num($pron['prob_max_7d'] ?? null) ?? 0.0;
+            $sub = self::clamp($pl7 / (float) $R['pronostico']['ref_7d_mm']) * (0.5 + 0.5 * self::clamp($prob / 100));
+            $ind[] = [
+                'clave' => 'pronostico', 'valor' => $t('valor_pron', ['l7' => round($pl7, 1), 'p' => round($prob)]),
+                'subindice' => round($sub, 2), 'peso' => $W['pronostico'],
+                'fuente' => $t('fuente_gfs'), 'fecha' => (string) ($pron['fecha_corrida'] ?? $hoy->format('Y-m-d')),
+                'tipo' => $t('tipo_pronostico'), 'enlace' => $L['gfs'], 'raw' => ['l7' => round($pl7, 1)],
+                'nota' => !empty($pron['regla_esperar']) ? $t('nota_pron_espera') : null,
+            ];
+            $cobertura += $W['pronostico'];
+            $suma += $W['pronostico'] * $sub;
+        }
+
+        // Estado, índice y confianza
+        $cobertura = round($cobertura, 4);
+        $fresco = $fechas !== [];
+        foreach ($fechas as $f) {
+            if (self::dias(self::dt($f), $hoy) > (int) $R['confianza']['frescura_dias']) {
+                $fresco = false;
+            }
+        }
+        if ($cobertura < (float) $R['cobertura_minima']) {
+            $estado = 'insuficiente';
+            $indice = null;
+            $conf = 'baja';
+        } else {
+            $indice = round(100 * $suma / $cobertura, 1);
+            $E = $R['estados'];
+            $estado = $indice < $E['seco'] ? 'seco' : ($indice < $E['optimo'] ? 'optimo' : ($indice < $E['humedo'] ? 'humedo' : 'saturado'));
+            $conf = ($cobertura >= $R['confianza']['alta_cobertura'] && $fresco) ? 'alta'
+                : ($cobertura >= $R['confianza']['media_cobertura'] ? 'media' : 'baja');
+        }
+        if ($sSupera) {
+            $recurrente = true;
+        }
+
+        return [
+            'estado' => $estado,
+            'etiqueta' => $t('estado_' . $estado),
+            'indice' => $indice,
+            'confianza' => $conf,
+            'confianza_etiqueta' => $t('conf_' . $conf),
+            'cobertura' => round($cobertura, 2),
+            'indicadores' => $ind,
+            'arroz_en_ciclo' => $enCiclo,
+            'regla_arroz_aplicada' => $arrozRiego && $dswxN !== null,
+            'encharcamiento_recurrente' => $recurrente,
+            'zona_baja' => $zonaBaja,
+            'persistencia' => $dswxN === null ? null : ['n' => $dswxN, 'm' => $dswxM],
+            'lluvia_fuente' => $lluvia ? $fuenteLluvia : null,
+            'sensor_supera_umbral' => $sSupera,
+            'lluvia_extrema' => $lExtrema,
+        ];
+    }
+
+    // ------------------------------------------------------------------ puntajes por cultivo
+
+    /** Ajuste del cultivo al estado hídrico, 0-1. */
+    private static function ajusteHidrico(string $slug, array $estado, array $p): float
+    {
+        $cu = self::cfg()['cultivos'][$slug];
+        $enc = $cu['tolera_encharcamiento'] / 5;
+        $seco = 0.6 * ((6 - $cu['agua_necesaria']) / 5) + 0.4 * ($cu['tolera_sequia'] / 5);
+        $f = match ($estado['estado']) {
+            'saturado' => $enc,
+            'humedo' => 0.4 + 0.6 * $enc,
+            'seco' => $seco,
+            'optimo' => ($cu['agua_necesaria'] >= 4 && ($p['tiene_riego'] ?? true) === false) ? 0.5 * $seco + 0.25 : 0.85,
+            default => 0.6,
+        };
+        if (!empty($estado['encharcamiento_recurrente'])) {
+            $f = 0.5 * $f + 0.5 * $enc;
+        }
+        return self::clamp($f);
+    }
+
+    /** Valor 1-5 de un cultivo para un criterio de prioridad. */
+    private static function valorCriterio(string $slug, string $crit): float
+    {
+        $cu = self::cfg()['cultivos'][$slug];
+        $raiz = ['superficial' => 1, 'media' => 3, 'profunda' => 5][$cu['raiz']] ?? 3;
+        return (float) match ($crit) {
+            'agua' => 6 - $cu['agua_necesaria'],
+            'ingreso', 'mercado' => $cu['ingreso'],
+            'estructura_suelo' => ($raiz + $cu['cobertura_suelo']) / 2,
+            'forraje' => $cu['valor_forraje'],
+            'nitrogeno' => $cu['fija_nitrogeno'] ? 5 : 1,
+            'erosion' => $cu['cobertura_suelo'],
+            'materia_organica' => $cu['materia_organica'],
+            default => 3,
+        };
+    }
+
+    /** @return list<string> */
+    private static function prioridades(array $p): array
+    {
+        $R = self::cfg()['reglas'];
+        $lista = [];
+        if (!empty($p['prioridades']) && is_array($p['prioridades'])) {
+            $lista = array_values(array_filter($p['prioridades'], static fn($x) => in_array($x, $R['prioridades'], true)));
+        }
+        if ($lista === [] && !empty($p['prioridad'])) {
+            $lista = $R['prioridad_antigua'][$p['prioridad']] ?? (in_array($p['prioridad'], $R['prioridades'], true) ? [$p['prioridad']] : []);
+        }
+        return $lista;
+    }
+
+    private static function puntajePrioridades(string $slug, array $prio): float
+    {
+        if ($prio === []) {
+            return 0.5;
+        }
+        $s = 0.0;
+        foreach ($prio as $c) {
+            $s += self::valorCriterio($slug, $c) / 5;
+        }
+        return $s / count($prio);
+    }
+
+    private static function puntajeRestricciones(string $slug, array $p): float
+    {
+        $cu = self::cfg()['cultivos'][$slug];
+        $s = 0.6;
+        if (($p['tiene_riego'] ?? null) === false && $cu['agua_necesaria'] >= 4) {
+            $s -= 0.4;
+        }
+        $maq = (string) ($p['maquinaria'] ?? '');
+        if ($maq !== '' && preg_match('/manual/i', $maq) && in_array($slug, ['arroz', 'maiz'], true)) {
+            $s -= 0.2;
+        }
+        $mer = (string) ($p['mercado_preferido'] ?? '');
+        if ($slug === 'arroz' && preg_match('/molino|arroz/i', $mer)) {
+            $s += 0.2;
+        }
+        if ($cu['perenne'] && preg_match('/export/i', $mer)) {
+            $s += 0.2;
+        }
+        return self::clamp($s);
+    }
+
+    private static function puntajeRotacion(string $slug, array $p): float
+    {
+        $cu = self::cfg()['cultivos'][$slug];
+        $actual = (string) ($p['cultivo_actual'] ?? '');
+        $n = (int) ($p['ciclos_mismo_cultivo'] ?? 0);
+        $s = 0.5;
+        if ($slug === $actual) {
+            $s -= 0.12 * min($n, 4);
+        } else {
+            $s += 0.1;
+        }
+        if ($actual === 'arroz') {
+            $s += 0.08 * ($cu['ruptura_plagas_arroz'] - 2);
+        }
+        if ($n >= 2 && $cu['fija_nitrogeno'] && $slug !== $actual) {
+            $s += 0.2;
+        }
+        return self::clamp($s);
+    }
+
+    /** @return array<string,mixed> */
+    private static function contexto(array $entrada, array $estado): array
+    {
+        $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $restr = is_array($entrada['restriccion'] ?? null) ? (string) ($entrada['restriccion']['nivel'] ?? '') : '';
+        $est = (string) $estado['estado'];
+        $recurrente = !empty($estado['encharcamiento_recurrente']);
+        return [
+            'p' => $p, 'restr' => $restr,
+            'restringida' => in_array($restr, ['restringida', 'no_sembrar'], true),
+            'agua_exceso' => in_array($est, ['humedo', 'saturado'], true) || $recurrente,
+            'agua_fuerte' => $est === 'saturado' || $recurrente,
+            'zona_baja' => !empty($estado['zona_baja']),
+            'prio' => self::prioridades($p),
+        ];
+    }
+
+    /**
+     * Ranking de cultivos candidatos (no perennes salvo que la regla lo permita).
+     * @return list<array{slug:string,score:float,hidrico:float}>
+     */
+    private static function ranking(array $entrada, array $estado): array
+    {
+        $C = self::cfg()['cultivos'];
+        $W = self::cfg()['reglas']['puntaje'];
+        $ctx = self::contexto($entrada, $estado);
+        $p = $ctx['p'];
+        $perenneOk = $estado['estado'] === 'optimo' && !$ctx['zona_baja'] && !$ctx['restringida']
+            && !$ctx['agua_exceso'] && in_array('ingreso', $ctx['prio'], true);
+        $out = [];
+        foreach ($C as $slug => $cu) {
+            if ($cu['perenne'] && !$perenneOk) {
+                continue;
+            }
+            $h = self::ajusteHidrico($slug, $estado, $p);
+            $score = $W['hidrico'] * $h + $W['rotacion'] * self::puntajeRotacion($slug, $p)
+                + $W['prioridades'] * self::puntajePrioridades($slug, $ctx['prio'])
+                + $W['restricciones'] * self::puntajeRestricciones($slug, $p);
+            if ($cu['perenne']) {
+                $score -= 0.1; // compromiso de largo plazo: se exige más
+            }
+            $out[] = ['slug' => $slug, 'score' => $score, 'hidrico' => $h];
+        }
+        usort($out, static fn($a, $b) => $b['score'] <=> $a['score']);
+        return $out;
+    }
+
+    // ------------------------------------------------------------------ 2. recomendación
+
+    /**
+     * Razones basadas en los indicadores del estado (dato + fuente + fecha + enlace).
+     * @return list<array<string,mixed>>
+     */
+    private static function razonesEstado(array $estado, string $idioma): array
+    {
+        $t = fn(string $k, array $v = []) => self::t($k, $v, $idioma);
+        $out = [];
+        $porClave = [];
+        foreach ($estado['indicadores'] as $i) {
+            $porClave[$i['clave']] = $i;
+        }
+        $mk = static fn(string $texto, ?string $dato, array $i) => [
+            'texto' => $texto, 'dato' => $dato, 'fuente' => $i['fuente'], 'fecha' => $i['fecha'], 'enlace' => $i['enlace'],
+        ];
+        if (isset($porClave['dswx_persistencia']) && $estado['persistencia']) {
+            $n = $estado['persistencia']['n'];
+            $m = $estado['persistencia']['m'];
+            $out[] = $mk($t($estado['regla_arroz_aplicada'] ? 'razon_dswx_riego' : 'razon_dswx', ['n' => $n, 'm' => $m]), "$n/$m", $porClave['dswx_persistencia']);
+        }
+        if (isset($porClave['sensor_nivel']) && $estado['sensor_supera_umbral']) {
+            $i = $porClave['sensor_nivel'];
+            $out[] = $mk($t('razon_sensor_supera', $i['raw']), $i['valor'], $i);
+        }
+        if (isset($porClave['gwetroot'])) {
+            $i = $porClave['gwetroot'];
+            $out[] = $mk($t('razon_gwet', $i['raw']), (string) $i['raw']['v'], $i);
+        }
+        if (isset($porClave['lluvia'])) {
+            $i = $porClave['lluvia'];
+            $out[] = $mk($t('razon_lluvia', $i['raw']) . ' (' . $i['fuente'] . ')', $i['valor'], $i);
+        }
+        if (isset($porClave['zona_baja'])) {
+            $i = $porClave['zona_baja'];
+            $out[] = $mk($t($estado['zona_baja'] ? 'razon_zona_baja' : 'razon_zona_alta', $i['raw']), $i['valor'], $i);
+        }
+        if (isset($porClave['pronostico'])) {
+            $i = $porClave['pronostico'];
+            $out[] = $mk($t('razon_pron', $i['raw']), $i['valor'], $i);
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $entrada
+     * @param array<string,mixed> $estado
+     * @return array<string,mixed>
+     */
+    public static function recomendar(array $entrada, array $estado, string $idioma = 'es'): array
+    {
+        $C = self::cfg()['cultivos'];
+        $R = self::cfg()['reglas'];
+        $t = fn(string $k, array $v = []) => self::t($k, $v, $idioma);
+        $hoy = self::dt($entrada['hoy'] ?? null);
+        $hoyS = $hoy->format('Y-m-d');
+        $ctx = self::contexto($entrada, $estado);
+        $p = $ctx['p'];
+        $actual = (string) ($p['cultivo_actual'] ?? '');
+        $n = (int) ($p['ciclos_mismo_cultivo'] ?? 0);
+        $perenneActual = isset($C[$actual]) && $C[$actual]['perenne'];
+        $rank = self::ranking($entrada, $estado);
+        $reglas = [];
+        $avisos = [];
+        $razones = [];
+        $motor = fn(string $texto, ?string $dato = null) => [
+            'texto' => $texto, 'dato' => $dato, 'fuente' => $t('fuente_motor'), 'fecha' => $hoyS, 'enlace' => null,
+        ];
+
+        // Sugerido, acción y alternativas
+        $accion = 'rotar';
+        if ($perenneActual) {
+            $renovar = $ctx['restringida'] || $estado['estado'] === 'saturado' || !empty($estado['encharcamiento_recurrente']);
+            if ($renovar) {
+                $accion = 'renovar';
+                $sugerido = $rank[0]['slug'];
+                $alt = array_slice(array_column(array_slice($rank, 1), 'slug'), 0, 2);
+                $reglas[] = 'R5_perenne_encharcamiento';
+            } else {
+                $accion = ($estado['estado'] === 'humedo' || $ctx['zona_baja']) ? 'mantener_con_drenaje' : 'mantener';
+                $sugerido = $actual;
+                $alt = array_slice(array_column($rank, 'slug'), 0, 2);
+            }
+        } else {
+            $sugerido = $rank[0]['slug'];
+            $alt = array_slice(array_column(array_slice($rank, 1), 'slug'), 0, 2);
+        }
+
+        // Cultivos a evitar
+        $evitar = [];
+        $riesgoPerenne = $ctx['agua_exceso'] || $ctx['zona_baja'] || $ctx['restringida'];
+        foreach ($C as $slug => $cu) {
+            if ($cu['perenne'] && $riesgoPerenne) {
+                $evitar[] = $slug;
+            }
+        }
+        if ($ctx['agua_fuerte']) {
+            foreach ($C as $slug => $cu) {
+                if (!$cu['perenne'] && $cu['tolera_encharcamiento'] <= 1) {
+                    $evitar[] = $slug;
+                }
+            }
+        }
+        if ($actual === 'arroz' && $n >= 3 && !$ctx['agua_fuerte']) {
+            $evitar[] = 'arroz';
+        }
+        if ($estado['estado'] === 'seco' && (in_array('agua', $ctx['prio'], true) || ($p['tiene_riego'] ?? null) === false)) {
+            $evitar[] = 'arroz';
+            $reglas[] = 'R4_seco_ahorro_agua';
+        }
+        $evitar = array_values(array_diff(array_unique($evitar), [$sugerido], $alt));
+
+        // Reglas aplicadas y avisos
+        if ($ctx['agua_fuerte'] && !$perenneActual) {
+            $reglas[] = 'R1_saturado';
+        }
+        if ($actual === 'arroz' && $n >= 2 && in_array($estado['estado'], ['optimo', 'humedo'], true)) {
+            $reglas[] = 'R2_arroz_continuo';
+        }
+        if ($estado['estado'] === 'optimo' && in_array('ingreso', $ctx['prio'], true)) {
+            $reglas[] = 'R3_optimo_ingreso';
+        }
+        if ($ctx['restringida']) {
+            $reglas[] = 'R7_restriccion';
+            $avisos[] = $t('aviso_restriccion');
+        } elseif ($ctx['restr'] === 'precaucion') {
+            $avisos[] = $t('aviso_restriccion_precaucion');
+        }
+        if ($perenneActual) {
+            $nom = self::nombre($actual, $idioma);
+            if ($ctx['agua_exceso'] || $ctx['restringida']) {
+                $avisos[] = $t('aviso_perenne_riesgo', ['cultivo' => $nom]);
+                $reglas[] = 'R5_perenne_encharcamiento';
+            } elseif ($ctx['zona_baja']) {
+                $avisos[] = $t('aviso_perenne_zona_baja', ['cultivo' => $nom]);
+            }
+        }
+        if ($actual === 'arroz' && $n >= 2 && $sugerido === 'arroz') {
+            $avisos[] = $t('aviso_arroz_continuo', ['n' => $n]);
+        }
+        if ($estado['estado'] === 'insuficiente') {
+            $avisos[] = $t('aviso_insuficiente');
+        }
+        $avisos[] = $t('aviso_ciclos');
+
+        // Ventana de siembra
+        $pron = is_array($entrada['pronostico'] ?? null) ? $entrada['pronostico'] : [];
+        $mm3 = (float) ($pron['max_3d_mm'] ?? 0);
+        $prob = (float) ($pron['prob_max_7d'] ?? 0);
+        $ciclo = isset($C[$actual]) ? (int) $C[$actual]['ciclo_dias'] : 0;
+        $trans = (!empty($p['fecha_siembra']) && $ciclo > 0) ? self::dias(self::dt((string) $p['fecha_siembra']), $hoy) : null;
+        $ocupada = !$perenneActual && $trans !== null && $trans >= 0 && $trans < $ciclo;
+        $ventana = ['tipo' => 'sembrar_ya', 'dias' => null, 'texto' => $t('ventana_sembrar_ya')];
+        if ($perenneActual && $accion !== 'renovar') {
+            $ventana['texto'] = $t('ventana_perenne');
+        } elseif (($ctx['restr'] === 'no_sembrar')) {
+            $ventana = ['tipo' => 'esperar_agua', 'dias' => null, 'texto' => $t('ventana_no_sembrar')];
+        } elseif (!empty($pron['regla_esperar'])) {
+            $d = (int) $R['espera']['dias_espera'];
+            $ventana = ['tipo' => 'esperar_dias', 'dias' => $d,
+                'texto' => $t('ventana_esperar_lluvia', ['dias' => $d, 'mm' => round($mm3), 'p' => round($prob)])];
+            $reglas[] = 'R6_lluvia_fuerte';
+            $razones[] = $motor($t('razon_esperar_lluvia', ['mm' => round($mm3), 'p' => round($prob)]), round($mm3) . ' mm');
+        } elseif ($ctx['agua_fuerte'] && $C[$sugerido]['tolera_encharcamiento'] <= 2) {
+            $ventana = ['tipo' => 'esperar_agua', 'dias' => null, 'texto' => $t('ventana_esperar_agua', ['cultivo' => self::nombre($sugerido, $idioma)])];
+        } elseif ($ocupada) {
+            $resta = $ciclo - $trans;
+            $ventana = ['tipo' => 'esperar_dias', 'dias' => $resta,
+                'texto' => $t('ventana_ocupada', ['cultivo' => self::nombre($actual, $idioma), 'dias' => $resta, 'ciclo' => $ciclo])];
+        }
+
+        // Razones: estado, indicadores, historial, ajuste y prioridades
+        $razones = array_merge(
+            [$motor($t('razon_estado', ['estado' => $estado['etiqueta'], 'indice' => $estado['indice'] ?? '—']), $estado['indice'] === null ? null : (string) $estado['indice'])],
+            self::razonesEstado($estado, $idioma),
+            $razones
+        );
+        if ($estado['estado'] === 'insuficiente') {
+            $razones[] = $motor($t('razon_insuficiente'));
+        }
+        if ($actual === 'arroz' && $n >= 2) {
+            $razones[] = $motor($t('razon_arroz_continuo', ['n' => $n]), (string) $n);
+        }
+        if ($perenneActual) {
+            $nom = self::nombre($actual, $idioma);
+            $razones[] = $motor($t($accion === 'renovar' || $ctx['agua_exceso'] ? 'razon_perenne_riesgo' : 'razon_perenne_mantener', ['cultivo' => $nom]));
+        }
+        $cs = $C[$sugerido];
+        $razones[] = [
+            'texto' => $t('razon_encaje_hidrico', ['cultivo' => self::nombre($sugerido, $idioma), 'e' => $cs['tolera_encharcamiento'], 'a' => $cs['agua_necesaria']]),
+            'dato' => $cs['tolera_encharcamiento'] . '/5', 'fuente' => $t('fuente_tabla_cultivos') . ' — ' . $cs['fuente'], 'fecha' => null, 'enlace' => null,
+        ];
+        $coinc = [];
+        foreach ($ctx['prio'] as $pr) {
+            if (self::valorCriterio($sugerido, $pr) >= 4) {
+                $coinc[] = $t('prio_' . $pr);
+            }
+        }
+        if ($coinc !== []) {
+            $razones[] = $motor($t('razon_prioridades', ['lista' => implode(', ', $coinc)]));
+        }
+        if ($ctx['restringida']) {
+            $razones[] = $motor($t('razon_restriccion', ['nivel' => $ctx['restr']]));
+        }
+        if (($p['tiene_riego'] ?? null) === false) {
+            $razones[] = $motor($t('razon_sin_riego'));
+        }
+
+        $conf = (string) $estado['confianza'];
+        $reglasInfo = [];
+        foreach (array_unique($reglas) as $id) {
+            foreach ($R['reglas_rotacion'] as $r) {
+                if ($r['id'] === $id) {
+                    $reglasInfo[] = ['id' => $id, 'condicion' => $r['condicion'], 'fuente_agronomica' => $r['fuente_agronomica']];
+                }
+            }
+        }
+
+        return [
+            'cultivo_sugerido' => $sugerido,
+            'nombre_sugerido' => self::nombre($sugerido, $idioma),
+            'accion' => $accion,
+            'alternativas' => $alt,
+            'evitar' => $evitar,
+            'ventana' => $ventana,
+            'razones' => $razones,
+            'avisos' => $avisos,
+            'confianza' => $conf,
+            'aviso' => self::aviso(),
+            'reglas_aplicadas' => $reglasInfo,
+        ];
+    }
+
+    // ------------------------------------------------------------------ 3. estrategias
+
+    /** @param list<string> $slugs */
+    private static function secuencia(array $slugs, string $idioma, bool $renovar = false): array
+    {
+        $C = self::cfg()['cultivos'];
+        $out = [];
+        foreach ($slugs as $i => $s) {
+            $e = [
+                'ciclo' => $i + 1, 'cultivo' => $s, 'nombre' => self::nombre($s, $idioma),
+                'suelo_desnudo' => !$C[$s]['perenne'] && $C[$s]['cobertura_suelo'] <= 2,
+            ];
+            if ($renovar && $i === 0) {
+                $e['implica_renovar'] = true;
+            }
+            $out[] = $e;
+        }
+        return $out;
+    }
+
+    /** @param list<string> $seq */
+    private static function textoSecuencia(array $seq, string $idioma): string
+    {
+        return implode(' → ', array_map(fn($s) => self::nombre($s, $idioma), $seq));
+    }
+
+    /**
+     * @param list<string> $seq
+     * @return array<string,int>
+     */
+    private static function beneficios(array $seq, array $estado, array $p): array
+    {
+        $C = self::cfg()['cultivos'];
+        $actual = (string) ($p['cultivo_actual'] ?? '');
+        $acum = ['agua' => 0, 'nitrogeno' => 0, 'materia_organica' => 0, 'erosion' => 0, 'plagas' => 0, 'ingreso' => 0, 'forraje' => 0, 'encaje_hidrico' => 0];
+        foreach ($seq as $i => $s) {
+            $cu = $C[$s];
+            $prev = $i === 0 ? $actual : $seq[$i - 1];
+            $desnudo = !$cu['perenne'] && $cu['cobertura_suelo'] <= 2;
+            $acum['agua'] += 6 - $cu['agua_necesaria'];
+            $acum['nitrogeno'] += $cu['fija_nitrogeno'] ? 5 : 1;
+            $acum['materia_organica'] += $cu['materia_organica'];
+            $acum['erosion'] += max(1, $cu['cobertura_suelo'] - ($desnudo ? 1 : 0));
+            $acum['plagas'] += ($s === $prev) ? ($cu['perenne'] ? 3 : 1) : max(2, $cu['ruptura_plagas_arroz']);
+            $acum['ingreso'] += $cu['ingreso'];
+            $acum['forraje'] += $cu['valor_forraje'];
+            $acum['encaje_hidrico'] += 1 + 4 * self::ajusteHidrico($s, $estado, $p);
+        }
+        $n = max(1, count($seq));
+        return array_map(static fn($v) => (int) max(1, min(5, round($v / $n))), $acum);
+    }
+
+    /** @param list<string> $seq */
+    private static function encajePrioridades(array $seq, array $ctx): float
+    {
+        $s = 0.0;
+        $r = 0.0;
+        foreach ($seq as $c) {
+            $s += self::puntajePrioridades($c, $ctx['prio']);
+            $r += self::puntajeRestricciones($c, $ctx['p']);
+        }
+        $n = max(1, count($seq));
+        return round(self::clamp(0.85 * $s / $n + 0.15 * $r / $n), 2);
+    }
+
+    /**
+     * @param list<string> $seq
+     * @return array{evidencia:list<array<string,mixed>>,riesgos:list<string>}
+     */
+    private static function evidenciaYRiesgos(array $seq, array $estado, array $ctx, string $idioma, bool $renovar, bool $drenaje): array
+    {
+        $C = self::cfg()['cultivos'];
+        $t = fn(string $k, array $v = []) => self::t($k, $v, $idioma);
+        $p = $ctx['p'];
+        $actual = (string) ($p['cultivo_actual'] ?? '');
+        // Evidencia: hasta 3 datos del estado y los datos de los cultivos distintos de la secuencia
+        $ev = [];
+        foreach (array_slice(self::razonesEstado($estado, $idioma), 0, 3) as $r) {
+            $ev[] = ['texto' => $r['texto'], 'fuente' => $r['fuente'], 'fecha' => $r['fecha'], 'enlace' => $r['enlace']];
+        }
+        foreach (array_slice(array_values(array_unique($seq)), 0, 2) as $s) {
+            $ev[] = ['texto' => $t('evid_cultivo', ['cultivo' => self::nombre($s, $idioma), 'a' => $C[$s]['agua_necesaria'], 'e' => $C[$s]['tolera_encharcamiento']]),
+                'fuente' => $t('fuente_tabla_cultivos') . ' — ' . $C[$s]['fuente'], 'fecha' => null, 'enlace' => null];
+        }
+        foreach ($seq as $s) {
+            if (!$C[$s]['perenne'] && $C[$s]['cobertura_suelo'] <= 2) {
+                $ev[] = ['texto' => $t('evid_secuencia_desnudo', ['cultivo' => self::nombre($s, $idioma), 'c' => $C[$s]['cobertura_suelo']]),
+                    'fuente' => $t('fuente_tabla_cultivos'), 'fecha' => null, 'enlace' => null];
+                break;
+            }
+        }
+        // Riesgos
+        $ri = [];
+        $n = (int) ($p['ciclos_mismo_cultivo'] ?? 0);
+        foreach (array_values(array_unique($seq)) as $s) {
+            $cu = $C[$s];
+            $nom = self::nombre($s, $idioma);
+            if ($cu['tolera_encharcamiento'] <= 2 && $ctx['agua_exceso'] && !$cu['perenne']) {
+                $ri[] = $t('riesgo_encharcamiento', ['cultivo' => $nom]);
+            }
+            if ($estado['estado'] === 'seco' && $cu['agua_necesaria'] >= 3) {
+                $ri[] = $t('riesgo_sequia', ['cultivo' => $nom]);
+            } elseif (($p['tiene_riego'] ?? null) === false && $cu['agua_necesaria'] >= 4) {
+                $ri[] = $t('riesgo_agua', ['cultivo' => $nom]);
+            }
+            if ($cu['fija_nitrogeno'] && $s !== 'mucuna') {
+                $ri[] = $t('riesgo_leguminosa_plaga');
+            }
+            if (in_array($s, ['barbecho', 'mucuna'], true)) {
+                $ri[] = $t('riesgo_cobertura_sin_ingreso');
+            }
+            $maq = (string) ($p['maquinaria'] ?? '');
+            if ($maq !== '' && preg_match('/manual/i', $maq) && in_array($s, ['arroz', 'maiz'], true)) {
+                $ri[] = $t('riesgo_maquinaria', ['maq' => $maq, 'cultivo' => $nom]);
+            }
+            $mer = (string) ($p['mercado_preferido'] ?? '');
+            if ($mer !== '' && $s !== $actual && !in_array($s, ['barbecho', 'mucuna'], true)) {
+                $ri[] = $t('riesgo_mercado', ['cultivo' => $nom, 'mercado' => $mer]);
+            }
+        }
+        if ($seq !== [] && count(array_unique($seq)) === 1 && $seq[0] === 'arroz') {
+            $ri[] = $t('riesgo_arroz_continuo');
+        }
+        if ($renovar) {
+            $ri[] = $t('riesgo_renovar');
+        }
+        if ($drenaje && $ctx['zona_baja']) {
+            $ri[] = $t('riesgo_perenne_zona_baja');
+        }
+        if (($p['tiene_riego'] ?? null) === false) {
+            $ri[] = $t('riesgo_sin_riego');
+        }
+        $ri[] = $t('riesgo_ciclo');
+        return ['evidencia' => $ev, 'riesgos' => array_values(array_unique($ri))];
+    }
+
+    /** @return list<string> */
+    private static function vacios(array $entrada, array $estado, array $seqsSlugs, string $idioma): array
+    {
+        $R = self::cfg()['reglas'];
+        $t = fn(string $k, array $v = []) => self::t($k, $v, $idioma);
+        $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $v = [];
+        if (empty($p['tipo_suelo'])) {
+            $v[] = $t('vacio_suelo');
+        }
+        $v[] = $t('vacio_precio');
+        $v[] = $t('vacio_ndvi');
+        $sensor = $entrada['sensor'] ?? null;
+        if (!is_array($sensor) || empty($sensor['ubicacion_verificada'])) {
+            $v[] = $t('vacio_sensor');
+        }
+        if (($estado['lluvia_fuente'] ?? null) === 'POWER') {
+            $v[] = $t('vacio_lluvia_reanalisis', ['fuente' => $t('fuente_power')]);
+        }
+        if (empty($entrada['dswx'])) {
+            $v[] = $t('vacio_sin_dswx');
+        } elseif ($estado['persistencia'] === null) {
+            $v[] = $t('vacio_dswx_pocas', ['min' => $R['dswx']['min_pasadas_validas']]);
+        }
+        if (empty($entrada['pronostico'])) {
+            $v[] = $t('vacio_sin_pron');
+        }
+        if (empty($entrada['nasadem'])) {
+            $v[] = $t('vacio_sin_nasadem');
+        }
+        if (!empty($estado['regla_arroz_aplicada']) && in_array('arroz', $seqsSlugs, true)) {
+            $v[] = $t('vacio_riego_arroz');
+        }
+        return $v;
+    }
+
+    /**
+     * @param array<string,mixed> $entrada
+     * @param array<string,mixed> $estado
+     * @return list<array<string,mixed>>
+     */
+    public static function compararEstrategias(array $entrada, array $estado, string $idioma = 'es'): array
+    {
+        $C = self::cfg()['cultivos'];
+        $R = self::cfg()['reglas'];
+        $t = fn(string $k, array $v = []) => self::t($k, $v, $idioma);
+        $ctx = self::contexto($entrada, $estado);
+        $p = $ctx['p'];
+        $rec = self::recomendar($entrada, $estado, $idioma);
+        $rank = self::ranking($entrada, $estado);
+        $nc = max(2, (int) $R['ciclos_estrategia']);
+        $actual = isset($C[$p['cultivo_actual'] ?? '']) ? (string) $p['cultivo_actual'] : 'barbecho';
+        $perenne = $C[$actual]['perenne'];
+        $estLbl = $estado['etiqueta'];
+        $sug = $rec['cultivo_sugerido'];
+        /** @var list<array{tipo:string,etiqueta:string,clave_nombre:string,seq:list<string>,por_que:string,renovar:bool,drenaje:bool,nom:array}> $defs */
+        $defs = [];
+
+        if ($perenne) {
+            $nom = self::nombre($actual, $idioma);
+            $iguales = array_fill(0, $nc, $actual);
+            $drenaje = $rec['accion'] !== 'mantener';
+            $mejor = array_values(array_filter($rank, static fn($r) => !$C[$r['slug']]['perenne']));
+            $x = $rec['accion'] === 'renovar' ? $sug : $mejor[0]['slug'];
+            $y = $mejor[0]['slug'] === $x ? ($mejor[1]['slug'] ?? $x) : $mejor[0]['slug'];
+            $renov = [];
+            for ($i = 0; $i < $nc; $i++) {
+                $renov[] = $i % 2 === 0 ? $x : $y;
+            }
+            $defs[] = ['tipo' => 'actual', 'nombre' => $t('est_perenne_actual', ['cultivo' => $nom]), 'seq' => $iguales,
+                'por_que' => $t('por_que_actual_perenne', ['cultivo' => $nom]), 'renovar' => false, 'drenaje' => false, 'etiqueta' => 'actual'];
+            $esSug = $rec['accion'] !== 'renovar';
+            $defs[] = ['tipo' => $esSug ? 'sugerida' : 'alternativa',
+                'nombre' => $t($drenaje ? 'est_mantener_drenaje' : 'est_mantener_cobertura', ['cultivo' => $nom]), 'seq' => $iguales,
+                'por_que' => $t($drenaje ? 'por_que_mantener_drenaje' : 'por_que_mantener_cobertura', ['estado' => $estLbl]),
+                'renovar' => false, 'drenaje' => true, 'etiqueta' => $esSug ? 'sugerida' : 'drenaje'];
+            $defs[] = ['tipo' => $esSug ? 'alternativa' : 'sugerida',
+                'nombre' => $t('est_renovar', ['secuencia' => self::textoSecuencia($renov, $idioma)]), 'seq' => $renov,
+                'por_que' => $t('por_que_renovar', ['cultivo' => $nom]), 'renovar' => true, 'drenaje' => false,
+                'etiqueta' => $esSug ? 'renovar' : 'sugerida'];
+        } else {
+            $ok = array_values(array_filter($rank, static fn($r) => $r['hidrico'] >= 0.35));
+            $slugs = array_column($ok, 'slug');
+            $armar = static function (string $a, string $b) use ($nc): array {
+                $s = [];
+                for ($i = 0; $i < $nc; $i++) {
+                    $s[] = $i % 2 === 0 ? $a : $b;
+                }
+                return $s;
+            };
+            // 1. Actual
+            $defs[] = ['tipo' => 'actual', 'nombre' => $t('est_continuo', ['cultivo' => self::nombre($actual, $idioma)]),
+                'seq' => array_fill(0, $nc, $actual), 'por_que' => '', 'renovar' => false, 'drenaje' => false, 'etiqueta' => 'actual'];
+            // 2. Sugerida: el sugerido intercalado con el cultivo principal o la mejor alternativa
+            $medio = ($actual !== $sug && self::ajusteHidrico($actual, $estado, $p) >= 0.4) ? $actual : null;
+            if ($medio === null) {
+                foreach ($rec['alternativas'] as $a) {
+                    if ($a !== $sug) {
+                        $medio = $a;
+                        break;
+                    }
+                }
+            }
+            $medio ??= $actual;
+            $defs[] = ['tipo' => 'sugerida', 'nombre' => '', 'seq' => $armar($sug, $medio), 'por_que' => $t('por_que_sugerida', ['estado' => $estLbl]),
+                'renovar' => false, 'drenaje' => false, 'etiqueta' => 'sugerida'];
+            // 3. Ahorra agua
+            $porAgua = $ok;
+            usort($porAgua, static fn($a, $b) => [$C[$a['slug']]['agua_necesaria'], -$a['score']] <=> [$C[$b['slug']]['agua_necesaria'], -$b['score']]);
+            $aguaSlugs = array_values(array_filter(array_column($porAgua, 'slug'), static fn($s) => $s !== $sug));
+            if (isset($aguaSlugs[0])) {
+                $b = $aguaSlugs[1] ?? $aguaSlugs[0];
+                $defs[] = ['tipo' => 'alternativa', 'nombre' => '', 'seq' => $armar($aguaSlugs[0], $b), 'por_que' => $t('por_que_alt_agua'),
+                    'renovar' => false, 'drenaje' => false, 'etiqueta' => 'agua'];
+            }
+            // 4. Recupera el suelo
+            $porSuelo = $ok;
+            usort($porSuelo, static function ($a, $b) use ($C) {
+                $f = static fn($s) => $C[$s]['materia_organica'] + $C[$s]['cobertura_suelo'] + ($C[$s]['fija_nitrogeno'] ? 2 : 0);
+                return [$f($b['slug']), $b['score']] <=> [$f($a['slug']), $a['score']];
+            });
+            $sueloSlugs = array_values(array_filter(array_column($porSuelo, 'slug'), static fn($s) => $s !== $sug));
+            if (isset($sueloSlugs[0])) {
+                $x = $sueloSlugs[0];
+                $y = ($medio !== $x) ? $medio : ($sueloSlugs[1] ?? $medio);
+                $defs[] = ['tipo' => 'alternativa', 'nombre' => '', 'seq' => $armar($x, $y), 'por_que' => $t('por_que_alt_suelo'),
+                    'renovar' => false, 'drenaje' => false, 'etiqueta' => 'suelo'];
+            }
+            // Quitar duplicados de secuencia (se conserva la primera) y completar hasta 3
+            $vistos = [];
+            $defs = array_values(array_filter($defs, static function ($d) use (&$vistos) {
+                $k = implode('|', $d['seq']);
+                if (isset($vistos[$k])) {
+                    return false;
+                }
+                $vistos[$k] = true;
+                return true;
+            }));
+            foreach ($slugs as $s) {
+                if (count($defs) >= 3) {
+                    break;
+                }
+                $otro = $slugs[1] ?? $s;
+                $seq = $armar($s, $otro === $s ? $actual : $otro);
+                if (!isset($vistos[implode('|', $seq)])) {
+                    $vistos[implode('|', $seq)] = true;
+                    $defs[] = ['tipo' => 'alternativa', 'nombre' => '', 'seq' => $seq, 'por_que' => $t('por_que_alt_otra'),
+                        'renovar' => false, 'drenaje' => false, 'etiqueta' => 'otra'];
+                }
+            }
+            // Nombres con la secuencia, y el porqué de la actual
+            foreach ($defs as $i => $d) {
+                $sec = self::textoSecuencia($d['seq'], $idioma);
+                if ($d['nombre'] === '') {
+                    $clave = ['sugerida' => 'est_sugerida', 'agua' => 'est_alt_agua', 'suelo' => 'est_alt_suelo'][$d['etiqueta']] ?? 'est_alt_otra';
+                    $defs[$i]['nombre'] = $t($clave, ['secuencia' => $sec]);
+                }
+                if ($d['tipo'] === 'actual') {
+                    $defs[$i]['por_que'] = $t('por_que_actual', ['secuencia' => $sec]);
+                }
+            }
+        }
+
+        // Completar cada estrategia
+        $todas = [];
+        foreach ($defs as $d) {
+            $seq = $d['seq'];
+            $er = self::evidenciaYRiesgos($seq, $estado, $ctx, $idioma, $d['renovar'], $d['drenaje']);
+            $todas[] = [
+                'tipo' => $d['tipo'],
+                'etiqueta' => $d['etiqueta'],
+                'nombre' => $d['nombre'],
+                'secuencia' => self::secuencia($seq, $idioma, $d['renovar']),
+                'por_que' => $d['por_que'],
+                'evidencia' => $er['evidencia'],
+                'beneficios' => self::beneficios($seq, $estado, $p),
+                'vacios' => self::vacios($entrada, $estado, $seq, $idioma),
+                'riesgos' => $er['riesgos'],
+                'encaje_prioridades' => self::encajePrioridades($seq, $ctx),
+                'mejor_encaje' => false,
+            ];
+        }
+        $mejor = 0;
+        foreach ($todas as $i => $e) {
+            if ($e['encaje_prioridades'] > $todas[$mejor]['encaje_prioridades']) {
+                $mejor = $i;
+            }
+        }
+        $todas[$mejor]['mejor_encaje'] = true;
+        return $todas;
+    }
+
+    // ------------------------------------------------------------------ 4. todo junto
+
+    /**
+     * @param array<string,mixed> $entrada
+     * @return array<string,mixed>
+     */
+    public static function analizar(array $entrada, string $idioma = 'es'): array
+    {
+        $idioma = $idioma === 'en' ? 'en' : 'es';
+        $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $estado = self::estadoHidrico($entrada, $idioma);
+        $rec = self::recomendar($entrada, $estado, $idioma);
+        $est = self::compararEstrategias($entrada, $estado, $idioma);
+        return [
+            'parcela' => ['id' => $p['id'] ?? null, 'nombre' => $p['nombre'] ?? null, 'es_demo' => (bool) ($p['es_demo'] ?? false)],
+            'hoy' => (string) ($entrada['hoy'] ?? ''),
+            'idioma' => $idioma,
+            'estado_hidrico' => $estado,
+            'recomendacion' => $rec,
+            'estrategias' => $est,
+            'prioridades' => array_map(fn($x) => ['clave' => $x, 'texto' => self::t('prio_' . $x, [], $idioma)], self::prioridades($p)),
+        ];
+    }
+}

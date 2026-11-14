@@ -1,0 +1,59 @@
+/* AquaViva — utilidades sobre Tailwind (CDN). Estilo VERDA: píldoras, vidrio, esquinas grandes. */
+:root { --azul-900:#113348; --azul-700:#024B75; --arena:#ECE2CC; --oliva:#657046; --oliva-700:#4F5936; --tierra:#7F5D45; }
+html { scroll-behavior: smooth; }
+[x-cloak] { display: none !important; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--arena); color: var(--azul-900); }
+h1, h2, h3, .font-display { font-family: 'Manrope', system-ui, sans-serif; }
+
+:focus-visible { outline: 3px solid var(--azul-700); outline-offset: 3px; border-radius: 8px; }
+.on-dark :focus-visible, footer :focus-visible, .hero :focus-visible { outline-color: var(--arena); }
+
+.skip-link { position: absolute; left: 12px; top: -80px; z-index: 100; background: var(--azul-900); color: var(--arena);
+  padding: 10px 16px; border-radius: 999px; }
+.skip-link:focus { top: 12px; }
+
+/* Navegación */
+.nav-link { display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border-radius:999px;
+  font-size:.9375rem; font-weight:500; color: var(--azul-900); transition: background .15s; }
+.nav-link:hover { background: rgba(17,51,72,.07); }
+.nav-link-activo { background: var(--azul-700); color: var(--arena); }
+.lang-op { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:36px; border-radius:999px; color: var(--azul-900); }
+.lang-op-activo { background: var(--azul-900); color: var(--arena); }
+
+/* Botones */
+.btn-pill { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; padding:0 20px;
+  border-radius:999px; background: var(--oliva-700); color: var(--arena); font-weight:500; font-size:.9375rem;
+  transition: background .15s, transform .15s; white-space:nowrap; }
+.btn-pill:hover { background:#3F472B; }
+.btn-pill:active { transform: scale(.98); }
+.btn-pill-claro { background: var(--arena); color: var(--azul-900); }
+.btn-pill-claro:hover { background:#F6F1E4; }
+
+/* Vidrio esmerilado */
+.vidrio { background: rgba(17,51,72,.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(236,226,204,.28); color: var(--arena); }
+.pildora-vidrio { display:inline-flex; align-items:center; gap:.5rem; padding:8px 16px; border-radius:999px;
+  background: rgba(17,51,72,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border:1px solid rgba(236,226,204,.3); color: var(--arena); font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; font-weight:500; }
+
+/* Etiqueta «generado con IA» */
+.ia-etiqueta { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.75rem; line-height:1.4;
+  background: rgba(17,51,72,.1); color: var(--azul-900); border:1px solid rgba(17,51,72,.25); }
+.ia-etiqueta-oscura { background: rgba(236,226,204,.1); color: var(--arena); border-color: rgba(236,226,204,.4); }
+
+/* Contenedor y utilidades */
+.contenedor { width:100%; max-width:72rem; margin-inline:auto; padding-inline:20px; }
+@media (min-width: 640px) { .contenedor { padding-inline:32px; } }
+.seccion { padding-block: 72px; }
+@media (min-width: 1024px) { .seccion { padding-block: 112px; } }
+.tarjeta { border-radius: 28px; }
+.texto-balance { text-wrap: balance; }
+
+/* Entrada única del hero */
+@keyframes av-entrada { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform:none; } }
+.hero-entra { animation: av-entrada .7s ease-out both; }
+.hero-entra-2 { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
