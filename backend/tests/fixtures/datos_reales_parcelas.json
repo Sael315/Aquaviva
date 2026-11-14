@@ -1,0 +1,1928 @@
+{
+ "1": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 39.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 39.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 35.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 41.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 35.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 62.5,
+   "percentil_altura_3km": 30.2,
+   "pendiente_media_pct": 2.7,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "2": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 62.5,
+   "percentil_altura_3km": 35.3,
+   "pendiente_media_pct": 3.3,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "3": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 16.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 37.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 35.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 25.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 17.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 16.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 25.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 30.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 17.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 16.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 25.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 67.4,
+   "percentil_altura_3km": 34.2,
+   "pendiente_media_pct": 2.51,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "4": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 63.9,
+   "percentil_altura_3km": 20.5,
+   "pendiente_media_pct": 2.76,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "5": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 32.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 53.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 25.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 30.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 44.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 30.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 69.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 46.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 46.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 58.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 67.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 25.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 16.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 35.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 72.3,
+   "percentil_altura_3km": 66.9,
+   "pendiente_media_pct": 3.09,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "6": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 5.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 71.9,
+   "percentil_altura_3km": 65.0,
+   "pendiente_media_pct": 3.23,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "7": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 17.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 35.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 46.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 35.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 17.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 33.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 32.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 46.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 19.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 17.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 37.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 33.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 42.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 46.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 28.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 30.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 53.7,
+   "percentil_altura_3km": 63.6,
+   "pendiente_media_pct": 2.61,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "8": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 52.2,
+   "percentil_altura_3km": 23.1,
+   "pendiente_media_pct": 4.18,
+   "fecha_dato": "2000-02-11"
+  }
+ },
+ "9": {
+  "dswx": [
+   {
+    "fecha": "2025-11-19",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251119T225323Z_20251230T123105Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-01",
+    "pct_agua": 57.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251201T225342Z_20251221T052155Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-11",
+    "pct_agua": 50.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251211T103911Z_20260413T211017Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-13",
+    "pct_agua": 42.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251213T225343Z_20251216T015117Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2025-12-25",
+    "pct_agua": 51.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20251225T225325Z_20251231T013817Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-04",
+    "pct_agua": 62.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260104T103940Z_20260414T215318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-06",
+    "pct_agua": 60.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260106T225322Z_20260107T043232Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-16",
+    "pct_agua": 66.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260116T103912Z_20260116T163345Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-18",
+    "pct_agua": 58.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260118T225315Z_20260119T054810Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-28",
+    "pct_agua": 42.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260128T103931Z_20260128T163610Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-01-30",
+    "pct_agua": 46.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260130T225345Z_20260131T104724Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-09",
+    "pct_agua": 25.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260209T103917Z_20260209T194427Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-11",
+    "pct_agua": 23.2,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260211T225317Z_20260212T072840Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-02-23",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260223T225329Z_20260224T054703Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-05",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260305T103917Z_20260306T024458Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-07",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260307T225321Z_20260308T055318Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-19",
+    "pct_agua": 55.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260319T225311Z_20260321T184403Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-29",
+    "pct_agua": 50.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260329T103936Z_20260330T154036Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-03-31",
+    "pct_agua": 28.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260331T225328Z_20260402T015159Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-12",
+    "pct_agua": 10.7,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260412T225330Z_20260414T090322Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-18",
+    "pct_agua": 0.0,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260418T225232Z_20260419T080803Z_S1C_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-22",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260422T103913Z_20260422T165114Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-04-24",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260424T225332Z_20260425T091518Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-06",
+    "pct_agua": 8.9,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260506T225327Z_20260507T061856Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-18",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260518T225309Z_20260519T232149Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-28",
+    "pct_agua": 1.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260528T103859Z_20260529T181126Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-05-30",
+    "pct_agua": 14.3,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260530T225308Z_20260828T220645Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-11",
+    "pct_agua": 7.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260611T225308Z_20260616T160145Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-06-23",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260623T225307Z_20260828T220710Z_S1A_30_v1.0"
+   },
+   {
+    "fecha": "2026-09-22",
+    "pct_agua": 16.1,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20260922T225230Z_20261012T144447Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-04",
+    "pct_agua": 21.4,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261004T225231Z_20261013T104251Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-14",
+    "pct_agua": 3.6,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261014T103821Z_20261015T091908Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-10-16",
+    "pct_agua": 12.5,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261016T225230Z_20261017T090151Z_S1D_30_v1.0"
+   },
+   {
+    "fecha": "2026-11-09",
+    "pct_agua": 26.8,
+    "validos": 56,
+    "granulo": "OPERA_L3_DSWx-S1_T19QBB_20261109T225230Z_20261110T051526Z_S1D_30_v1.0"
+   }
+  ],
+  "nasadem": {
+   "elevacion_media_m": 58.7,
+   "percentil_altura_3km": 56.2,
+   "pendiente_media_pct": 2.91,
+   "fecha_dato": "2000-02-11"
+  }
+ }
+}

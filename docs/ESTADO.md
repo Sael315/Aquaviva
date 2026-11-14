@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14, Fase 3 en curso
+**Última actualización:** 2026-11-14, Fase 3 casi cerrada + fases 4, 4B y 5 en paralelo
 
 ## Cómo retomar
 
@@ -86,3 +86,13 @@ Al responder, marcar la casilla y anotar la decisión.
   4. Fase 4: `maquinaria`/`mercado` son texto libre; `prioridad` vs `prioridades` duplicado; el sensor no pesa si `ubicacion_verificada = false`.
 - Desviación del prompt: IMERG **no** se consulta en vivo desde PHP (no hay API sin login); se preprocesa con Earthdata. Respaldo: `PRECTOTCORR` de POWER, rotulado POWER.
 - DSWx: las parcelas caen en las teselas T18QZG y T19QBB (104 fechas en 12 meses). Scripts: `backend/utils/preproceso/` (venv en `.venv`, ignorado).
+
+## Avance en paralelo (2026-11-14 tarde)
+
+- **Verificado:** PDO local OK (pooler 6543 y 5432). Gemini OK (clave «AQ.» válida; `GEMINI_MODEL=gemini-3.8-flash` existe en la cuenta). Earthdata OK en PO.DAAC y LP DAAC; **GES DISC da 401** → falta autorizar «NASA GESDISC DATA ARCHIVE».
+- Vercel: `base_de_datos.ok=false` → `api/estado` ahora muestra `tipo_error` y `config` (sin valores) para diagnosticar.
+- **Parcelas reubicadas** sobre campos reales: arrozales donde DSWx-S1 ve agua estacional y platanales/bananales en campos vecinos sin agua (verificado con imagen Esri). Mismos ID. Generador: `database/generar_seed.py`.
+- **DSWx-S1 por parcela:** 612 filas en `datos_nasa` (34 pasadas válidas/parcela en 12 meses). Arrozales: 18–28 pasadas con ≥10 % de agua; platanales 2 y 8: 0; guineales 4 y 6: 5 y 7 (riesgo).
+- **NASADEM:** elevación, percentil de altura en 3 km y pendiente por parcela (27 filas).
+- **NDVI HLS v2.0** (LP DAAC): script `ndvi_hls.py`, corrida de 12 meses en curso.
+- Contrato para el trabajo en paralelo: `docs/CONTRATO_MOTOR.md`. Agentes: A motor (Fase 4 + etapas), B climatología (4B, POWER ya; IMERG preparado), C interfaz base + landing (Fase 5).
