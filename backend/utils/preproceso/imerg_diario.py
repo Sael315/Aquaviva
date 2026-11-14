@@ -61,8 +61,13 @@ def dia(d: date, nombre: str, celdas: dict, fx: int, fy: int) -> dict[str, float
     r = _get(f"{url}.ascii?precipitation[0][{x0}:{x1}][{y0}:{y1}]")
     if r.status_code != 200:
         return {s: None for s in celdas}
-    ventana = {int(m.group(1)) + x0: [float(t) for t in m.group(2).split(",")]
-               for m in re.finditer(r"precipitation\[0\]\[(\d+)\],\s*(.+)", r.text)}
+    ventana = {}
+    # Formato real de Hyrax: «precipitation.precipitation[precipitation.time=N][precipitation.lon=-71.05], v, v, v»
+    for m in re.finditer(r"lon=(-?[\d.]+)\],\s*(.+)", r.text):
+        ventana[int(round((float(m.group(1)) + 179.95) / 0.1))] = [float(t) for t in m.group(2).split(",")]
+    # Formato alternativo por índice: «precipitation[0][idx], v, v»
+    for m in re.finditer(r"precipitation\[0\]\[(\d+)\],\s*(.+)", r.text):
+        ventana.setdefault(int(m.group(1)) + x0, [float(t) for t in m.group(2).split(",")])
     sal = {}
     for s, (ix, iy) in celdas.items():
         v = ventana.get(ix, [None] * (y1 - y0 + 1))[iy - y0]
