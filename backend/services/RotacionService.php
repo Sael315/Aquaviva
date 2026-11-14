@@ -28,6 +28,7 @@ final class RotacionService
                 'etapas'   => require $dir . 'etapas.php',
                 'reglas'   => require $dir . 'reglas.php',
                 'textos'   => require $dir . 'textos_motor.php',
+                'plan'     => require $dir . 'plan_preparacion.php',
             ];
         }
         return self::$cfg;
@@ -1153,6 +1154,137 @@ final class RotacionService
         ];
     }
 
+    /**
+     * Plan de preparación ante exceso de agua (7B.1): plantilla elegida por reglas; Gemini la personaliza después.
+     * Devuelve null si no hay señales (estado húmedo/saturado, encharcamiento recurrente, restricción con agua
+     * reciente o regla de esperar por lluvia fuerte).
+     * @return array<string,mixed>|null
+     */
+    private static function planPreparacion(array $entrada, array $estado, array $rec, string $idioma): ?array
+    {
+        $PL = self::cfg()['plan'];
+        $R = self::cfg()['reglas'];
+        $C = self::cfg()['cultivos'];
+        $hoy = self::dt($entrada['hoy'] ?? null);
+        $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $nivelR = is_array($entrada['restriccion'] ?? null) ? (string) ($entrada['restriccion']['nivel'] ?? '') : '';
+        $pron = is_array($entrada['pronostico'] ?? null) ? $entrada['pronostico'] : [];
+        $pron16 = is_array($entrada['pronostico16d'] ?? null) ? $entrada['pronostico16d'] : [];
+        $lluviaFuerte = !empty($pron['regla_esperar']) || !empty($pron16['regla_esperar']);
+
+        // Agua reciente: alguna de las últimas 3 pasadas válidas (30 días) con agua, salvo riego del arroz en ciclo
+        $reciente = false;
+        if (empty($estado['regla_arroz_aplicada']) && is_array($entrada['dswx'] ?? null)) {
+            $val = array_values(array_filter($entrada['dswx'], static fn($x) => is_array($x) && is_numeric($x['pct_agua'] ?? null) && (!isset($x['validos']) || $x['validos'] > 0)));
+            usort($val, static fn($a, $b) => strcmp((string) ($a['fecha'] ?? ''), (string) ($b['fecha'] ?? '')));
+            foreach (array_slice($val, -3) as $x) {
+                if ((float) $x['pct_agua'] >= (float) $R['dswx']['pct_agua_min'] && self::dias(self::dt((string) $x['fecha']), $hoy) <= 30) {
+                    $reciente = true;
+                }
+            }
+        }
+        $M = $PL['motivos'][$idioma];
+        $motivos = [];
+        if (in_array($estado['estado'], ['humedo', 'saturado'], true)) {
+            $motivos[] = str_replace('{estado}', (string) $estado['etiqueta'], $M['estado']);
+        }
+        if (!empty($estado['alerta_encharcamiento'])) {
+            $motivos[] = $M['recurrente'];
+        }
+        if (in_array($nivelR, ['precaucion', 'restringida', 'no_sembrar'], true) && $reciente) {
+            $motivos[] = str_replace('{nivel}', $nivelR, $M['restriccion']);
+        }
+        if ($lluviaFuerte) {
+            $motivos[] = $M['pronostico'];
+        }
+        if ($motivos === []) {
+            return null;
+        }
+
+        $fuerteR = in_array($nivelR, ['restringida', 'no_sembrar'], true);
+        $saturado = $estado['estado'] === 'saturado' || !empty($estado['sensor_supera_umbral']) || $fuerteR;
+        $nivel = ($saturado || $lluviaFuerte) ? 'prepararse' : 'atencion';
+
+        // Cultivo y etapa actual (desde fecha_siembra y etapas.php)
+        $actual = (string) ($p['cultivo_actual'] ?? '');
+        $perenne = isset($C[$actual]) && $C[$actual]['perenne'];
+        $etapaClave = null;
+        if (isset($C[$actual]) && !$perenne && !empty($p['fecha_siembra'])) {
+            $dia = self::dias(self::dt((string) $p['fecha_siembra']), $hoy) + 1;
+            foreach (self::cfg()['etapas']['cultivos'][$actual]['etapas'] as $e) {
+                if ($dia >= $e['dias_inicio'] && $dia <= $e['dias_fin']) {
+                    $etapaClave = $e['clave'];
+                }
+            }
+        }
+        $nombreEtapa = $etapaClave ? self::cfg()['etapas']['nombres'][$etapaClave][$idioma] : '';
+
+        // Resiembra: ciclo corto o tolerante, con la mejor fecha del calendario si existe
+        $fuerte = $saturado || !empty($estado['encharcamiento_recurrente']);
+        $cand = $fuerte ? ['arroz', 'barbecho'] : ['caupi', 'habichuela', 'arroz'];
+        if ($fuerteR) {
+            $cand = array_values(array_intersect($cand, $R['restringida_permitidos']));
+        }
+        $mejor = null;
+        $cal = $entrada['calendario']['cultivos'] ?? null;
+        foreach ($cand as $c) {
+            $mf = is_array($cal) ? ($cal[$c]['mejor_fecha'] ?? null) : null;
+            if ($mf !== null && ($mejor === null || $mf['puntaje'] > $mejor['mf']['puntaje'])) {
+                $mejor = ['slug' => $c, 'mf' => $mf];
+            }
+        }
+        $resiembra = $mejor ? $mejor['slug'] : ($cand[0] ?? 'barbecho');
+        $fechaTxt = $mejor ? CalendarioService::fecha(new DateTimeImmutable($mejor['mf']['semana_siembra']), $idioma) : null;
+
+        // Acciones elegidas por reglas
+        $ocupada = !$perenne && $etapaClave !== null;
+        $incluye = [
+            'a_drenajes' => true,
+            'a_cosecha' => !$perenne && ($etapaClave === 'cosecha' || ($etapaClave === 'floracion_llenado' && $nivel === 'prepararse')),
+            'a_posponer' => !$perenne && !$ocupada && ($lluviaFuerte || $rec['ventana']['tipo'] === 'esperar_agua' || $estado['estado'] === 'saturado'),
+            'a_perenne_drenaje' => $perenne,
+            'a_zona_baja' => !empty($estado['zona_baja']),
+            'a_insumos' => true, 'a_fotos' => true, 'a_animales_equipo' => $nivel === 'prepararse' || !$perenne,
+            'd_no_entrar' => true, 'd_avisos' => true, 'd_peligro' => true,
+            'd_sensor' => is_array($entrada['sensor'] ?? null),
+            'p_esperar' => true, 'p_compactacion' => !$perenne, 'p_danos' => true,
+            'p_resiembra' => !$perenne, 'p_perenne_revisar' => $perenne,
+        ];
+        $plan = ['antes' => [], 'durante' => [], 'despues' => []];
+        foreach ($PL['acciones'] as $a) {
+            if (empty($incluye[$a['id']])) {
+                continue;
+            }
+            $v = ['{estado}' => (string) $estado['etiqueta'], '{etapa}' => mb_strtolower($nombreEtapa),
+                '{cultivo}' => self::nombre($a['id'] === 'p_resiembra' ? $resiembra : $actual, $idioma)];
+            $acc = strtr($a[$idioma][0], $v);
+            $porQue = strtr($a[$idioma][1], $v);
+            if ($a['id'] === 'p_resiembra') {
+                $acc .= $fechaTxt !== null ? str_replace('{fecha}', $fechaTxt, $PL['resiembra'][$idioma]['con_fecha']) : $PL['resiembra'][$idioma]['sin_fecha'];
+            }
+            $prio = ($a['id'] === 'a_cosecha' || ($a['id'] === 'a_posponer' && $lluviaFuerte)) ? 1 : $a['prioridad'];
+            $plan[$a['fase']][] = ['id' => $a['id'], 'accion' => $acc, 'por_que' => $porQue, 'prioridad' => $prio];
+        }
+        foreach ($plan as $f => $lista) {
+            usort($lista, static fn($x, $y) => $x['prioridad'] <=> $y['prioridad']);
+            $plan[$f] = $lista;
+        }
+
+        return [
+            'nivel_atencion' => $nivel,
+            'nivel_texto' => $PL['niveles'][$nivel][$idioma],
+            'icono' => $PL['niveles'][$nivel]['icono'],
+            'motivos' => $motivos,
+            'etapa_actual' => $etapaClave,
+            'antes' => $plan['antes'],
+            'durante' => $plan['durante'],
+            'despues' => $plan['despues'],
+            'reglas_fijas' => $PL['reglas_fijas'][$idioma],
+            'aviso' => $PL['aviso'][$idioma],
+            'generado_por' => 'plantilla',
+        ];
+    }
+
     // ------------------------------------------------------------------ 4. todo junto
 
     /**
@@ -1221,6 +1353,7 @@ final class RotacionService
             'recomendacion' => $rec,
             'estrategias' => $est,
             'calendario' => $calSalida,
+            'plan_preparacion' => self::planPreparacion($entrada, $estado, $rec, $idioma),
             'etiquetas_beneficios' => array_combine(
                 ['agua', 'nitrogeno', 'materia_organica', 'erosion', 'plagas', 'ingreso', 'forraje', 'encaje_hidrico'],
                 array_map(fn($k) => self::t('ben_' . $k, [], $idioma), ['agua', 'nitrogeno', 'materia_organica', 'erosion', 'plagas', 'ingreso', 'forraje', 'encaje_hidrico'])
