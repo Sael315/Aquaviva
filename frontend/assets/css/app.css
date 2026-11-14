@@ -83,3 +83,36 @@ h1, h2, h3, .font-display { font-family: 'Manrope', system-ui, sans-serif; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Ficha: radar, calendario, restricción, plan (sección añadida) ---- */
+.leyenda-lamina { background: repeating-linear-gradient(135deg, rgba(101,112,70,.45) 0 2px, rgba(101,112,70,.12) 2px 6px); border: 1px solid #4F5936; }
+.leyenda-suelo { background: repeating-linear-gradient(135deg, rgba(107,76,55,.5) 0 2px, rgba(127,93,69,.14) 2px 6px); border: 1px solid #6B4C37; }
+
+.cal-grid { position: relative; display: grid; min-width: 52rem; column-gap: 1px; row-gap: 3px; align-items: stretch; }
+.cal-lab { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; padding-right: 8px; background: #F6F1E4; font-size: .8125rem; }
+.cal-mes { height: 18px; font-size: .6875rem; line-height: 18px; white-space: nowrap; overflow: visible; }
+.cal-agua { height: 10px; border-radius: 2px; }
+.agua-alta { background: #024B75; }
+.agua-media { background: #8FB8D1; }
+.agua-0 { background: transparent; border: 1px dashed rgba(17,51,72,.2); }
+.cal-celda { position: relative; display: grid; place-items: center; height: 30px; min-width: 15px; border-radius: 3px; padding: 0; color: #113348; }
+.cal-celda:focus-visible { outline: 3px solid #113348; outline-offset: 1px; z-index: 5; }
+.cal-bueno { background: #4F5936; }
+.cal-aceptable { background: radial-gradient(#4F5936 1.3px, transparent 1.6px) 0 0 / 5px 5px, #C9D3A3; }
+.cal-riesgoso { background: repeating-linear-gradient(45deg, #6B4C37 0 2px, #D2B195 2px 5px); }
+.cal-leg { display: inline-block; width: 22px; height: 14px; border-radius: 3px; }
+.cal-mejor { box-shadow: 0 0 0 2px #113348; z-index: 4; color: #ECE2CC; }
+.cal-mejor.cal-aceptable, .cal-mejor.cal-riesgoso { color: #113348; }
+.cal-hoy { position: absolute; top: 0; bottom: 0; z-index: 6; border-left: 2px solid #113348; pointer-events: none; }
+.cal-hoy span { position: absolute; top: -2px; left: 4px; padding: 0 6px; border-radius: 999px; background: #113348; color: #ECE2CC; font-size: .6875rem; line-height: 16px; white-space: nowrap; }
+
+/* niveles de restricción y de atención: icono + trama + texto */
+.nivel-precaucion { color: #ECE2CC; background: repeating-linear-gradient(90deg, #6B4C37 0 6px, #7F5D45 6px 12px); border-color: #6B4C37; }
+.nivel-restringida { color: #ECE2CC; background: repeating-linear-gradient(135deg, #6B4C37 0 7px, #4A3626 7px 14px); border-color: #4A3626; }
+.nivel-no_sembrar { color: #ECE2CC; background: repeating-linear-gradient(45deg, #113348 0 6px, #0A3F5E 6px 12px), #113348; border: 3px double #ECE2CC; outline: 2px solid #113348; }
+.atencion-normal { color: #ECE2CC; background: #4F5936; border-color: #4F5936; }
+.atencion-atencion { color: #ECE2CC; background: repeating-linear-gradient(90deg, #6B4C37 0 6px, #7F5D45 6px 12px); border-color: #6B4C37; }
+.atencion-prepararse { color: #ECE2CC; background: repeating-linear-gradient(135deg, #113348 0 7px, #0A3F5E 7px 14px); border-color: #113348; }
+
+.on-dark .info-btn { color: #ECE2CC; }
+.on-dark .info-btn:hover { background: rgba(236,226,204,.18); }

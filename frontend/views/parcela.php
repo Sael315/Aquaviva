@@ -147,21 +147,18 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <form class="mt-6 grid gap-5 md:grid-cols-2" @submit.prevent="cargar()" @change="cambio()">
           <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.cultivo') ?></span>
             <select class="campo" x-model="f.cultivo_actual">
-              <option value=""><?= t('sim.sin_cambio') ?></option>
               <template x-for="c in cultivos" :key="c"><option :value="c" x-text="nombreCultivo(c)"></option></template>
             </select></label>
           <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.ciclos') ?></span>
-            <input class="campo" type="number" min="0" max="20" inputmode="numeric" x-model="f.ciclos" placeholder="<?= e(t('sim.sin_cambio')) ?>"></label>
+            <input class="campo" type="number" min="0" max="20" inputmode="numeric" x-model="f.ciclos"></label>
           <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.prioridad') ?></span>
             <select class="campo" x-model="f.prioridad">
-              <option value=""><?= t('sim.sin_cambio') ?></option>
               <option value="suelo"><?= t('prio.suelo') ?></option>
               <option value="agua"><?= t('prio.agua') ?></option>
               <option value="ingreso"><?= t('prio.ingreso') ?></option>
             </select></label>
           <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.riego') ?></span>
             <select class="campo" x-model="f.riego">
-              <option value=""><?= t('sim.sin_cambio') ?></option>
               <option value="1"><?= t('sim.si') ?></option>
               <option value="0"><?= t('sim.no') ?></option>
             </select></label>
@@ -236,6 +233,116 @@ require AV_RAIZ . '/frontend/partials/header.php';
           </div>
         </div>
       </section>
+
+
+      <!-- RADAR DSWx-S1: protagonista -->
+      <section class="mt-14 overflow-hidden rounded-[28px] ring-1 ring-azul-900/15 sm:rounded-[32px]" aria-labelledby="radar-t">
+        <div class="on-dark bg-azul-900 p-6 text-arena sm:p-10">
+          <h2 id="radar-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light leading-tight"><?= t('p2.radar_titulo') ?> <?= info('sar') ?></h2>
+          <p class="mt-2 max-w-2xl text-arena/90"><?= t('p2.radar_intro') ?></p>
+          <template x-if="resumenRadar()">
+            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+              <p><span class="font-display text-5xl font-light" x-text="resumenRadar().ult.pct_agua + ' %'"></span>
+                <span class="block text-sm text-arena/90"><?= t('p2.radar_ultima') ?> <span x-text="fmtF(resumenRadar().ult.fecha)"></span></span></p>
+              <p><span class="font-display text-5xl font-light" x-text="resumenRadar().con + ' / ' + resumenRadar().n"></span>
+                <span class="block text-sm text-arena/90"><?= t('p2.radar_con') ?></span></p>
+              <p x-show="resumenRadar().banda"><span class="font-display text-5xl font-light" x-text="resumenRadar().dentroCon + ' / ' + resumenRadar().dentro"></span>
+                <span class="block text-sm text-arena/90"><?= t('p2.radar_dentro') ?></span></p>
+            </div>
+          </template>
+        </div>
+        <div class="bg-arena-50 p-4 sm:p-8">
+          <p x-show="!ser && !errSer" class="p-6 text-center" role="status"><?= t('parcela.cargando') ?></p>
+          <p x-show="errSer" x-cloak class="p-6 font-medium"><?= t('parcela.sin_info') ?>. <span class="font-normal"><?= t('p2.serie_error') ?></span></p>
+          <template x-if="ser">
+            <div>
+              <div class="relative h-[22rem] sm:h-[28rem]"><canvas id="graf-radar" role="img" aria-label="<?= e(t('p2.radar_aria')) ?>"></canvas></div>
+              <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="<?= e(t('p2.leyenda')) ?>">
+                <li class="inline-flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded bg-azul-700" aria-hidden="true"></span><?= t('p2.radar_agua') ?></li>
+                <li class="inline-flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded border border-azul-900 bg-azul-300" aria-hidden="true"></span><?= t('p2.radar_sin') ?></li>
+                <li class="inline-flex items-center gap-2"><span class="inline-block h-0 w-6 border-t-2 border-dashed border-azul-900" aria-hidden="true"></span><?= t('p2.radar_umbral') ?></li>
+                <li class="inline-flex items-center gap-2" x-show="resumenRadar() && resumenRadar().banda"><span class="inline-block h-3.5 w-5 rounded leyenda-lamina" aria-hidden="true"></span><?= t('p2.radar_lamina') ?>: <?= t('p2.radar_lamina_t') ?></li>
+              </ul>
+              <p class="mt-3 text-sm" x-show="d.parcela.cultivo_actual !== 'arroz'"><?= t('p2.radar_noarroz') ?></p>
+              <p class="mt-3 text-sm italic" x-text="ser.dswx.nota"></p>
+              <p class="mt-3 text-sm">
+                <a :href="ser.dswx.fuente.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="ser.dswx.fuente.nombre"></a>
+                · DOI <a :href="'https://doi.org/' + ser.dswx.fuente.doi" target="_blank" rel="noopener noreferrer" class="enlace" x-text="ser.dswx.fuente.doi"></a>
+                · <span x-text="ser.dswx.tipo"></span> · <span x-text="ser.dswx.resolucion"></span></p>
+              <details class="mt-3 rounded-2xl bg-arena p-3"><summary class="min-h-[32px] cursor-pointer font-medium"><?= t('p2.limites') ?></summary>
+                <ul class="mt-2 list-disc pl-5 text-sm"><template x-for="l in ser.dswx.limites" :key="l"><li x-text="l"></li></template></ul></details>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ZONA DE RESTRICCIÓN -->
+      <template x-if="d.restriccion">
+        <section class="mt-10" aria-labelledby="restr-t">
+          <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8">
+            <h2 id="restr-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('p2.restr_titulo') ?></h2>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <span class="chip" :class="'nivel-' + d.restriccion.nivel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="iconoNivel(d.restriccion.nivel)"></svg>
+                <strong class="font-medium" x-text="d.restriccion.etiqueta"></strong></span>
+              <span class="rounded-full border border-azul-900/40 px-3 py-1.5 text-sm"><?= t('parcela.confianza') ?>: <strong class="font-medium" x-text="d.restriccion.confianza_etiqueta"></strong></span>
+            </div>
+            <p class="mt-4 max-w-3xl text-lg" x-text="d.restriccion.mensaje"></p>
+            <div class="mt-5 grid gap-6 lg:grid-cols-2">
+              <div>
+                <h3 class="font-medium"><?= t('p2.restr_razones') ?></h3>
+                <ul class="mt-2 grid gap-2">
+                  <template x-for="(r, i) in (d.restriccion.razones || [])" :key="i">
+                    <li class="rounded-2xl bg-arena p-3 text-sm"><span x-text="r.texto"></span>
+                      <span class="mt-1 block">
+                        <template x-if="r.enlace"><a :href="r.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="r.fuente"></a></template>
+                        <template x-if="!r.enlace"><span x-text="r.fuente"></span></template>
+                        <span x-show="r.fecha"> · <span x-text="r.fecha"></span></span></span></li>
+                  </template>
+                </ul>
+              </div>
+              <div x-show="d.restriccion.datos_faltantes && d.restriccion.datos_faltantes.length">
+                <h3 class="font-medium"><?= t('parcela.vacios') ?></h3>
+                <ul class="mt-2 list-disc pl-5 text-sm"><template x-for="v in (d.restriccion.datos_faltantes || [])" :key="v"><li x-text="v"></li></template></ul>
+              </div>
+            </div>
+            <p class="mt-5 flex items-start gap-2 rounded-2xl bg-azul-900 px-4 py-3 text-arena">
+              <svg class="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span x-text="d.restriccion.aviso || '<?= e(t('p2.restr_aviso')) ?>'"></span></p>
+          </div>
+        </section>
+      </template>
+
+      <!-- PLAN DE PREPARACIÓN (solo si la API lo trae) -->
+      <template x-if="d.plan_preparacion">
+        <section class="mt-10" aria-labelledby="plan-t">
+          <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8">
+            <h2 id="plan-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('p2.plan_titulo') ?></h2>
+            <p class="mt-4"><span class="chip" :class="'atencion-' + d.plan_preparacion.nivel_atencion">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
+              <span><?= t('p2.plan_nivel') ?>: <strong class="font-medium" x-text="d.plan_preparacion.nivel_texto || d.plan_preparacion.nivel_atencion"></strong></span></span></p>
+            <div class="mt-6 grid gap-4 lg:grid-cols-3">
+              <template x-for="col in ['antes','durante','despues']" :key="col">
+                <div class="rounded-2xl bg-arena p-4">
+                  <h3 class="font-display text-lg font-medium" x-text="t('p2.plan_' + col)"></h3>
+                  <ul class="mt-3 grid gap-3">
+                    <template x-for="(a, i) in (d.plan_preparacion[col] || [])" :key="i">
+                      <li class="text-sm"><span class="font-medium" x-text="a.accion || a"></span>
+                        <span class="block" x-show="a.por_que" x-text="a.por_que"></span>
+                        <span class="mt-1 inline-block rounded-full border border-azul-900/40 px-2 py-0.5 text-xs" x-show="a.prioridad"><?= t('p2.plan_prioridad') ?>: <span x-text="a.prioridad"></span></span></li>
+                    </template>
+                  </ul>
+                </div>
+              </template>
+            </div>
+            <ul class="mt-5 list-disc pl-5 text-sm" x-show="d.plan_preparacion.reglas_fijas && d.plan_preparacion.reglas_fijas.length">
+              <template x-for="r in (d.plan_preparacion.reglas_fijas || [])" :key="r"><li x-text="r"></li></template></ul>
+            <p class="mt-3 text-sm" x-show="d.plan_preparacion.aviso" x-text="d.plan_preparacion.aviso"></p>
+            <p class="mt-3 text-sm" x-show="d.plan_preparacion.generado_por"><?= t('p2.plan_generado') ?>: <span x-text="d.plan_preparacion.generado_por"></span></p>
+            <a :href="urlWhatsappPlan()" target="_blank" rel="noopener noreferrer" class="btn-pill mt-5"><?= t('p2.plan_wa') ?></a>
+          </div>
+        </section>
+      </template>
 
       <!-- 3. ESTRATEGIAS -->
       <section class="mt-14" aria-labelledby="est-t">
@@ -330,6 +437,103 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </div>
       </section>
 
+
+      <!-- CALENDARIO DE SIEMBRA (52 semanas) -->
+      <template x-if="cal()">
+        <section class="mt-14" aria-labelledby="cal-t">
+          <h2 id="cal-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('p2.cal_titulo') ?></h2>
+          <p class="mt-2 max-w-2xl"><?= t('p2.cal_intro') ?></p>
+
+          <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="<?= e(t('p2.leyenda')) ?>">
+            <li class="inline-flex items-center gap-2"><span class="cal-leg cal-bueno" aria-hidden="true"></span><?= t('p2.nivel_bueno') ?></li>
+            <li class="inline-flex items-center gap-2"><span class="cal-leg cal-aceptable" aria-hidden="true"></span><?= t('p2.nivel_aceptable') ?></li>
+            <li class="inline-flex items-center gap-2"><span class="cal-leg cal-riesgoso" aria-hidden="true"></span><?= t('p2.nivel_riesgoso') ?></li>
+            <li class="inline-flex items-center gap-2"><span class="cal-leg agua-alta" aria-hidden="true"></span><?= t('p2.cal_agua_alta') ?></li>
+            <li class="inline-flex items-center gap-2"><span class="cal-leg agua-media" aria-hidden="true"></span><?= t('p2.cal_agua_media') ?></li>
+            <li class="inline-flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.600 7.200L12 17.800 5.700 21.500l1.600-7.200L2 9.600 9 9z"/></svg><?= t('p2.cal_mejor') ?></li>
+            <li class="inline-flex items-center gap-2"><span class="inline-block h-4 border-l-2 border-azul-900" aria-hidden="true"></span><?= t('p2.cal_hoy') ?></li>
+          </ul>
+
+          <div class="mt-4 overflow-x-auto rounded-2xl bg-arena-50 p-3 ring-1 ring-azul-900/10" tabindex="0" role="region" aria-label="<?= e(t('p2.cal_titulo')) ?>">
+            <div class="cal-grid" :style="'grid-template-columns: 7.5rem repeat(' + semanas().length + ', minmax(15px, 1fr))'">
+              <!-- cabecera de meses -->
+              <div class="cal-lab"></div>
+              <template x-for="(w, i) in semanas()" :key="'h' + i">
+                <div class="cal-mes"><template x-for="m in cabMeses().filter(function(x){return x.i === i})" :key="m.mes"><span x-text="m.et"></span></template></div>
+              </template>
+              <!-- meses con agua detectada -->
+              <div class="cal-lab text-xs"><?= t('p2.cal_agua') ?></div>
+              <template x-for="(w, i) in semanas()" :key="'a' + i">
+                <div class="cal-agua" :class="claseAgua(w)" :title="aguaMes(w) ? (aguaMes(w).pasadas_con_agua + '/' + aguaMes(w).pasadas) : ''"></div>
+              </template>
+              <!-- una fila por cultivo -->
+              <template x-for="c in calLista()" :key="c.slug">
+                  <div style="display:contents">
+                    <div class="cal-lab font-medium" x-text="c.nombre"></div>
+                    <template x-for="(w, i) in c.filas" :key="c.slug + i">
+                      <button type="button" class="cal-celda" :class="'cal-' + w.nivel + (esMejor(c, w) ? ' cal-mejor' : '')"
+                              :title="celda(c, w)" :aria-label="celda(c, w)" @click="elegir(c, w)">
+                        <svg x-show="esMejor(c, w)" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.300 4.700 1.600 7.200L12 17.800 5.700 21.500l1.600-7.200L2 9.600 9 9z"/></svg>
+                      </button>
+                    </template>
+                  </div>
+              </template>
+              <!-- línea de hoy -->
+              <div class="cal-hoy" x-show="colHoy() >= 0" :style="'left:calc(7.5rem + (100% - 7.5rem) * ' + colHoy() + ' / ' + semanas().length + ')'"><span><?= t('p2.cal_hoy') ?></span></div>
+            </div>
+          </div>
+
+          <!-- detalle al tocar una celda -->
+          <div class="mt-3 rounded-2xl bg-azul-900 p-4 text-arena" x-show="det" x-cloak role="status">
+            <template x-if="det">
+              <div><p class="font-medium"><span x-text="det.c.nombre"></span> · <span x-text="fmtF(det.w.semana_siembra)"></span> · <span x-text="nivelTxt(det.w.nivel)"></span> (<span x-text="det.w.puntaje"></span>/100)</p>
+                <p class="mt-1 text-sm" x-text="det.w.etapa_critica_y_riesgo"></p></div>
+            </template>
+          </div>
+          <p class="mt-2 text-sm" x-show="!det"><?= t('p2.cal_toca') ?></p>
+
+          <!-- mejores fechas -->
+          <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <template x-for="c in calLista()" :key="c.slug">
+              <li class="rounded-2xl bg-arena-50 p-3 text-sm ring-1 ring-azul-900/10"><span class="font-medium" x-text="c.nombre"></span>
+                <span class="block" x-show="c.mejor_fecha"><?= t('p2.cal_mejor') ?>: <strong class="font-medium" x-text="c.mejor_fecha && fmtF(c.mejor_fecha.semana_siembra)"></strong> (<span x-text="c.mejor_fecha && c.mejor_fecha.puntaje"></span>/100)</span>
+                <span class="block" x-show="!c.mejor_fecha"><?= t('p2.cal_sin_mejor') ?></span></li>
+            </template>
+          </ul>
+
+          <!-- comparar con mi plan -->
+          <form class="mt-6 grid gap-4 rounded-2xl bg-arena-50 p-4 ring-1 ring-azul-900/10 sm:grid-cols-2 sm:p-6" @submit.prevent>
+            <h3 class="font-display text-xl font-medium sm:col-span-2"><?= t('p2.cmp_titulo') ?></h3>
+            <label class="grid gap-1.5"><span class="font-medium"><?= t('p2.cmp_cultivo') ?></span>
+              <select class="campo" x-model="plan.slug"><template x-for="c in calLista()" :key="c.slug"><option :value="c.slug" x-text="c.nombre"></option></template></select></label>
+            <label class="grid gap-1.5"><span class="font-medium"><?= t('p2.cmp_fecha') ?></span>
+              <input type="date" class="campo" x-model="plan.fecha" :min="semanas().length ? semanas()[0].semana_siembra : ''" :max="semanas().length ? semanas()[semanas().length-1].semana_siembra : ''"></label>
+            <template x-if="cmpPlan()">
+              <div class="sm:col-span-2 rounded-2xl bg-arena p-4" role="status">
+                <template x-if="cmpPlan().fuera"><p><?= t('p2.cmp_fuera') ?></p></template>
+                <template x-if="!cmpPlan().fuera">
+                  <div>
+                    <p class="font-medium"><?= t('p2.cmp_riesgo') ?>: <span x-text="nivelTxt(cmpPlan().w.nivel)"></span> (<span x-text="cmpPlan().w.puntaje"></span>/100)</p>
+                    <p class="mt-1 text-sm" x-text="cmpPlan().w.etapa_critica_y_riesgo"></p>
+                    <p class="mt-2" x-show="cmpPlan().igual"><?= t('p2.cmp_ya_mejor') ?></p>
+                    <p class="mt-2" x-show="!cmpPlan().igual"><?= t('p2.cmp_mejor_cerca') ?>: <strong class="font-medium" x-text="fmtF(cmpPlan().mejor.semana_siembra)"></strong> (<span x-text="nivelTxt(cmpPlan().mejor.nivel)"></span>, <span x-text="cmpPlan().mejor.puntaje"></span>/100)</p>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </form>
+
+          <p class="mt-4"><a class="btn-pill" href="<?= e(url('', ['route' => 'calendario', 'id' => $idParcela])) ?>"><?= t('p2.cal_completo') ?> <span aria-hidden="true">→</span></a></p>
+          <details class="mt-4 rounded-2xl bg-arena-50 p-3 ring-1 ring-azul-900/10"><summary class="min-h-[32px] cursor-pointer font-medium"><?= t('p2.cal_fuentes') ?></summary>
+            <ul class="mt-2 grid gap-1 text-sm"><template x-for="(f, i) in (d.calendario.fuentes || [])" :key="i"><li>
+              <template x-if="f.enlace"><a :href="f.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="f.fuente"></a></template>
+              <template x-if="!f.enlace"><span x-text="f.fuente"></span></template></li></template></ul>
+            <h4 class="mt-3 font-medium"><?= t('p2.limites') ?></h4>
+            <ul class="mt-1 list-disc pl-5 text-sm"><template x-for="l in (d.calendario.limites || [])" :key="l"><li x-text="l"></li></template></ul>
+          </details>
+        </section>
+      </template>
+
       <!-- 4. PRONÓSTICO + HUMEDAD DEL SUELO -->
       <section class="mt-14" aria-labelledby="pron-t">
         <h2 id="pron-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.pron_titulo') ?></h2>
@@ -373,19 +577,46 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </div>
 
         <!-- Huecos para fases siguientes (no se inventan datos) -->
+        <!-- NDVI (HLS) + lluvia IMERG -->
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6">
+            <h3 class="font-display text-xl font-medium"><?= t('p2.ndvi_titulo') ?> <?= info('ndvi') ?></h3>
+            <p x-show="!ser && !errSer" class="mt-3" role="status"><?= t('parcela.cargando') ?></p>
+            <p x-show="errSer" x-cloak class="mt-3 font-medium"><?= t('parcela.sin_info') ?></p>
+            <template x-if="ser">
+              <div>
+                <div class="relative mt-3 h-64"><canvas id="graf-ndvi" role="img" aria-label="<?= e(t('p2.ndvi_aria')) ?>"></canvas></div>
+                <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="#7F5D45" aria-hidden="true"><path d="M12 3l10 18H2z"/></svg><?= t('p2.ndvi_caida') ?></span>
+                  <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3.5 w-5 rounded leyenda-suelo" aria-hidden="true"></span><?= t('p2.ndvi_suelo_leg') ?></span></p>
+                <p class="mt-2 text-sm" x-show="caidasNdvi().length"><?= t('p2.ndvi_meses') ?>: <strong class="font-medium" x-text="caidasNdvi().map(function(i){return fmtMes(Date.parse(ser.ndvi.serie[i].fecha))}).join(', ')"></strong></p>
+                <p class="mt-1 text-xs"><?= t('p2.ndvi_criterio') ?></p>
+                <p class="mt-3 text-sm"><a :href="ser.ndvi.fuente.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="ser.ndvi.fuente.nombre"></a>
+                  · <span x-text="ser.ndvi.tipo"></span> · <span x-text="ser.ndvi.resolucion"></span></p>
+                <ul class="mt-1 list-disc pl-5 text-sm"><template x-for="l in ser.ndvi.limites" :key="l"><li x-text="l"></li></template></ul>
+              </div>
+            </template>
+          </div>
+          <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6">
+            <h3 class="font-display text-xl font-medium"><?= t('p2.imerg_titulo') ?></h3>
+            <template x-if="ser && imergOk()">
+              <div>
+                <div class="relative mt-3 h-64"><canvas id="graf-imerg" role="img" aria-label="<?= e(t('p2.imerg_titulo')) ?>"></canvas></div>
+                <p class="mt-3 text-sm"><a :href="ser.lluvia_imerg.fuente.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="ser.lluvia_imerg.fuente.nombre"></a>
+                  · <span x-text="ser.lluvia_imerg.tipo"></span> · <span x-text="ser.lluvia_imerg.resolucion"></span></p>
+              </div>
+            </template>
+            <p class="mt-3 text-sm" x-show="ser && !imergOk()" x-cloak><?= t('p2.imerg_proceso') ?></p>
+          </div>
+        </div>
+
+        <!-- Huecos que siguen en construcción (no se inventan datos) -->
         <h3 class="mt-10 font-display text-xl font-medium"><?= t('prox.titulo') ?></h3>
         <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <!-- TODO Fase siguiente: serie de agua detectada por radar DSWx-S1 (api/nasa o series) -->
-          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.radar') ?> <?= info('sar') ?></li>
-          <!-- TODO: NDVI (vigor y suelo desnudo) -->
-          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.ndvi') ?> <?= info('ndvi') ?></li>
-          <!-- TODO: mini calendario de siembra (7B.4) -->
-          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.cal') ?></li>
-          <!-- TODO: plan de preparación ante inundación (7B.1), si estado húmedo/saturado -->
-          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.plan') ?></li>
-          <!-- TODO: bloque IA (Gemini) con etiqueta «Generado con IA (Gemini)» -->
+          <!-- TODO Fase 7: bloque IA (Gemini) con etiqueta «Generado con IA (Gemini)» -->
           <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.ia') ?></li>
         </ul>
+
       </section>
 
       <!-- 7. GLOSARIO -->
