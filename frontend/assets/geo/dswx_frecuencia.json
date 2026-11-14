@@ -1,0 +1,33 @@
+{
+ "bounds": [
+  [
+   19.48,
+   -71.2
+  ],
+  [
+   19.7,
+   -70.9
+  ]
+ ],
+ "desde": "2025-11-16",
+ "hasta": "2026-11-09",
+ "n_pasadas": 36,
+ "fuente": "NASA/JPL OPERA DSWx-S1 (V1), DOI 10.5067/OPDSWS1-L3V1",
+ "enlace": "https://podaac.jpl.nasa.gov/dataset/OPERA_L3_DSWX-S1_V1",
+ "leyenda": [
+  {
+   "desde": 0.05,
+   "hasta": 0.7,
+   "texto_es": "Agua estacional (5–70 % de las pasadas)",
+   "texto_en": "Seasonal water (5–70% of passes)"
+  },
+  {
+   "desde": 0.7,
+   "hasta": 1.0,
+   "texto_es": "Agua casi permanente (≥70 %)",
+   "texto_en": "Near-permanent water (≥70%)"
+  }
+ ],
+ "nota_es": "Frecuencia de agua (agua abierta + vegetación inundada) en las pasadas del radar Sentinel-1 procesadas por OPERA. Incluye arrozales inundados a propósito. Detecta cuerpos de agua de más de ~3 ha.",
+ "nota_en": "Water frequency (open water + inundated vegetation) across Sentinel-1 radar passes processed by OPERA. Includes intentionally flooded rice paddies. Detects water bodies larger than ~3 ha."
+}
