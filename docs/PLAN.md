@@ -32,7 +32,7 @@
 | `index.php` (gestor) | **Adaptar**: patrón `api/` (regex + archivo) → pasar a **lista blanca explícita**; `asset&f=` se queda igual (es sólido) |
 | `SupabaseClient.php` | **Adaptar**: con claves `sb_` mandar **solo** `apikey` (hoy manda también `Bearer`, línea 64 → error) |
 | `NasaService.php` | **Adaptar**: generalizar la caché en archivo a un helper común (POWER, IMERG, GFS); quitar GLDAS (retirado); no anular los acumulados por un día faltante |
-| `Repositorio.php`, `database.php` | **Adaptar**: PDO al pooler 6543 con `EMULATE_PREPARES` como principal, REST como respaldo |
+| `Repositorio.php`, `database.php` | **Adaptar**: **un solo camino de datos**, decidido en la Fase 1 con `api/diag` en Vercel: PDO al pooler 6543 con `EMULATE_PREPARES` si hay `pdo_pgsql`; si no, REST. No se construyen los dos |
 | `mapa.js`, `app.js`, `header.php`, `footer.php` | **Adaptar**: capa de parcelas, selector de capas, vista en URL (zoom y centro), nueva marca |
 | `RiesgoService.php`, `DemoSimulator.php`, `schema.sql` | **Descartar** como lógica. Del schema se reusan los patrones de RLS, grants por columna y la RPC |
 | `leerCuerpo()` | Ojo: mezcla `$_GET` con el cuerpo. No usarlo en escrituras sensibles |

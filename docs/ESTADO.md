@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14, Fase 0 (esperando respuestas del equipo)
+**Última actualización:** 2026-11-14, inicio de la Fase 2
 
 ## Cómo retomar
 
@@ -17,7 +17,8 @@
 | Fase | Estado |
 |---|---|
 | 0 Preparación | ✅ hecha y respondida |
-| 1 Esqueleto y despliegue | 🔄 en curso |
+| 1 Esqueleto y despliegue | ✅ código y build en Vercel OK · ⏳ falta: ver `api/diag` en el preview (protegido por Vercel Auth), variables en Vercel, claves en `.env`, borrar `diag` |
+| 2 Base de datos | 🔄 en curso |
 | 2–9 | pendientes |
 
 ## Datos clave (sin secretos)
@@ -56,3 +57,10 @@ Al responder, marcar la casilla y anotar la decisión.
   - Ficha `parcela` en paralelo con subagentes desde la Fase 4, sin conflictos de archivos.
   - Ejecutor: Sonnet 5.5; asesor: Fable 5.2.
   - `.env` creado en la Fase 1 con los valores públicos ya puestos; el equipo rellena los secretos.
+
+## Notas técnicas
+
+- Preview de `dev`: `https://aquaviva-git-dev-agro-byte.vercel.app` (protegido por *Vercel Authentication*; hay que iniciar sesión en Vercel para verlo).
+- `api/diag` es **temporal**: borrarlo (y quitarlo de `AV_APIS` en `index.php`) cuando se lea su resultado en el preview.
+- Local: `C:/xampp/php/php.exe -d extension=pdo_pgsql -S localhost:8765 index.php`.
+- PDO con el usuario `postgres` se salta la RLS: todo endpoint público es de solo lectura y con parámetros; escrituras públicas solo por RPC.
