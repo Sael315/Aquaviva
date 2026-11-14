@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaViva — Prototipo en vivo</title>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin: 40px 16px; background: #ECE2CC; color: #113348; }
+    .dato { font-size: 2rem; margin: 20px; }
+    #estado { font-size: .9rem; opacity: .8; }
+    small { display: block; margin-top: 24px; opacity: .7; }
+  </style>
+</head>
+<body>
+  <h1>AquaViva · AR-001</h1>
+  <div id="estado">Conectando…</div>
+  <div class="dato">Humedad: <span id="humedad">--</span> %</div>
+  <div class="dato">Temperatura: <span id="temperatura">--</span> °C</div>
+  <div class="dato">Distancia: <span id="distancia">--</span> cm</div>
+  <div id="ultima">Última lectura: —</div>
+  <small>En vivo desde el sensor. Esta vista no guarda datos.</small>
+
+  <script>
+    const PREFIJO = "agrobyterd/aquaviva/AR-001";
+    const estado = document.getElementById("estado");
+    const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+
+    client.on("connect", () => {
+      estado.textContent = "Conectado al broker";
+      client.subscribe(`${PREFIJO}/#`);
+    });
+    client.on("reconnect", () => estado.textContent = "Reconectando…");
+    client.on("error", e => estado.textContent = "Error: " + e.message);
+
+    const poner = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+    client.on("message", (topic, message) => {
+      const campo = topic.split("/").pop();
+      const texto = message.toString().trim();
+      if (campo === "lectura") {
+        const [d, t, h] = texto.split(/[;,]/);
+        poner("distancia", d); poner("temperatura", t); poner("humedad", h);
+      } else {
+        poner(campo, texto);
+      }
+      poner("ultima", "Última lectura: " + new Date().toLocaleTimeString("es-DO"));
+    });
+  </script>
+</body>
+</html>

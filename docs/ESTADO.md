@@ -1,0 +1,47 @@
+# AquaViva — Estado del trabajo (traspaso entre sesiones)
+
+> Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
+
+**Última actualización:** 2026-11-14, Fase 0 (esperando respuestas del equipo)
+
+## Cómo retomar
+
+1. Abre `C:\AquaViva` en Claude Code. Rama de trabajo: **`dev`** (`main` = producción en Vercel).
+2. Lee en este orden: este archivo → `docs/PLAN.md` → `docs/PROMPT_ClaudeCode_AquaViva.md` (instrucción principal, no está en git) → `docs/RETO_FieldShift.md` → `docs/FUENTES_DATOS_AquaViva.md`.
+3. Asesor: `/advisor fable`. Al inicio de cada fase pide plan y reparto; al final, revisión crítica.
+4. Subagentes en `.claude/agents/` (no están en git porque `.claude/` está ignorado; si faltan, se recrean según la sección 1.1 del prompt).
+5. Skills: se cargan con el gestor de skills (`~/skills-biblioteca`), justo antes de la tarea que las necesita.
+
+## Fases
+
+| Fase | Estado |
+|---|---|
+| 0 Preparación | ✅ hecha, esperando respuestas (abajo) |
+| 1 Esqueleto y despliegue | ⏳ siguiente |
+| 2–9 | pendientes |
+
+## Datos clave (sin secretos)
+
+- Repo: `Sael315/Aquaviva` (privado). Vercel: equipo AgroByte.
+- Supabase oficial: proyecto **Aquaviva**, ref `itdxoedtdjvivyugozci` (vacío). Demo: `otanuqcyqmusjqaognum` (**no tocar**).
+- MCP de Supabase en esta máquina: `supabase-cuenta`.
+- PHP local: `C:/xampp/php/php.exe -d extension=pdo_pgsql`.
+- Secretos: solo en `.env` (local) y en Vercel. Tokens de prototipos: `firmware/secrets.local.txt` (ignorado).
+
+## Pendiente del equipo (🧑)
+
+Al responder, marcar la casilla y anotar la decisión.
+
+- [ ] **Hora límite de entrega** (fecha y hora local) → para fijar el tope de cada fase.
+- [ ] **Modelo de la sesión:** corre en Opus 5.5; el prompt (1.1) pide Sonnet 5.5 como ejecutor. ¿Cambiar con `/model sonnet` para gastar menos límite?
+- [ ] **Supabase oficial:** confirmar que es el proyecto «Aquaviva» (`itdxoedtdjvivyugozci`).
+- [ ] **Regla del arroz y DSWx** (`docs/PLAN.md` §2.6): ¿visto bueno?
+- [ ] **Logo AquaViva:** ¿fue generado con IA? (si sí, se declara en la entrega). ¿Hay **fotos reales de Mao** con permiso para el hero? Si no, se usa una foto libre con licencia citada.
+- [ ] **Lema del logo** «Recuperar • Filtrar • Reutilizar»: confirmar con el equipo que no se usa como eslogan.
+- [ ] **Skills a copiar al proyecto:** `frontend-design`, `supabase`, `supabase-postgres-best-practices`, `webapp-testing` (`dataviz` ya está integrada).
+- [ ] **Paralelizar la interfaz:** fijar el JSON de `api/recomendacion` al inicio de la Fase 4 para que la vista `parcela` se haga en paralelo (adelanta trabajo de la Fase 5).
+- [ ] **Ya, en paralelo** (en `.env` y en Vercel, nunca en el chat): token de **Earthdata** (con GES DISC autorizado), clave de **Gemini**, contraseña y host del **pooler de Supabase**.
+
+## Decisiones tomadas
+
+- Ver `docs/PLAN.md` §2.

@@ -1,0 +1,9 @@
+{
+  "name": "aquaviva-puente-mqtt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Puente MQTT (HiveMQ) -> Supabase RPC registrar_lectura",
+  "scripts": { "start": "node --env-file=.env puente.mjs" },
+  "dependencies": { "mqtt": "^5.10.1" }
+}
