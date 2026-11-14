@@ -28,7 +28,18 @@ try {
     $db = ['ok' => $ok, 'ms' => (int)round((microtime(true) - $t0) * 1000)];
 } catch (Throwable $ex) {
     $db['detalle'] = $ex instanceof BaseDatosError ? $ex->getMessage() : 'Error de conexión.';
+    $db['tipo_error'] = $ex instanceof BaseDatosError ? $ex->tipo : 'otro';
 }
+// Forma de la configuración, sin valores: ayuda a detectar errores de copia en Vercel.
+$host = (string)env('SUPABASE_DB_HOST', '');
+$usuario = (string)env('SUPABASE_DB_USER', '');
+$clave = (string)env('SUPABASE_DB_PASSWORD', '');
+$db['config'] = [
+    'host_es_pooler' => str_ends_with($host, '.pooler.supabase.com'),
+    'puerto' => env('SUPABASE_DB_PORT', '6543'),
+    'usuario_formato_pooler' => (bool)preg_match('/^postgres\.[a-z0-9]{20}$/', $usuario),
+    'clave_con_espacios_o_comillas_en_extremos' => (bool)preg_match('/^\s|\s$|^["\']|["\']$/', $clave),
+];
 
 responderJson([
     'ok' => true,
