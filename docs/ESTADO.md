@@ -16,8 +16,8 @@
 
 | Fase | Estado |
 |---|---|
-| 0 Preparación | ✅ hecha, esperando respuestas (abajo) |
-| 1 Esqueleto y despliegue | ⏳ siguiente |
+| 0 Preparación | ✅ hecha y respondida |
+| 1 Esqueleto y despliegue | 🔄 en curso |
 | 2–9 | pendientes |
 
 ## Datos clave (sin secretos)
@@ -32,16 +32,27 @@
 
 Al responder, marcar la casilla y anotar la decisión.
 
-- [ ] **Hora límite de entrega** (fecha y hora local) → para fijar el tope de cada fase.
-- [ ] **Modelo de la sesión:** corre en Opus 5.5; el prompt (1.1) pide Sonnet 5.5 como ejecutor. ¿Cambiar con `/model sonnet` para gastar menos límite?
-- [ ] **Supabase oficial:** confirmar que es el proyecto «Aquaviva» (`itdxoedtdjvivyugozci`).
-- [ ] **Regla del arroz y DSWx** (`docs/PLAN.md` §2.6): ¿visto bueno?
-- [ ] **Logo AquaViva:** ¿fue generado con IA? (si sí, se declara en la entrega). ¿Hay **fotos reales de Mao** con permiso para el hero? Si no, se usa una foto libre con licencia citada.
-- [ ] **Lema del logo** «Recuperar • Filtrar • Reutilizar»: confirmar con el equipo que no se usa como eslogan.
-- [ ] **Skills a copiar al proyecto:** `frontend-design`, `supabase`, `supabase-postgres-best-practices`, `webapp-testing` (`dataviz` ya está integrada).
-- [ ] **Paralelizar la interfaz:** fijar el JSON de `api/recomendacion` al inicio de la Fase 4 para que la vista `parcela` se haga en paralelo (adelanta trabajo de la Fase 5).
+- [x] **Hora límite de entrega** (⚠️ supuesta, sin confirmar: dom 15-nov 11:59 p. m. RD; meta 6:00 p. m.) (fecha y hora local) → para fijar el tope de cada fase.
+- [x] **Modelo de la sesión:** corre en Opus 5.5; el prompt (1.1) pide Sonnet 5.5 como ejecutor. ¿Cambiar con `/model sonnet` para gastar menos límite?
+- [x] **Supabase oficial:** confirmar que es el proyecto «Aquaviva» (`itdxoedtdjvivyugozci`).
+- [x] **Regla del arroz y DSWx** (`docs/PLAN.md` §2.6): ¿visto bueno?
+- [x] **Logo AquaViva:** ¿fue generado con IA? (si sí, se declara en la entrega). ¿Hay **fotos reales de Mao** con permiso para el hero? Si no, se usa una foto libre con licencia citada.
+- [x] **Lema del logo** «Recuperar • Filtrar • Reutilizar»: confirmar con el equipo que no se usa como eslogan.
+- [x] **Skills a copiar al proyecto:** `frontend-design`, `supabase`, `supabase-postgres-best-practices`, `webapp-testing` (`dataviz` ya está integrada).
+- [x] **Paralelizar la interfaz:** fijar el JSON de `api/recomendacion` al inicio de la Fase 4 para que la vista `parcela` se haga en paralelo (adelanta trabajo de la Fase 5).
 - [ ] **Ya, en paralelo** (en `.env` y en Vercel, nunca en el chat): token de **Earthdata** (con GES DISC autorizado), clave de **Gemini**, contraseña y host del **pooler de Supabase**.
 
 ## Decisiones tomadas
 
 - Ver `docs/PLAN.md` §2.
+- **2026-11-14 (respuestas del equipo a la Fase 0):**
+  - Entrega: se asume **domingo 15-nov 11:59 p. m. hora RD** (sin confirmar con el Local Lead). **Meta interna: todo desplegado y entregado el domingo a las 6:00 p. m.**
+  - Supabase oficial confirmado: `itdxoedtdjvivyugozci`. El demo no se toca.
+  - **Regla del arroz aprobada** (versión del equipo): en parcelas de arroz, el agua del radar durante el ciclo = lámina de riego normal, **salvo** que el sensor pase el umbral de desborde o la lluvia extrema (IMERG/GFS) confirme inundación.
+  - Skills copiadas: frontend-design, supabase, supabase-postgres-best-practices, webapp-testing. `dataviz` ya viene integrada en Claude Code (no está en la biblioteca).
+  - Logo AquaViva **generado con IA**: declararlo en «Sobre» y en la entrega, con etiqueta pequeña visible donde aparece en grande (landing y «Sobre»).
+  - Sin fotos propias de Mao: usar Unsplash/Pexels (arrozales o bananales) con crédito al autor y marcador para reemplazarlas. **Nada de imágenes de IA en la portada.**
+  - Lema «Recuperar • Filtrar • Reutilizar»: no se usa.
+  - Ficha `parcela` en paralelo con subagentes desde la Fase 4, sin conflictos de archivos.
+  - Ejecutor: Sonnet 5.5; asesor: Fable 5.2.
+  - `.env` creado en la Fase 1 con los valores públicos ya puestos; el equipo rellena los secretos.

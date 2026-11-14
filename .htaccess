@@ -1,0 +1,21 @@
+# AquaViva · Apache (XAMPP): todas las rutas pasan por el gestor index.php
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Nunca servir directamente código, datos o configuración
+  RewriteRule ^(backend|database|firmware|docs|frontend/views|frontend/partials)(/|$) index.php?route=404 [L,QSA]
+  RewriteRule (^|/)\.env index.php?route=404 [L,NC]
+  # Archivos reales de public/ se sirven tal cual
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^public/ - [L]
+  # Todo lo demás → gestor de rutas (URLs limpias: /dashboard, /api/riesgo)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.*)$ index.php?route=$1 [L,QSA]
+</IfModule>
+
+<FilesMatch "^\.(env|git)|\.(sql|md|ino|h)$">
+  Require all denied
+</FilesMatch>

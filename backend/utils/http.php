@@ -1,0 +1,84 @@
+<?php
+/**
+ * Utilidades HTTP comunes para los endpoints de backend/api.
+ */
+declare(strict_types=1);
+
+function cors(): void
+{
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, X-Device-Token, Authorization, apikey');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+}
+
+function responderJson(array $datos, int $codigo = 200): void
+{
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+    exit;
+}
+
+function errorJson(string $mensaje, int $codigo = 400, array $extra = []): void
+{
+    responderJson(['ok' => false, 'error' => $mensaje] + $extra, $codigo);
+}
+
+function metodo(): string
+{
+    return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+}
+
+function exigirMetodo(string ...$permitidos): void
+{
+    if (!in_array(metodo(), $permitidos, true)) {
+        header('Allow: ' . implode(', ', $permitidos));
+        errorJson('Método no permitido. Usa ' . implode(' o ', $permitidos) . '.', 405);
+    }
+}
+
+/**
+ * Lee el cuerpo de la petición (JSON o form-urlencoded). No mezcla $_GET:
+ * los parámetros de la URL no deben poder inyectar campos en una escritura.
+ */
+function leerCuerpo(): array
+{
+    $crudo = file_get_contents('php://input') ?: '';
+    if ($crudo !== '') {
+        $json = json_decode($crudo, true);
+        if (is_array($json)) {
+            return $json;
+        }
+        $form = [];
+        parse_str($crudo, $form);
+        if ($form) {
+            return $form;
+        }
+    }
+    return $_POST ?: [];
+}
+
+function cabecera(string $nombre): ?string
+{
+    $clave = 'HTTP_' . strtoupper(str_replace('-', '_', $nombre));
+    $v = $_SERVER[$clave] ?? null;
+    if ($v === null && function_exists('getallheaders')) {
+        foreach (getallheaders() as $k => $val) {
+            if (strcasecmp($k, $nombre) === 0) {
+                $v = $val;
+                break;
+            }
+        }
+    }
+    return $v === null || $v === '' ? null : (string)$v;
+}
+
+function ahoraIso(): string
+{
+    return gmdate('Y-m-d\TH:i:s\Z');
+}

@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.claude/
+firmware/
+database/
+docs/
+PROMPT_*.md
+backend/utils/preproceso/

@@ -49,11 +49,7 @@
 3. **Climatología IMERG semanal de 20 años**: intento con GES DISC (mensual `GPM_3IMERGM`). Respaldo: mensual interpolado a semanas, **rotulado así**.
 4. Fase 5 empieza por la vista **`parcela`** (la más importante para el juez).
 5. Si falta tiempo, se recortan primero la **Fase 8** y luego la **Fase 6** (el sensor puede mostrarse con el visor en vivo aunque no se guarde).
-6. **Arroz y DSWx (validez):** el arroz inundado a propósito aparece como «agua» en el radar. Si se leyera como encharcamiento, «saturado → arroz» sería circular y chocaría con «arroz 2+ ciclos → leguminosa». Regla propuesta: **DSWx se interpreta con el calendario del cultivo declarado** (no se descarta, sigue pesando 0.30):
-   - **Dentro del ciclo de arroz** (desde `fecha_siembra` hasta la cosecha estimada): el agua detectada es evidencia de «lámina de agua presente» (esperado, confirma el manejo), **no** de encharcamiento problemático.
-   - **Fuera del ciclo** (barbecho, tras la cosecha, o cualquier otro cultivo): el agua detectada **sí** cuenta como encharcamiento y entra en la persistencia.
-   - La interfaz lo dice: «Agua detectada durante el ciclo de arroz: se interpreta como lámina de riego.»
-   *(Pendiente de tu visto bueno.)*
+6. **Arroz y DSWx (aprobada por el equipo, 2026-11-14):** en parcelas de arroz, el agua que detecta el radar **durante el ciclo** se interpreta como **lámina de riego normal**, no como inundación, **salvo** que el sensor pase el umbral de desborde o que la lluvia extrema (IMERG reciente o GFS > 50 mm/3 d con prob. > 60 %) la confirme. Fuera del ciclo de arroz (barbecho, tras la cosecha, otros cultivos) el agua detectada sí cuenta como encharcamiento. DSWx sigue pesando 0.30. La interfaz lo explica: «Agua detectada durante el ciclo de arroz: se interpreta como lámina de riego.»
 7. Huecos frente al reto que se añaden en la Fase 4/5: puntaje **«valor como forraje»**; ampliar prioridades del agricultor de 3 a las del reto; explicar la **armonización de resoluciones** en Fuentes; **«riesgo de helada»** en el glosario aclarando que no aplica en Mao.
 
 ## 3. Orden y tiempo por fase (propuesta; ajustar a la hora de entrega)
