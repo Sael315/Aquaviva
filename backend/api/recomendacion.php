@@ -50,4 +50,12 @@ $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Santo_Domingo')))
 $entrada = Repositorio::entradaMotor($p, $hoy);
 $salida = RotacionService::analizar($entrada, $idioma);
 
+// Datos locales actuales (para rellenar el formulario «¿Y si…?») y la región (pronóstico y POWER).
+$salida['parcela'] = ($salida['parcela'] ?? []) + [
+    'region_slug' => $p['region'], 'region_nombre' => $p['region_nombre'], 'sector_nombre' => $p['sector_nombre'],
+    'cultivo_actual' => $p['cultivo_actual'], 'ciclos_mismo_cultivo' => $p['ciclos_mismo_cultivo'],
+    'prioridad' => $p['prioridad'], 'prioridades' => $p['prioridades'], 'tiene_riego' => $p['tiene_riego'],
+    'fecha_siembra' => $p['fecha_siembra'], 'rotacion_actual' => $p['rotacion_actual'], 'geojson' => $p['geojson'],
+];
+
 responderJson(['ok' => true, 'generado_en' => ahoraIso(), 'simulacion' => $simulado] + $salida);

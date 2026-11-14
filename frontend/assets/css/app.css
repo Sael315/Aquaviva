@@ -49,6 +49,32 @@ h1, h2, h3, .font-display { font-family: 'Manrope', system-ui, sans-serif; }
 .tarjeta { border-radius: 28px; }
 .texto-balance { text-wrap: balance; }
 
+/* ---- Ficha de parcela ---- */
+.enlace { color: var(--azul-700); text-decoration: underline; text-underline-offset: 3px; }
+.enlace:hover { color: var(--azul-900); }
+.chip { display:inline-flex; align-items:center; gap:.5rem; min-height:40px; padding:6px 16px; border-radius:999px;
+  border:2px solid rgba(236,226,204,.65); color: var(--arena); font-size:.9375rem; }
+.chip-seco { background: #6B4C37; }
+.chip-optimo { background: var(--oliva-700); }
+.chip-humedo { background: var(--azul-700); }
+.chip-saturado { background: repeating-linear-gradient(135deg, #113348 0 8px, #0A3F5E 8px 16px); }
+.chip-insuficiente { background: transparent; border-style: dashed; }
+.chip-conf { background: rgba(236,226,204,.12); }
+.info-btn { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:999px; color: var(--azul-700); vertical-align: middle; }
+.info-btn:hover { background: rgba(2,75,117,.12); }
+.info-pop { position:absolute; z-index:30; left:0; top:32px; width:min(18rem, 78vw); padding:12px 14px; border-radius:16px;
+  background: var(--azul-900); color: var(--arena); font-size:.875rem; font-weight:400; line-height:1.45; box-shadow: 0 10px 30px -8px rgba(17,51,72,.5); }
+.campo { min-height:44px; width:100%; border-radius:16px; border:1px solid rgba(17,51,72,.35); background:#fff; padding:0 14px; color: var(--azul-900); }
+.check-pill { cursor:pointer; }
+.check-pill-in { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:0 16px; border-radius:999px;
+  border:1px solid rgba(17,51,72,.35); background: var(--arena); }
+.check-pill .check-ok { display:none; }
+.peer:checked + .check-pill-in { background: var(--azul-700); color: var(--arena); border-color: var(--azul-700); }
+.peer:checked + .check-pill-in .check-ok { display:inline; }
+.peer:focus-visible + .check-pill-in { outline: 3px solid var(--azul-700); outline-offset: 2px; }
+.prox { position:relative; padding:20px; border-radius:24px; border:1.5px dashed rgba(17,51,72,.4); }
+.prox-et { display:block; margin-bottom:6px; font-size:.75rem; font-weight:500; color: #6B4C37; }
+
 /* Entrada única del hero */
 @keyframes av-entrada { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform:none; } }
 .hero-entra { animation: av-entrada .7s ease-out both; }

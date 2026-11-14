@@ -48,8 +48,8 @@ $bodyClass = $bodyClass ?? '';
   <?= i18n_js() ?>
 
   <script defer src="<?= e(asset('js/app.js')) ?>"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
   <?= $headExtra ?? '' ?>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body class="bg-arena font-sans text-azul-900 antialiased <?= e($bodyClass) ?>">
 <a href="#contenido" class="skip-link"><?= t('nav.saltar') ?></a>

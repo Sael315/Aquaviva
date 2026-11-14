@@ -1,0 +1,409 @@
+<?php
+/** Ficha de parcela: ?route=parcela&id=N. Los datos llegan de api/recomendacion (Alpine, parcela.js). */
+declare(strict_types=1);
+require_once AV_RAIZ . '/backend/utils/i18n.php';
+
+$pagina = 'dashboard';
+$idParcela = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$idParcela = $idParcela === false || $idParcela === null ? 0 : (int)$idParcela;
+$titulo = t('parcela.titulo_pagina');
+$descripcion = t('parcela.rec_para');
+$headExtra = '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
+    . '<script defer src="' . e(asset('js/parcela.js')) . '"></script>';
+
+/** Icono «i» con explicación (glosario). */
+function info(string $k): string
+{
+    return '<span class="relative inline-block align-middle" x-data="{o:false}" @keydown.escape="o=false" @click.outside="o=false">'
+        . '<button type="button" class="info-btn" @click="o=!o" :aria-expanded="o" aria-label="' . e(t('gl.abrir')) . ': ' . e(t('gl.' . $k)) . '">'
+        . '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>'
+        . '<span x-show="o" x-cloak role="note" class="info-pop"><strong class="font-medium">' . e(t('gl.' . $k)) . '.</strong> ' . e(t('gl.' . $k . '_t')) . '</span></span>';
+}
+
+// Región de la parcela para pronóstico y POWER (sin BD: Mao).
+$regionParcela = 'mao';
+if ($idParcela > 0) {
+    try {
+        require_once AV_RAIZ . '/backend/models/Repositorio.php';
+        $pp = Repositorio::parcela($idParcela);
+        if ($pp && preg_match('/^[a-z0-9-]+$/', (string)$pp['region'])) {
+            $regionParcela = $pp['region'];
+        }
+    } catch (Throwable $ex) {
+        error_log('[AquaViva] parcela región: ' . get_class($ex));
+    }
+}
+
+$estados = ['seco', 'optimo', 'humedo', 'saturado', 'insuficiente'];
+
+require AV_RAIZ . '/frontend/partials/head.php';
+require AV_RAIZ . '/frontend/partials/header.php';
+?>
+<main id="contenido" class="contenedor pb-16 pt-28 sm:pt-32"
+      x-data="parcelaVista({id: <?= $idParcela ?>, lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>', region: '<?= e($regionParcela) ?>'})">
+
+  <!-- Estado de carga / error -->
+  <div x-show="cargando" class="tarjeta bg-arena-50 p-8 text-center ring-1 ring-azul-900/10" role="status">
+    <p class="font-display text-xl"><?= t('parcela.cargando') ?></p>
+  </div>
+
+  <div x-show="!cargando && error && !d" x-cloak class="tarjeta border-2 border-tierra-700 bg-arena-50 p-8" role="alert">
+    <div class="flex items-start gap-3">
+      <svg class="mt-1 shrink-0 text-tierra-700" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      <div>
+        <h1 class="font-display text-2xl font-medium"><?= t('parcela.sin_info') ?></h1>
+        <p class="mt-2 max-w-xl leading-relaxed"><?= t('parcela.error_api') ?></p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" class="btn-pill" @click="cargando = true; cargar()"><?= t('parcela.reintentar') ?></button>
+          <a href="<?= e(url('dashboard')) ?>" class="btn-pill btn-pill-claro ring-1 ring-azul-900/30"><?= t('parcela.volver') ?></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="d" x-cloak>
+    <template x-if="d">
+    <div>
+      <!-- Banner de simulación -->
+      <div x-show="d.simulacion" x-cloak class="mb-4 flex items-center gap-3 rounded-2xl bg-tierra-700 px-5 py-3 text-arena" role="status">
+        <svg class="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>
+        <p class="flex-1"><strong class="font-medium"><?= t('sim.banner') ?></strong> <?= t('sim.banner_t') ?></p>
+        <button type="button" class="min-h-[44px] rounded-full px-3 underline underline-offset-4" @click="limpiar()"><?= t('sim.limpiar') ?></button>
+      </div>
+
+      <!-- 1. RESUMEN EN 5 SEGUNDOS -->
+      <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-10" aria-labelledby="rec-titulo">
+        <div class="flex flex-wrap items-center gap-2">
+          <span x-show="d.parcela.es_demo" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-arena px-3 text-sm font-medium text-azul-900">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10zM9 20v-6h6v6"/></svg>
+            <span><?= t('parcela.demo') ?></span></span>
+          <p class="text-sm text-arena/90" x-text="d.parcela.nombre"></p>
+        </div>
+
+        <p class="mt-6 font-display text-base text-arena/90 sm:text-lg"><?= t('parcela.rec_para') ?></p>
+        <h1 id="rec-titulo" class="mt-1 flex items-center gap-4 font-display text-[clamp(2.25rem,7vw,4.25rem)] font-light leading-[1.05]">
+          <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-arena text-oliva-700 sm:h-20 sm:w-20" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 12c0-4 3-6.500 7.500-6.500 0 4.500-3 6.500-7.500 6.500ZM12 15.500c0-3-2-5-6-5 0 3 2 5 6 5Z"/></svg>
+          </span>
+          <span x-text="d.recomendacion.nombre_sugerido || '<?= e(t('parcela.sin_info')) ?>'"></span>
+        </h1>
+
+        <p class="mt-5 max-w-2xl text-lg leading-relaxed" x-show="d.recomendacion.ventana">
+          <span class="font-medium"><?= t('parcela.ventana') ?>:</span>
+          <span x-text="d.recomendacion.ventana && d.recomendacion.ventana.texto"></span>
+        </p>
+
+        <div class="mt-6 flex flex-wrap gap-2">
+          <!-- chip de estado hídrico: icono + texto + color (+ trama si saturado) -->
+          <span class="chip" :class="'chip-' + estado()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="iconoEstado()"></svg>
+            <span><?= t('parcela.estado') ?>: <strong class="font-medium" x-text="d.estado_hidrico.etiqueta"></strong></span>
+          </span>
+          <span class="chip chip-conf">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" x-html="iconoConf()"></svg>
+            <span><?= t('parcela.confianza') ?>: <strong class="font-medium" x-text="d.estado_hidrico.confianza_etiqueta"></strong></span>
+          </span>
+        </div>
+
+        <dl class="mt-6 grid gap-3 text-sm sm:grid-cols-2 sm:text-base" x-show="d.recomendacion.alternativas && d.recomendacion.alternativas.length || d.recomendacion.evitar && d.recomendacion.evitar.length">
+          <div x-show="d.recomendacion.alternativas && d.recomendacion.alternativas.length">
+            <dt class="text-arena/80"><?= t('parcela.alternativas') ?></dt>
+            <dd class="font-medium" x-text="(d.recomendacion.alternativas||[]).map(nombreCultivo).join(', ')"></dd>
+          </div>
+          <div x-show="d.recomendacion.evitar && d.recomendacion.evitar.length">
+            <dt class="text-arena/80"><?= t('parcela.evitar') ?></dt>
+            <dd class="font-medium" x-text="(d.recomendacion.evitar||[]).map(nombreCultivo).join(', ')"></dd>
+          </div>
+        </dl>
+
+        <!-- Avisos -->
+        <ul class="mt-6 grid gap-2" x-show="d.recomendacion.avisos && d.recomendacion.avisos.length" aria-label="<?= e(t('parcela.avisos')) ?>">
+          <template x-for="a in (d.recomendacion.avisos || [])" :key="a">
+            <li class="flex items-start gap-3 rounded-2xl bg-arena px-4 py-3 text-azul-900">
+              <svg class="mt-0.5 shrink-0 text-tierra-700" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
+              <span x-text="a"></span>
+            </li>
+          </template>
+        </ul>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a :href="urlWhatsapp()" target="_blank" rel="noopener noreferrer" class="btn-pill btn-pill-claro">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.200 18.800L4 20Z"/></svg>
+            <?= t('parcela.whatsapp') ?></a>
+          <p class="max-w-sm text-sm text-arena/90"><?= t('parcela.whatsapp_nota') ?></p>
+        </div>
+      </section>
+
+      <!-- Recordatorio -->
+      <p class="mt-4 flex items-center gap-2 rounded-2xl bg-oliva-700 px-5 py-3 text-arena">
+        <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span><?= t('equipo.apoyo') ?> <span class="opacity-90" x-text="d.recomendacion.aviso"></span></span>
+      </p>
+
+      <!-- 5. ¿Y SI…? -->
+      <section class="tarjeta mt-10 bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8" aria-labelledby="sim-t">
+        <h2 id="sim-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('sim.titulo') ?></h2>
+        <p class="mt-2 max-w-2xl"><?= t('sim.intro') ?></p>
+        <form class="mt-6 grid gap-5 md:grid-cols-2" @submit.prevent="cargar()" @change="cambio()">
+          <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.cultivo') ?></span>
+            <select class="campo" x-model="f.cultivo_actual">
+              <option value=""><?= t('sim.sin_cambio') ?></option>
+              <template x-for="c in cultivos" :key="c"><option :value="c" x-text="nombreCultivo(c)"></option></template>
+            </select></label>
+          <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.ciclos') ?></span>
+            <input class="campo" type="number" min="0" max="20" inputmode="numeric" x-model="f.ciclos" placeholder="<?= e(t('sim.sin_cambio')) ?>"></label>
+          <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.prioridad') ?></span>
+            <select class="campo" x-model="f.prioridad">
+              <option value=""><?= t('sim.sin_cambio') ?></option>
+              <option value="suelo"><?= t('prio.suelo') ?></option>
+              <option value="agua"><?= t('prio.agua') ?></option>
+              <option value="ingreso"><?= t('prio.ingreso') ?></option>
+            </select></label>
+          <label class="grid gap-1.5"><span class="font-medium"><?= t('sim.riego') ?></span>
+            <select class="campo" x-model="f.riego">
+              <option value=""><?= t('sim.sin_cambio') ?></option>
+              <option value="1"><?= t('sim.si') ?></option>
+              <option value="0"><?= t('sim.no') ?></option>
+            </select></label>
+          <fieldset class="md:col-span-2">
+            <legend class="font-medium"><?= t('sim.prioridades') ?></legend>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <template x-for="p in prios" :key="p">
+                <label class="check-pill"><input type="checkbox" class="sr-only peer" :value="p" x-model="f.prioridades">
+                  <span class="check-pill-in"><svg class="check-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span x-text="nombrePrio(p)"></span></span></label>
+              </template>
+            </div>
+          </fieldset>
+          <div class="flex flex-wrap items-center gap-3 md:col-span-2">
+            <button type="submit" class="btn-pill"><?= t('sim.calcular') ?></button>
+            <button type="button" class="btn-pill btn-pill-claro ring-1 ring-azul-900/30" x-show="hayCambios()" @click="limpiar()"><?= t('sim.limpiar') ?></button>
+            <span x-show="calculando" class="text-sm" role="status"><?= t('sim.calculando') ?></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- 2. ¿POR QUÉ? -->
+      <section class="mt-14" aria-labelledby="porque-t">
+        <h2 id="porque-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.porque') ?></h2>
+        <p class="mt-2 max-w-2xl"><?= t('parcela.porque_intro') ?></p>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <ol class="grid gap-3">
+            <template x-for="(r, i) in d.recomendacion.razones" :key="i">
+              <li class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10">
+                <p class="font-medium leading-snug" x-text="r.texto"></p>
+                <p class="mt-2 text-sm leading-relaxed text-azul-900/90">
+                  <template x-if="r.enlace"><a :href="r.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="r.fuente"></a></template>
+                  <template x-if="!r.enlace"><span x-text="r.fuente"></span></template>
+                  <span x-show="r.fecha"> · <?= t('parcela.fecha') ?> <span x-text="r.fecha"></span></span>
+                  <span x-show="tipoDe(r.fuente)"> · <?= t('parcela.tipo') ?>: <span x-text="tipoDe(r.fuente)"></span></span>
+                </p>
+              </li>
+            </template>
+          </ol>
+
+          <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6">
+            <h3 class="font-display text-xl font-medium"><?= t('parcela.indice') ?>
+              <?= info('balance') ?> <?= info('sar') ?></h3>
+            <p class="mt-2 flex items-baseline gap-2"><span class="font-display text-5xl font-medium" x-text="d.estado_hidrico.indice"></span><span><?= t('parcela.de100') ?></span></p>
+            <p class="mt-1 text-sm"><?= t('parcela.cobertura') ?>: <span x-text="pct(d.estado_hidrico.cobertura) + ' %'"></span></p>
+            <ul class="mt-3 flex flex-wrap gap-2" x-show="banderas().length">
+              <template x-for="b in banderas()" :key="b"><li class="rounded-full bg-azul-900 px-3 py-1 text-sm text-arena" x-text="t('bandera.' + b)"></li></template>
+            </ul>
+            <p class="mt-4 rounded-2xl bg-oliva-700 p-3 text-sm leading-relaxed text-arena" x-show="d.estado_hidrico.regla_arroz_aplicada"><?= t('parcela.regla_arroz') ?></p>
+
+            <ul class="mt-4 grid gap-4">
+              <template x-for="(ind, i) in d.estado_hidrico.indicadores" :key="ind.clave">
+                <li class="border-t border-azul-900/15 pt-4">
+                  <div class="flex items-baseline justify-between gap-3"><h4 class="font-medium" x-text="nombreInd(ind.clave)"></h4>
+                    <span class="shrink-0 text-sm"><?= t('parcela.peso') ?> <strong class="font-medium" x-text="pct(ind.peso) + ' %'"></strong></span></div>
+                  <p class="mt-1 text-sm" x-text="ind.valor"></p>
+                  <div class="mt-2 h-2 overflow-hidden rounded-full bg-azul-900/15" role="img" :aria-label="nombreInd(ind.clave) + ': ' + pct(ind.subindice) + ' / 100'">
+                    <div class="h-full rounded-full bg-azul-700" :style="'width:' + pct(ind.subindice) + '%'"></div></div>
+                  <p class="mt-2 text-sm">
+                    <a :href="ind.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="ind.fuente"></a>
+                    · <span x-text="ind.fecha"></span> · <span x-text="ind.tipo"></span></p>
+                  <p class="mt-1 text-sm italic" x-show="ind.nota" x-text="ind.nota"></p>
+                </li>
+              </template>
+            </ul>
+            <div class="mt-4 border-t border-azul-900/15 pt-4" x-show="d.recomendacion.reglas_aplicadas && d.recomendacion.reglas_aplicadas.length">
+              <h4 class="font-medium"><?= t('parcela.reglas') ?></h4>
+              <template x-for="rg in (d.recomendacion.reglas_aplicadas || [])" :key="rg.id">
+                <p class="mt-1 text-sm"><span class="font-medium" x-text="rg.id"></span>: <span x-text="rg.condicion"></span> <span class="opacity-80">(<span x-text="rg.fuente_agronomica"></span>)</span></p>
+              </template>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ESTRATEGIAS -->
+      <section class="mt-14" aria-labelledby="est-t">
+        <h2 id="est-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.estrategias') ?></h2>
+        <p class="mt-2 max-w-2xl"><?= t('parcela.estrategias_intro') ?></p>
+
+        <div class="mt-6 grid gap-4 lg:grid-cols-2">
+          <template x-for="(e, i) in d.estrategias" :key="i">
+            <article class="tarjeta flex flex-col bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6" :class="e.mejor_encaje ? 'ring-2 ring-oliva-700' : ''">
+              <header>
+                <p class="flex flex-wrap items-center gap-2 text-sm">
+                  <span class="inline-block h-3.5 w-3.5 rounded" :style="'background:' + colorEst(e)" aria-hidden="true"></span>
+                  <span class="font-medium" x-text="etiquetaEst(e)"></span>
+                  <span x-show="e.mejor_encaje" class="rounded-full bg-oliva-700 px-2.5 py-0.5 text-arena"><?= t('parcela.mejor_encaje') ?></span>
+                </p>
+                <h3 class="mt-1 font-display text-lg font-medium leading-snug" x-text="e.nombre"></h3>
+                <ol class="mt-3 flex flex-wrap gap-2" :aria-label="e.nombre">
+                  <template x-for="s in e.secuencia" :key="s.ciclo">
+                    <li class="rounded-xl border px-3 py-1.5 text-sm" :class="s.suelo_desnudo ? 'border-dashed border-tierra-700' : 'border-oliva-700 bg-oliva-700/10'">
+                      <span class="font-medium" x-text="s.nombre"></span>
+                      <span class="block text-xs" x-text="s.suelo_desnudo ? '<?= e(t('parcela.suelo_desnudo')) ?>' : '<?= e(t('parcela.con_cobertura')) ?>'"></span>
+                    </li>
+                  </template>
+                </ol>
+              </header>
+              <p class="mt-4" x-text="e.por_que"></p>
+
+              <h4 class="mt-4 font-medium"><?= t('parcela.beneficios') ?> <?= info('nitrogeno') ?> <?= info('cobertura') ?></h4>
+              <ul class="mt-2 grid gap-1.5">
+                <template x-for="m in ['agua','nitrogeno','materia_organica','erosion','plagas','ingreso','forraje','encaje_hidrico']" :key="m">
+                  <li class="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-2 text-sm">
+                    <span x-text="nombreBen(m)"></span>
+                    <span class="h-2 overflow-hidden rounded-full bg-azul-900/15"><span class="block h-full rounded-full" :style="'width:' + (e.beneficios[m]*20) + '%;background:#024B75'"></span></span>
+                    <span class="text-right font-medium" x-text="e.beneficios[m] + '/5'"></span>
+                  </li>
+                </template>
+              </ul>
+              <p class="mt-4 text-sm"><span class="font-medium"><?= t('parcela.encaje') ?>:</span> <span x-text="pct(e.encaje_prioridades) + ' %'"></span>
+                <span class="block h-2 overflow-hidden rounded-full bg-azul-900/15 mt-1"><span class="block h-full rounded-full bg-oliva-700" :style="'width:' + pct(e.encaje_prioridades) + '%'"></span></span></p>
+
+              <details class="mt-4 rounded-2xl bg-arena p-3">
+                <summary class="min-h-[32px] cursor-pointer font-medium"><?= t('parcela.evidencia') ?></summary>
+                <ul class="mt-2 grid gap-2 text-sm">
+                  <template x-for="(ev, j) in e.evidencia" :key="j">
+                    <li><span x-text="ev.texto"></span>
+                      <span class="block opacity-90">
+                        <template x-if="ev.enlace"><a :href="ev.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="ev.fuente"></a></template>
+                        <template x-if="!ev.enlace"><span x-text="ev.fuente"></span></template>
+                        <span x-show="ev.fecha"> · <span x-text="ev.fecha"></span></span></span></li>
+                  </template>
+                </ul>
+              </details>
+              <details class="mt-2 rounded-2xl bg-arena p-3">
+                <summary class="min-h-[32px] cursor-pointer font-medium"><?= t('parcela.vacios') ?></summary>
+                <ul class="mt-2 list-disc pl-5 text-sm"><template x-for="v in e.vacios" :key="v"><li x-text="v"></li></template></ul>
+              </details>
+              <details class="mt-2 rounded-2xl bg-arena p-3">
+                <summary class="min-h-[32px] cursor-pointer font-medium"><?= t('parcela.riesgos') ?></summary>
+                <ul class="mt-2 list-disc pl-5 text-sm"><template x-for="v in e.riesgos" :key="v"><li x-text="v"></li></template></ul>
+              </details>
+            </article>
+          </template>
+        </div>
+
+        <!-- Tabla comparativa -->
+        <h3 class="mt-10 font-display text-xl font-medium"><?= t('parcela.tabla') ?></h3>
+        <div class="mt-3 overflow-x-auto rounded-2xl ring-1 ring-azul-900/15" tabindex="0" role="region" aria-label="<?= e(t('parcela.tabla')) ?>">
+          <table class="w-full min-w-[34rem] border-collapse bg-arena-50 text-left text-sm">
+            <caption class="sr-only"><?= t('parcela.tabla_desc') ?></caption>
+            <thead><tr class="bg-azul-900 text-arena">
+              <th scope="col" class="px-3 py-3 font-medium"><?= t('parcela.criterio') ?></th>
+              <template x-for="(e, i) in d.estrategias" :key="i"><th scope="col" class="px-3 py-3 font-medium" x-text="etiquetaEst(e)"></th></template>
+            </tr></thead>
+            <tbody>
+              <tr class="border-t border-azul-900/15"><th scope="row" class="px-3 py-2 font-medium"><?= t('parcela.secuencia') ?></th>
+                <template x-for="(e, i) in d.estrategias" :key="i"><td class="px-3 py-2" x-text="e.secuencia.map(function(s){return s.nombre}).join(' → ')"></td></template></tr>
+              <template x-for="m in ['agua','nitrogeno','materia_organica','erosion','plagas','ingreso','forraje','encaje_hidrico']" :key="m">
+                <tr class="border-t border-azul-900/15"><th scope="row" class="px-3 py-2 font-medium" x-text="nombreBen(m)"></th>
+                  <template x-for="(e, i) in d.estrategias" :key="i"><td class="px-3 py-2"><span x-text="e.beneficios[m] + '/5'"></span></td></template></tr>
+              </template>
+              <tr class="border-t border-azul-900/15"><th scope="row" class="px-3 py-2 font-medium"><?= t('parcela.encaje') ?></th>
+                <template x-for="(e, i) in d.estrategias" :key="i"><td class="px-3 py-2 font-medium" x-text="pct(e.encaje_prioridades) + ' %'"></td></template></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Gráfico -->
+        <h3 class="mt-10 font-display text-xl font-medium"><?= t('parcela.grafico') ?></h3>
+        <p class="mt-1 text-sm"><?= t('parcela.grafico_desc') ?></p>
+        <div class="mt-3 rounded-2xl bg-arena-50 p-3 ring-1 ring-azul-900/10 sm:p-5">
+          <div class="relative h-[34rem] sm:h-[32rem]"><canvas id="graf-estrategias" role="img" aria-label="<?= e(t('parcela.grafico_desc')) ?>"></canvas></div>
+        </div>
+      </section>
+
+      <!-- 4. PRONÓSTICO + HUMEDAD DEL SUELO -->
+      <section class="mt-14" aria-labelledby="pron-t">
+        <h2 id="pron-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.pron_titulo') ?></h2>
+        <div class="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6">
+            <p x-show="errPron" x-cloak class="font-medium"><?= t('parcela.sin_info') ?>. <span class="font-normal"><?= t('pron.sin') ?></span></p>
+            <template x-if="pron"><div>
+              <p class="text-sm"><strong class="font-medium"><?= t('pron.fuente') ?></strong></p>
+              <h3 class="mt-3 text-sm font-medium"><?= t('pron.mm') ?></h3>
+              <div class="relative mt-1 h-48"><canvas id="graf-pron-mm" role="img" aria-label="<?= e(t('pron.mm')) ?>"></canvas></div>
+              <h3 class="mt-4 text-sm font-medium"><?= t('pron.prob') ?></h3>
+              <div class="relative mt-1 h-40"><canvas id="graf-pron-prob" role="img" aria-label="<?= e(t('pron.prob')) ?>"></canvas></div>
+              <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded bg-azul-700" aria-hidden="true"></span><?= t('pron.dia7') ?></span>
+                <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded bg-azul-300" aria-hidden="true"></span><?= t('pron.dia8') ?></span></p>
+              <p class="mt-2 text-sm"><?= t('pron.nota') ?></p>
+              <p class="mt-2 text-sm"><a class="enlace" target="_blank" rel="noopener noreferrer" :href="pron.fuente.enlace">Open-Meteo</a> · <span x-text="pron.atribucion"></span></p>
+              <ul class="mt-1 list-disc pl-5 text-sm"><template x-for="l in (pron.limites||[])" :key="l"><li x-text="l"></li></template></ul>
+            </div></template>
+          </div>
+
+          <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6">
+            <h3 class="font-display text-xl font-medium"><?= t('power.titulo') ?> <?= info('raiz') ?> <?= info('et') ?></h3>
+            <p x-show="errNasa" x-cloak class="mt-3 font-medium"><?= t('parcela.sin_info') ?></p>
+            <template x-if="nasa"><div>
+              <template x-for="k in ['GWETROOT','GWETTOP']" :key="k">
+                <div class="mt-4" x-show="srcPower(k)">
+                  <p class="flex items-baseline justify-between gap-3"><span class="font-medium" x-text="k === 'GWETROOT' ? '<?= e(t('power.raiz')) ?>' : '<?= e(t('power.sup')) ?>'"></span>
+                    <span class="font-display text-2xl font-medium" x-text="srcPower(k) && srcPower(k).valor"></span></p>
+                  <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-azul-900/15" role="img" :aria-label="'<?= e(t('power.escala')) ?>: ' + (srcPower(k) && srcPower(k).valor)">
+                    <div class="h-full rounded-full bg-azul-700" :style="'width:' + (srcPower(k) ? srcPower(k).valor*100 : 0) + '%'"></div></div>
+                  <p class="mt-1 text-xs"><?= t('power.escala') ?></p>
+                </div>
+              </template>
+              <p class="mt-4 text-sm"><?= t('power.regional') ?></p>
+              <p class="mt-1 text-sm" x-show="srcPower('GWETROOT')" x-cloak>
+                <a class="enlace" target="_blank" rel="noopener noreferrer" :href="srcPower('GWETROOT').fuente.enlace">NASA POWER</a> ·
+                <?= t('parcela.fecha') ?> <span x-text="srcPower('GWETROOT').fecha_dato"></span> · <span x-text="srcPower('GWETROOT').tipo"></span></p>
+            </div></template>
+          </div>
+        </div>
+
+        <!-- Huecos para fases siguientes (no se inventan datos) -->
+        <h3 class="mt-10 font-display text-xl font-medium"><?= t('prox.titulo') ?></h3>
+        <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- TODO Fase siguiente: serie de agua detectada por radar DSWx-S1 (api/nasa o series) -->
+          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.radar') ?> <?= info('sar') ?></li>
+          <!-- TODO: NDVI (vigor y suelo desnudo) -->
+          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.ndvi') ?> <?= info('ndvi') ?></li>
+          <!-- TODO: mini calendario de siembra (7B.4) -->
+          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.cal') ?></li>
+          <!-- TODO: plan de preparación ante inundación (7B.1), si estado húmedo/saturado -->
+          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.plan') ?></li>
+          <!-- TODO: bloque IA (Gemini) con etiqueta «Generado con IA (Gemini)» -->
+          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.ia') ?></li>
+        </ul>
+      </section>
+
+      <!-- 7. GLOSARIO -->
+      <section class="mt-14" aria-labelledby="gl-t">
+        <h2 id="gl-t" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('gl.titulo') ?></h2>
+        <dl class="mt-5 grid gap-3 md:grid-cols-2">
+          <?php foreach (['sar', 'ndvi', 'raiz', 'nitrogeno', 'cobertura', 'balance', 'et', 'helada'] as $g): ?>
+            <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10">
+              <dt class="font-medium"><?= t('gl.' . $g) ?></dt>
+              <dd class="mt-1 text-sm leading-relaxed"><?= t('gl.' . $g . '_t') ?></dd>
+            </div>
+          <?php endforeach; ?>
+        </dl>
+        <p class="mt-8 text-center font-display text-lg"><?= t('equipo.apoyo') ?></p>
+        <p class="mt-2 text-center text-sm"><a class="enlace" href="<?= e(url('dashboard')) ?>">← <?= t('parcela.volver') ?></a></p>
+      </section>
+    </div>
+    </template>
+  </div>
+</main>
+<?php require AV_RAIZ . '/frontend/partials/footer.php'; ?>
