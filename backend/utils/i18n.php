@@ -45,6 +45,13 @@ function av_diccionario(?string $lang = null): array
         $json = @file_get_contents($raiz . '/frontend/assets/i18n/' . $lang . '.json');
         $d = $json !== false ? json_decode($json, true) : null;
         $cache[$lang] = is_array($d) ? $d : [];
+        // Diccionarios por vista (frontend/assets/i18n/<vista>.<lang>.json): evitan que varias vistas pisen el mismo archivo.
+        foreach (glob($raiz . '/frontend/assets/i18n/*.' . $lang . '.json') ?: [] as $extra) {
+            $x = json_decode((string)@file_get_contents($extra), true);
+            if (is_array($x)) {
+                $cache[$lang] += $x;
+            }
+        }
     }
     return $cache[$lang];
 }

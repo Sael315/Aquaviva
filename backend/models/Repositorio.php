@@ -103,8 +103,11 @@ final class Repositorio
         $region = resolverRegion((string)$p['region']);
         $power = $lluvia = $pronostico = null;
         $g = [];
+        static $memoRegion = [];
         if ($region) {
-            $n = NasaService::consultar($region);
+            $memoRegion[$region['slug']] ??= ['n' => NasaService::consultar($region), 'g' => GfsService::consultar($region),
+                                              'c' => self::climatologia((string)$p['region'])];
+            $n = $memoRegion[$region['slug']]['n'];
             $d = $n['datos'] ?? [];
             $dv = $n['derivados'] ?? [];
             if (isset($d['GWETROOT']['valor'])) {
@@ -117,7 +120,7 @@ final class Repositorio
                 $lluvia = ['fuente' => 'POWER', 'lluvia_7d' => $dv['lluvia_7d']['valor'], 'lluvia_30d' => $dv['lluvia_30d']['valor'] ?? null,
                            'normal_7d' => null, 'normal_30d' => null, 'fecha_dato' => $dv['lluvia_7d']['fecha_dato'] ?? null];
             }
-            $g = GfsService::consultar($region);
+            $g = $memoRegion[$region['slug']]['g'];
             if (!empty($g['resumen_7d'])) {
                 $r = $g['regla_ventana_siembra'] ?? [];
                 $vent = $r['ventanas'] ?? [];
@@ -143,7 +146,7 @@ final class Repositorio
 
         return [
             'hoy' => $hoy,
-            'climatologia' => self::climatologia((string)$p['region']),
+            'climatologia' => $region ? $memoRegion[$region['slug']]['c'] : null,
             'pronostico16d' => $pron16,
             'parcela' => [
                 'id' => (int)$p['id'], 'nombre' => $p['nombre'], 'cultivo_actual' => $p['cultivo_actual'], 'cultivo_anterior' => $p['cultivo_anterior'],
@@ -160,6 +163,61 @@ final class Repositorio
             'sensor' => self::sensor((int)$p['id']),
             'restriccion' => self::restriccion((int)$p['id']),
         ];
+    }
+
+    /**
+     * Resumen de la recomendación de cada parcela (panel y mapa). Caché en la tabla recomendaciones durante 1 h:
+     * así el panel no recalcula 9 análisis en cada visita.
+     */
+    public static function resumenes(string $idioma, string $hoy): array
+    {
+        require_once AV_RAIZ . '/backend/services/RotacionService.php';
+        $db = pdo();
+        $cache = [];
+        $st = $db->prepare("select distinct on (parcela_id) parcela_id, resumen, creado_en from public.recomendaciones
+                             where idioma = :i and resumen is not null and creado_en > now() - interval '1 hour'
+                             order by parcela_id, creado_en desc");
+        $st->execute([':i' => $idioma]);
+        foreach ($st->fetchAll() as $f) {
+            $cache[(int)$f['parcela_id']] = json_decode((string)$f['resumen'], true);
+        }
+        $out = [];
+        $ins = $db->prepare('insert into public.recomendaciones (parcela_id, estado_hidrico, indice, confianza, cultivo_sugerido, alternativas, evitar, ventana, razones, idioma, resumen)
+                             values (:p, :e, :i, :c, :s, :a, :v, :w, :r, :l, :res)');
+        foreach (self::parcelas() as $fila) {
+            $id = (int)$fila['id'];
+            if (isset($cache[$id])) {
+                $out[] = $cache[$id];
+                continue;
+            }
+            $p = self::parcela($id);
+            $a = RotacionService::analizar(self::entradaMotor($p, $hoy), $idioma);
+            $eh = $a['estado_hidrico'] ?? [];
+            $r = $a['recomendacion'] ?? [];
+            $res = [
+                'id' => $id, 'nombre' => $p['nombre'], 'es_demo' => $p['es_demo'], 'region' => $p['region'], 'region_nombre' => $p['region_nombre'],
+                'sector' => $p['sector'], 'sector_nombre' => $p['sector_nombre'], 'cultivo_actual' => $p['cultivo_actual'], 'area_ha' => $p['area_ha'],
+                'geojson' => $p['geojson'],
+                'estado' => $eh['estado'] ?? 'insuficiente', 'indice' => $eh['indice'] ?? null, 'confianza' => $eh['confianza'] ?? 'baja',
+                'alerta_encharcamiento' => $eh['alerta_encharcamiento'] ?? null,
+                'cultivo_sugerido' => $r['cultivo_sugerido'] ?? null, 'cultivo_sugerido_nombre' => $r['nombre_sugerido'] ?? null,
+                'accion' => $r['accion'] ?? null, 'ventana' => $r['ventana'] ?? null, 'alternativas' => $r['alternativas'] ?? [],
+                'razon_principal' => $r['razones'][0]['texto'] ?? null,
+                'restriccion' => isset($a['restriccion']) ? ['nivel' => $a['restriccion']['nivel'] ?? null, 'etiqueta' => $a['restriccion']['etiqueta'] ?? null,
+                    'confianza' => $a['restriccion']['confianza'] ?? null, 'mensaje' => $a['restriccion']['mensaje'] ?? null,
+                    'razon' => $a['restriccion']['razones'][0]['texto'] ?? null] : null,
+                'calculado_en' => gmdate('Y-m-d\TH:i:s\Z'),
+            ];
+            try {
+                $ins->execute([':p' => $id, ':e' => $res['estado'], ':i' => $res['indice'], ':c' => $res['confianza'], ':s' => $res['cultivo_sugerido'],
+                    ':a' => json_encode($r['alternativas'] ?? []), ':v' => json_encode($r['evitar'] ?? []), ':w' => json_encode($r['ventana'] ?? null),
+                    ':r' => json_encode($r['razones'] ?? [], JSON_UNESCAPED_UNICODE), ':l' => $idioma, ':res' => json_encode($res, JSON_UNESCAPED_UNICODE)]);
+            } catch (Throwable $ex) {
+                error_log('[AquaViva] caché recomendaciones: ' . get_class($ex));
+            }
+            $out[] = $res;
+        }
+        return $out;
     }
 
     /** Climatología semanal de una región, con la misma forma que backend/tests/fixtures/climatologia.json. */

@@ -60,7 +60,7 @@ $route = trim((string)$route, '/');
 
 /* ---------- API (lista blanca explícita) ---------- */
 const AV_APIS = [
-    'estado', 'nasa', 'pronostico', 'recomendacion',
+    'estado', 'nasa', 'pronostico', 'recomendacion', 'series', 'parcelas', 'fuentes', 'mapa',
     // Se añaden por fase: parcelas, alertas, asociaciones, sensor, nasa, pronostico,
     // recomendacion, estrategias, calendario, restricciones, cultivos, fuentes
 ];
