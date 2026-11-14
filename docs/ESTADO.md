@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14, Fase 3 casi cerrada + fases 4, 4B y 5 en paralelo
+**Última actualización:** 2026-11-14 noche · Fases 0–4B hechas, Fase 5 casi completa. Siguiente: vistas restantes, Fase 6 (hardware), Fase 7 (Gemini).
 
 ## Cómo retomar
 
@@ -16,16 +16,24 @@
 
 | Fase | Estado |
 |---|---|
-| 0 Preparación | ✅ hecha y respondida |
-| 1 Esqueleto y despliegue | ✅ código y build en Vercel OK · ⏳ falta: ver `api/diag` en el preview (protegido por Vercel Auth), variables en Vercel, claves en `.env`, borrar `diag` |
-| 2 Base de datos | ✅ aprobada por Fable (con pendientes abajo) |
-| 3 Datos NASA y GFS | 🔄 en curso: Pista A (servicios POWER/GFS, subagente nasa-data) y Pista B (preproceso Python DSWx/NASADEM/IMERG/NDVI) |
-| 2–9 | pendientes |
+| 0 Preparación | ✅ |
+| 1 Esqueleto y despliegue | ✅ PDO en Vercel conectado (PHP 8.5, `pdo_pgsql`); `api/diag` borrado |
+| 2 Base de datos | ✅ esquema, RLS, RPC, seed; 13 pruebas de seguridad |
+| 3 Datos NASA y NOAA | ✅ DSWx-S1, NASADEM, NDVI HLS, IMERG diario, POWER, GFS/GEFS |
+| 4 Motor de rotación | ✅ estado hídrico, recomendación, 3+ estrategias; `api/recomendacion` |
+| 4B Innovación | ✅ calendario 52 semanas, zonas de restricción, plan de preparación, climatología IMERG |
+| 5 Interfaz | 🔄 hechas: landing, ficha, panel, mapa, fuentes · faltan: calendario completo, rotación, prototipos, sobre |
+| 6 Hardware | ⏳ pendiente (temas MQTT del equipo ya anotados) |
+| 7 IA Gemini | ⏳ pendiente (`GEMINI_MODEL=gemini-3.8-flash`) |
+| 8 Extras | recortable |
+| 9 Cierre y entrega | ⏳ |
+
+> El detalle cronológico de cada paso está en las secciones de abajo.
 
 ## Datos clave (sin secretos)
 
 - Repo: `Sael315/Aquaviva` (privado). Vercel: equipo AgroByte.
-- Supabase oficial: proyecto **Aquaviva**, ref `itdxoedtdjvivyugozci` (vacío). Demo: `otanuqcyqmusjqaognum` (**no tocar**).
+- Supabase oficial: proyecto **Aquaviva**, ref `itdxoedtdjvivyugozci`. Demo: `otanuqcyqmusjqaognum` (**no tocar**).
 - MCP de Supabase en esta máquina: `supabase-cuenta`.
 - PHP local: `C:/xampp/php/php.exe -d extension=pdo_pgsql`.
 - Secretos: solo en `.env` (local) y en Vercel. Tokens de prototipos: `firmware/secrets.local.txt` (ignorado).
