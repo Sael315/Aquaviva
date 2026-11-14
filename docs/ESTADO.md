@@ -117,3 +117,12 @@ Al responder, marcar la casilla y anotar la decisión.
 
 - El ESP-01 publica en `aquaviva/Humedad`, `aquaviva/Temperatura` y `aquaviva/Distancia` (broker público HiveMQ). El puente asigna todo a **AR-001** con `PROTOTIPO_TOKEN`. El ESP-01 tiene su propio regulador de 3.3 V.
 - ⚠️ Riesgo: en un broker público cualquiera puede publicar en `aquaviva/…` y el puente lo guardaría como AR-001. La RPC limita rango (2–400 cm) y frecuencia (1/10 s), pero no autentica al publicador MQTT. Mitigación propuesta: prefijo menos adivinable si STEAMakers lo permite; en la app, rotular las lecturas «prototipo en prueba».
+
+## Ficha de parcela (2026-11-14 noche)
+
+- ✅ `?route=parcela&id=N` (commit 1e2b3be): recomendación en 5 s, ¿por qué? con fuentes, 3+ estrategias (tarjetas, tabla, gráfico), pronóstico NOAA, humedad POWER, «¿y si…?», WhatsApp, glosario. Capturas `docs/capturas/parcela_*.png`.
+- ✅ Calendario (7B.4) y restricciones (7B.3) dentro de `api/recomendacion` (`calendario`, `restriccion`); coherencia: restringida → solo arroz/barbecho. Tests: motor 1189/1189, calendario 6079/6079.
+- ⏳ En la ficha faltan (hoy «Próximamente»): serie del radar DSWx, NDVI, mini calendario (los datos ya están en la API), plan de preparación (7B.1) e IA (Fase 7).
+- ⏳ IMERG diario: autorizado por el equipo; reintento automático en segundo plano mientras GES DISC (gpm1) da ConnectTimeout.
+- ⚠️ En Vercel la BD aún no conecta → la ficha mostrará «Información insuficiente» en el preview hasta corregir la variable (ver `tipo_error` en `/api/estado`).
+- Siguiente: series DSWx/NDVI + mini calendario en la ficha; dashboard; mapa (capas estado hídrico, cultivos, limitaciones); fuentes.
