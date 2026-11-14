@@ -28,8 +28,8 @@ CMR = "https://cmr.earthdata.nasa.gov/search/granules.json"
 
 # Clases de la capa WTR. Se confirman con --inspeccionar (metadatos del propio GeoTIFF) y
 # con la especificación del producto (OPERA DSWx-S1 Product Specification, JPL D-108278).
-CLASES_AGUA: set[int] = set()        # se rellenan tras inspeccionar
-CLASES_NO_AGUA: set[int] = set()
+CLASES_AGUA: set[int] = {1, 3}       # 1 agua abierta, 3 vegetación inundada (Product Spec D-108761, tabla 4-1)
+CLASES_NO_AGUA: set[int] = {0}       # 0 sin agua. 250 HAND, 251 layover/sombra y 255 sin dato no cuentan
 # Todo lo demás (máscaras, sin dato, relleno) no cuenta como píxel válido.
 
 
@@ -53,7 +53,7 @@ def buscar_granulos(bbox: tuple[float, float, float, float], dias: int) -> list[
 
 
 def inspeccionar(granulo: dict) -> None:
-    with comun.entorno_gdal(), rasterio.open(granulo["wtr"]) as src:
+    with comun.entorno_gdal(), rasterio.open(comun.url_firmada(granulo["wtr"])) as src:
         print("gránulo:", granulo["id"])
         print("crs:", src.crs, "res:", src.res, "dtype:", src.dtypes[0], "nodata:", src.nodata)
         print("tags:", src.tags())
@@ -80,7 +80,7 @@ def procesar(dias: int, guardar: bool) -> None:
     with comun.entorno_gdal():
         for i, g in enumerate(granulos, 1):
             try:
-                with rasterio.open(g["wtr"]) as src:
+                with rasterio.open(comun.url_firmada(g["wtr"])) as src:
                     for p in pars:
                         clave = (p["id"], g["fecha"])
                         v = comun.valores_en_parcela(src, p["geojson"])
@@ -95,7 +95,7 @@ def procesar(dias: int, guardar: bool) -> None:
                         resultados[clave] = {"parcela_id": p["id"], "fecha": g["fecha"], "validos": validos,
                                              "total": int(v.size), "pct_agua": round(100 * agua / validos, 1),
                                              "granulo": g["id"]}
-            except rasterio.errors.RasterioIOError as ex:
+            except (rasterio.errors.RasterioIOError, RuntimeError) as ex:
                 print(f"  ! {g['id']}: {ex}", file=sys.stderr)
             if i % 10 == 0:
                 print(f"  {i}/{len(granulos)}")

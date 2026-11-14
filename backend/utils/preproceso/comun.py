@@ -61,6 +61,31 @@ def entorno_gdal() -> rasterio.Env:
     )
 
 
+_sesion: requests.Session | None = None
+
+
+def url_firmada(url: str) -> str:
+    """Sigue las redirecciones de Earthdata con el token y devuelve la URL final (S3 firmada),
+    que GDAL puede leer por rangos sin cabeceras. Válida ~1 h."""
+    global _sesion
+    if _sesion is None:
+        _sesion = requests.Session()
+        _sesion.headers.update({"Authorization": "Bearer " + env("EARTHDATA_TOKEN"), **UA})
+    actual = url
+    for _ in range(6):
+        r = _sesion.get(actual, allow_redirects=False, stream=True, timeout=60)
+        r.close()
+        if r.status_code in (301, 302, 303, 307, 308):
+            actual = r.headers["Location"]
+            if "amazonaws.com" in actual:
+                return actual
+            continue
+        if r.status_code in (200, 206):
+            return actual
+        raise RuntimeError(f"Earthdata respondió {r.status_code} para {url.rsplit('/', 1)[-1]}")
+    raise RuntimeError("Demasiadas redirecciones")
+
+
 def valores_en_parcela(src: rasterio.io.DatasetReader, geojson: dict) -> np.ndarray | None:
     """Píxeles del ráster dentro del polígono (reproyectado a la CRS del ráster).
     Devuelve None si la parcela no cae dentro del ráster."""
