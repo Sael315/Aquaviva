@@ -264,7 +264,7 @@ final class CalendarioService
                 ['dato' => 'dswx', 'fuente' => $t('cal_fuente_dswx'), 'enlace' => $R['enlaces']['dswx']],
                 ['dato' => 'etapas', 'fuente' => $t('cal_fuente_etapas'), 'enlace' => null],
             ],
-            'limites' => [$t('cal_lim_clima'), $t('cal_lim_dswx'), $t('cal_lim_interpolado'), $t('cal_lim_etapas'), RotacionService::t('aviso_ciclos', [], $idioma), RotacionService::config('reglas')['aviso']],
+            'limites' => [$t('cal_lim_clima'), $t('cal_lim_dswx'), $t('cal_lim_interpolado'), $t('cal_lim_etapas'), RotacionService::t('aviso_ciclos', [], $idioma), $t('aviso_estandar')],
         ];
     }
 

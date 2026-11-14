@@ -121,9 +121,9 @@ final class RotacionService
         return (int) $a->diff($b)->format('%r%a');
     }
 
-    private static function aviso(): string
+    private static function aviso(string $idioma = 'es'): string
     {
-        return (string) self::cfg()['reglas']['aviso'];
+        return self::t('aviso_estandar', [], $idioma);
     }
 
     private static function arrozEnCiclo(array $p, DateTimeImmutable $hoy): bool
@@ -710,7 +710,7 @@ final class RotacionService
         $cs = $C[$sugerido];
         $razones[] = [
             'texto' => $t('razon_encaje_hidrico', ['cultivo' => self::nombre($sugerido, $idioma), 'e' => $cs['tolera_encharcamiento'], 'a' => $cs['agua_necesaria']]),
-            'dato' => $cs['tolera_encharcamiento'] . '/5', 'fuente' => $t('fuente_tabla_cultivos') . ' — ' . $cs['fuente'], 'fecha' => null, 'enlace' => null,
+            'dato' => $cs['tolera_encharcamiento'] . '/5', 'fuente' => $t('fuente_tabla_cultivos') . ' — ' . $t('fuente_estimacion'), 'fecha' => null, 'enlace' => null,
         ];
         $coinc = [];
         foreach ($ctx['prio'] as $pr) {
@@ -733,7 +733,7 @@ final class RotacionService
         foreach (array_unique($reglas) as $id) {
             foreach ($R['reglas_rotacion'] as $r) {
                 if ($r['id'] === $id) {
-                    $reglasInfo[] = ['id' => $id, 'condicion' => $r['condicion'], 'fuente_agronomica' => $r['fuente_agronomica']];
+                    $reglasInfo[] = ['id' => $id, 'condicion' => $idioma === 'en' ? self::t('regla_' . $id, [], 'en') : $r['condicion'], 'fuente_agronomica' => $t('fuente_estimacion')];
                 }
             }
         }
@@ -748,7 +748,7 @@ final class RotacionService
             'razones' => $razones,
             'avisos' => $avisos,
             'confianza' => $conf,
-            'aviso' => self::aviso(),
+            'aviso' => self::aviso($idioma),
             'reglas_aplicadas' => $reglasInfo,
         ];
     }
@@ -835,7 +835,7 @@ final class RotacionService
         }
         foreach (array_slice(array_values(array_unique($seq)), 0, 2) as $s) {
             $ev[] = ['texto' => $t('evid_cultivo', ['cultivo' => self::nombre($s, $idioma), 'a' => $C[$s]['agua_necesaria'], 'e' => $C[$s]['tolera_encharcamiento']]),
-                'fuente' => $t('fuente_tabla_cultivos') . ' — ' . $C[$s]['fuente'], 'fecha' => null, 'enlace' => null];
+                'fuente' => $t('fuente_tabla_cultivos') . ' — ' . $t('fuente_estimacion'), 'fecha' => null, 'enlace' => null];
         }
         foreach ($seq as $s) {
             if (!$C[$s]['perenne'] && $C[$s]['cobertura_suelo'] <= 2) {

@@ -115,8 +115,10 @@ final class Repositorio
                           'gwetroot_anomalia' => $dv['gwetroot_anomalia']['valor'] ?? null,
                           't2m_max' => $d['T2M_MAX']['valor'] ?? null, 'evland' => $d['EVLAND']['valor'] ?? null];
             }
-            // IMERG cuando esté autorizado GES DISC; mientras tanto POWER, rotulado como POWER.
-            if (isset($dv['lluvia_7d']['valor'])) {
+            // Lluvia: NASA GPM IMERG Late diario (preprocesado en datos_nasa) como fuente principal;
+            // NASA POWER solo de respaldo, rotulado como POWER.
+            $lluvia = self::lluviaImerg((string)$p['region'], $hoy);
+            if ($lluvia === null && isset($dv['lluvia_7d']['valor'])) {
                 $lluvia = ['fuente' => 'POWER', 'lluvia_7d' => $dv['lluvia_7d']['valor'], 'lluvia_30d' => $dv['lluvia_30d']['valor'] ?? null,
                            'normal_7d' => null, 'normal_30d' => null, 'fecha_dato' => $dv['lluvia_7d']['fecha_dato'] ?? null];
             }
@@ -218,6 +220,37 @@ final class Repositorio
             $out[] = $res;
         }
         return $out;
+    }
+
+    /** Lluvia de 7 y 30 días de IMERG Late para la región, o null si no hay datos recientes (≤ 5 días) y suficientes. */
+    public static function lluviaImerg(string $regionSlug, string $hoy): ?array
+    {
+        static $memo = [];
+        if (array_key_exists($regionSlug, $memo)) {
+            return $memo[$regionSlug];
+        }
+        $st = pdo()->prepare(
+            "select d.fecha_dato, d.valor from public.datos_nasa d join public.regiones r on r.id = d.region_id
+              where r.slug = :s and d.producto = 'IMERG' and d.variable = 'precip_diaria_mm'
+                and d.fecha_dato > (:hoy::date - 35) order by d.fecha_dato desc"
+        );
+        $st->execute([':s' => $regionSlug, ':hoy' => $hoy]);
+        $filas = $st->fetchAll();
+        if (!$filas || (strtotime($hoy) - strtotime($filas[0]['fecha_dato'])) > 5 * 86400) {
+            return $memo[$regionSlug] = null;
+        }
+        $ultimo = strtotime($filas[0]['fecha_dato']);
+        $suma = function (int $dias) use ($filas, $ultimo): ?float {
+            $vals = array_filter($filas, fn($f) => strtotime($f['fecha_dato']) > $ultimo - $dias * 86400);
+            return count($vals) >= (int)floor($dias * 0.8) ? round(array_sum(array_map(fn($f) => (float)$f['valor'], $vals)), 1) : null;
+        };
+        $l7 = $suma(7);
+        $l30 = $suma(30);
+        if ($l7 === null) {
+            return $memo[$regionSlug] = null;
+        }
+        return $memo[$regionSlug] = ['fuente' => 'IMERG', 'lluvia_7d' => $l7, 'lluvia_30d' => $l30, 'normal_7d' => null, 'normal_30d' => null,
+                                     'fecha_dato' => $filas[0]['fecha_dato']];
     }
 
     /** Climatología semanal de una región, con la misma forma que backend/tests/fixtures/climatologia.json. */

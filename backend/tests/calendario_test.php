@@ -113,7 +113,7 @@ foreach (['arroz', 'habichuela', 'maiz'] as $s) {
     $f = $cp['cultivos'][$s]['filas'];
     chk($f[0]['segun_pronostico'] && $f[1]['segun_pronostico'], "$s: filas 1 y 2 según pronóstico");
     chk(!$f[2]['segun_pronostico'] && !$f[10]['segun_pronostico'], "$s: desde la fila 3 es climatología");
-    chk($f[0]['puntaje'] < $c['cultivos'][$s]['filas'][0]['puntaje'], "$s: lluvia fuerte pronosticada baja el puntaje de la semana 1");
+    chk($f[0]["riesgo_exceso"] > $c["cultivos"][$s]["filas"][0]["riesgo_exceso"], "$s: lluvia fuerte pronosticada sube el riesgo de exceso de la semana 1");
     chk(str_contains($f[0]['etapa_critica_y_riesgo'], 'pronóstico'), "$s: el texto avisa que usa pronóstico");
     chk($f[5]['puntaje'] === $c['cultivos'][$s]['filas'][5]['puntaje'], "$s: el pronóstico no cambia semanas lejanas");
 }
@@ -243,8 +243,10 @@ foreach ([1, 3, 4, 9] as $id) {
 $a4 = RotacionService::analizar(entrada($parcelas, $fx, 2), 'es');
 chk($a4['recomendacion']['ventana']['tipo'] === 'sin_siembra_pendiente', 'perenne que se mantiene: ventana sin_siembra_pendiente');
 chk($a4['etiquetas_beneficios']['plagas'] === 'ruptura de plagas (aprox.)', 'etiqueta «ruptura de plagas (aprox.)»');
-$ea = entrada($parcelas, $fx, 5);
-chk(RotacionService::estadoHidrico($ea)['alerta_encharcamiento'] !== null, 'bandera de encharcamiento recurrente visible (parcela 5, fuera de ciclo)');
+$ea = entrada($parcelas, $fx, 7); // arroz ya cosechado (fuera de ciclo) con el agua recurrente real de la parcela 5
+$ea["dswx"] = $fx["5"]["dswx"];
+chk(RotacionService::estadoHidrico($ea)["alerta_encharcamiento"] !== null, "bandera de encharcamiento recurrente visible (arroz fuera de ciclo con agua en las últimas pasadas)");
+chk(RotacionService::estadoHidrico(entrada($parcelas, $fx, 5))["alerta_encharcamiento"] === null, "dentro del ciclo de arroz no hay bandera (el agua es riego)");
 
 // ---------------------------------------------------------------- Coherencia restricción <-> recomendación (9 parcelas, analizar solo)
 echo "\n== analizar() con climatología: restricción y recomendación de las 9 parcelas ==\n";
@@ -294,6 +296,53 @@ $e9 = entrada($parcelas, $fx, 5);
 $e9['climatologia'] = $cl['mao'];
 $e9['sensor'] = ['nivel_agua_cm' => 180, 'umbral_desborde_cm' => 150, 'ts' => 'x', 'ubicacion_verificada' => true];
 chk(in_array(RestriccionService::evaluar($e9, null)['nivel'], ['restringida', 'no_sembrar'], true), 'arroz en historial + sensor verificado sobre umbral: sí puede subir a restringida');
+
+// ---------------------------------------------------------------- Inglés: ningún texto en español en analizar('en')
+function textosEn($x, string $clave, array &$out): void
+{
+    if (is_array($x)) {
+        foreach ($x as $k => $v) {
+            textosEn($v, is_string($k) ? $k : $clave, $out);
+        }
+    } elseif (is_string($x) && !in_array($clave, ['id', 'granulo', 'enlace', 'semana_siembra', 'cosecha_aprox', 'fecha', 'hoy', 'ts', 'cultivo', 'clave', 'tipo', 'nivel', 'estado', 'etiqueta_alt', 'idioma', 'confianza', 'fecha_siembra'], true)) {
+        $out[] = $x;
+    }
+}
+$esp = '/\b(de|del|la|las|los|el|una?|con|sin|para|por|que|hacia|parcela|lluvia|riego|agua|sembrar|siembra|cosecha|semanas?|pasadas?|cultivo|suelo|estado|zona|datos|falta|faltan|sobre|según|riesgo|aviso|seguridad|mucha|poca)\b|[áéíóúñ¿¡]/iu';
+$escenarios = [];
+foreach ($parcelas as $id => $p) {
+    $e = entrada($parcelas, $fx, $id);
+    $e['climatologia'] = $cl[region($p)];
+    $escenarios["parcela $id"] = $e;
+}
+$eh = entrada($parcelas, $fx, 7);
+$eh['dswx'] = $fx['5']['dswx'];
+$eh['climatologia'] = $cl['laguna-salada'];
+$escenarios['humedo con plan'] = $eh;
+$eh2 = $eh;
+$eh2['pronostico16d'] = ['semanas' => [['mm' => 90.0, 'prob' => 100], ['mm' => 60.0, 'prob' => 90]], 'regla_esperar' => true];
+$escenarios['lluvia fuerte'] = $eh2;
+$eh3 = $eh;
+$eh3['restriccion'] = ['nivel' => 'restringida', 'confianza' => 'baja'];
+$eh3['sensor'] = ['nivel_agua_cm' => 170, 'umbral_desborde_cm' => 150, 'ts' => '2026-11-14T08:00:00Z', 'ubicacion_verificada' => true];
+$escenarios['restringida con sensor'] = $eh3;
+foreach ($escenarios as $nom => $e) {
+    $a = RotacionService::analizar($e, 'en');
+    $a['parcela'] = null; // el nombre de la parcela viene del seed en español
+    $lista = [];
+    textosEn($a, '', $lista);
+    // Datos que escribió el agricultor (mercado, maquinaria) y los identificadores no se traducen
+    $propios = array_filter([$e['parcela']['mercado_preferido'] ?? '', $e['parcela']['maquinaria'] ?? '']);
+    $lista = array_map(static fn($s) => str_replace($propios, '', $s), $lista);
+    $lista = array_filter($lista, static fn($s) => preg_match('/^[a-z_0-9]+$/', $s) !== 1);
+    $malos = array_values(array_filter($lista, static fn($s) => preg_match($esp, $s) === 1));
+    chk($malos === [], "$nom (en): sin texto en español" . ($malos ? ': «' . substr($malos[0], 0, 110) . '»' : ''));
+    if ($malos) {
+        foreach (array_slice($malos, 0, 6) as $mx) {
+            echo '     ES en EN: ' . substr($mx, 0, 150) . "\n";
+        }
+    }
+}
 
 echo "\nPruebas: " . ($total - $fallos) . "/$total ok\n";
 if ($fallos > 0) {

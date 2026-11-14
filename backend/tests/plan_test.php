@@ -36,6 +36,14 @@ foreach ($mm as $m) {
 }
 ksort($parcelas);
 
+function escenarioHumedo(array $parcelas, array $fx): array
+{
+    // Parcela 7 (arroz ya cosechado, fuera de ciclo) con el DSWx real de la parcela 5: agua recurrente reciente
+    $e = entrada($parcelas, $fx, 7);
+    $e["dswx"] = $fx["5"]["dswx"];
+    return $e;
+}
+
 function entrada(array $parcelas, array $fx, int $id): array
 {
     return [
@@ -82,9 +90,9 @@ foreach ($parcelas as $id => $p) {
         $con[] = $id;
     }
 }
-$a5 = RotacionService::analizar(entrada($parcelas, $fx, 5), 'es');
+$a5 = RotacionService::analizar(escenarioHumedo($parcelas, $fx), "es");
 $pl = $a5['plan_preparacion'];
-chk($pl !== null, 'parcela 5 (húmeda): hay plan');
+chk($pl !== null, 'escenario húmedo (parcela 7 fuera de ciclo con agua recurrente): hay plan');
 chk($pl !== null && in_array($pl['nivel_atencion'], ['normal', 'atencion', 'prepararse'], true) && $pl['generado_por'] === 'plantilla', 'forma: nivel_atencion y generado_por');
 foreach (['nivel_atencion', 'nivel_texto', 'icono', 'antes', 'durante', 'despues', 'reglas_fijas', 'aviso', 'generado_por'] as $k) {
     chk($pl !== null && array_key_exists($k, $pl), "plan: campo $k");
@@ -99,16 +107,16 @@ chk($pl !== null && $pl['aviso'] === 'Medidas generales a validar con el técnic
 chk($pl !== null && count($pl['reglas_fijas']) === 3 && stripos($tj($pl['reglas_fijas']), 'Nunca entre al agua') !== false && stripos($tj($pl['reglas_fijas']), 'no es un aviso oficial') !== false && stripos($tj($pl['reglas_fijas']), 'COE o a Defensa Civil') !== false, 'reglas fijas: no entrar al agua, no es aviso oficial, COE/Defensa Civil');
 $ids = array_column(array_merge($pl['antes'], $pl['durante'], $pl['despues']), 'id');
 chk(in_array('a_drenajes', $ids, true) && in_array('a_insumos', $ids, true) && in_array('a_fotos', $ids, true) && in_array('d_no_entrar', $ids, true) && in_array('d_avisos', $ids, true) && in_array('p_esperar', $ids, true) && in_array('p_compactacion', $ids, true) && in_array('p_resiembra', $ids, true), 'acciones base de la tabla 7B.1');
-chk(sinEntrarAlAgua($pl), 'parcela 5: ningún texto recomienda entrar al agua');
+chk(sinEntrarAlAgua($pl), 'escenario húmedo: ningún texto recomienda entrar al agua');
 chk(RotacionService::analizar(entrada($parcelas, $fx, 2), 'es')['plan_preparacion'] === null, 'parcela 2 (óptima, sin alertas): no hay plan');
 
 // Idioma inglés y sin IMERG con lluvia POWER
-$en = RotacionService::analizar(entrada($parcelas, $fx, 5), 'en')['plan_preparacion'];
+$en = RotacionService::analizar(escenarioHumedo($parcelas, $fx), "en")['plan_preparacion'];
 chk($en !== null && $en['aviso'] === 'General measures to validate with the technician.' && sinEntrarAlAgua($en), 'inglés: aviso y sin entrar al agua');
 chk(stripos($tj($pl) . $tj($en), 'IMERG') === false, 'plan sin IMERG con lluvia POWER');
 
 // Con climatología: la resiembra toma la mejor fecha del calendario
-$e = entrada($parcelas, $fx, 5);
+$e = escenarioHumedo($parcelas, $fx);
 $e['climatologia'] = $cl['esperanza'];
 $pc = RotacionService::analizar($e, 'es')['plan_preparacion'];
 $res = array_values(array_filter($pc['despues'], static fn($x) => $x['id'] === 'p_resiembra'))[0] ?? null;
@@ -139,7 +147,7 @@ $pr = RotacionService::analizar($e, 'es')['plan_preparacion'];
 chk($pr !== null && $pr['nivel_atencion'] === 'prepararse', 'restringida con agua reciente: prepararse');
 $resr = array_values(array_filter($pr['despues'] ?? [], static fn($x) => $x['id'] === 'p_resiembra'));
 chk($resr === [], 'perenne en restringida: sin resiembra');
-$e = entrada($parcelas, $fx, 5);
+$e = escenarioHumedo($parcelas, $fx);
 $e['restriccion'] = ['nivel' => 'restringida', 'confianza' => 'baja'];
 $pr5 = RotacionService::analizar($e, 'es')['plan_preparacion'];
 $r5 = array_values(array_filter($pr5['despues'], static fn($x) => $x['id'] === 'p_resiembra'))[0];
