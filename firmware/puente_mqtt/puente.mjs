@@ -2,30 +2,38 @@
 // Escucha los temas del prototipo en HiveMQ y guarda cada lectura en Supabase
 // llamando a la función RPC registrar_lectura.
 //
-// Temas que acepta (elige uno de los dos formatos en STEAMakersBlocks):
-//   A) Un solo mensaje:  agrobyterd/aquaviva/AR-001/lectura      → "85.2,29.1,71"  (distancia,temperatura,humedad)
-//   B) Tres mensajes:    agrobyterd/aquaviva/AR-001/distancia    → "85.2"
-//                        agrobyterd/aquaviva/AR-001/temperatura  → "29.1"
-//                        agrobyterd/aquaviva/AR-001/humedad      → "71"
+// Temas que publica el ESP-01 (programa de STEAMakersBlocks):
+//   aquaviva/Distancia    → "85.2"   (cm)
+//   aquaviva/Temperatura  → "29.1"   (°C)
+//   aquaviva/Humedad      → "71"     (%)
+//
+// Los temas no llevan el código del prototipo, así que todas las lecturas
+// se asignan al prototipo de PROTOTIPO en .env (por defecto AR-001).
 //
 // Uso:  npm install   y luego   npm start   (Node 20 o superior)
 
 import mqtt from "mqtt";
 
 const env = process.env;
-const req = ["MQTT_URL", "MQTT_PREFIJO", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "TOKENS"];
+const req = ["MQTT_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "PROTOTIPO", "PROTOTIPO_TOKEN"];
 for (const k of req) if (!env[k]) { console.error(`Falta ${k} en .env`); process.exit(1); }
 
-const PREFIJO = env.MQTT_PREFIJO.replace(/\/$/, "");
+const PREFIJO = (env.MQTT_PREFIJO || "aquaviva").replace(/\/$/, "");
+const CODIGO = env.PROTOTIPO;
+const TOKEN = env.PROTOTIPO_TOKEN;
 const VENTANA_MS = Number(env.VENTANA_S || 15) * 1000;
-const TOKENS = Object.fromEntries(
-  env.TOKENS.split(",").map(p => p.trim().split("=")).filter(([c, t]) => c && t)
-);
+
+// Tema exacto → campo interno
+const TEMAS = {
+  [`${PREFIJO}/Distancia`]: "distancia",
+  [`${PREFIJO}/Temperatura`]: "temperatura",
+  [`${PREFIJO}/Humedad`]: "humedad",
+};
 
 // Rangos válidos (los mismos que valida la RPC)
 const RANGO = { distancia: [2, 400], temperatura: [0, 60], humedad: [0, 100] };
 
-const pendientes = new Map(); // codigo -> { distancia, temperatura, humedad, timer }
+let pendiente = null; // { distancia, temperatura, humedad, timer }
 
 function num(v) {
   const n = Number(String(v).trim().replace(",", "."));
@@ -38,14 +46,12 @@ function enRango(campo, v) {
 }
 const hora = () => new Date().toLocaleTimeString("es-DO");
 
-async function enviar(codigo, d) {
-  const token = TOKENS[codigo];
-  if (!token) { console.warn(`${hora()} ✗ ${codigo}: no hay token en .env, se ignora`); return; }
-  if (d.distancia === null) { console.warn(`${hora()} ✗ ${codigo}: sin distancia válida, no se guarda`); return; }
+async function enviar(d) {
+  if (d.distancia === null) { console.warn(`${hora()} ✗ sin distancia válida en la ventana, no se guarda`); return; }
 
   const cuerpo = {
-    p_codigo: codigo,
-    p_token: token,
+    p_codigo: CODIGO,
+    p_token: TOKEN,
     p_distancia_cm: d.distancia,
     p_temperatura_c: d.temperatura,
     p_humedad_rel: d.humedad,
@@ -61,27 +67,25 @@ async function enviar(codigo, d) {
         body: JSON.stringify(cuerpo),
       });
       if (r.ok) {
-        console.log(`${hora()} ✓ ${codigo}  dist=${d.distancia} cm  temp=${d.temperatura ?? "—"} °C  hum=${d.humedad ?? "—"} %`);
+        console.log(`${hora()} ✓ ${CODIGO}  dist=${d.distancia} cm  temp=${d.temperatura ?? "—"} °C  hum=${d.humedad ?? "—"} %`);
         return;
       }
       const txt = await r.text();
-      console.error(`${hora()} ✗ ${codigo}: Supabase ${r.status} ${txt}`);
-      if (r.status < 500) return; // error de datos o de token: no reintentar
+      console.error(`${hora()} ✗ Supabase ${r.status} ${txt}`);
+      if (r.status < 500) return; // error de datos, token o frecuencia: no reintentar
     } catch (e) {
-      console.error(`${hora()} ✗ ${codigo}: red (${e.message}), intento ${intento}/3`);
+      console.error(`${hora()} ✗ red (${e.message}), intento ${intento}/3`);
     }
     await new Promise(res => setTimeout(res, 2000 * intento));
   }
 }
 
-function acumular(codigo, campo, valor) {
-  let p = pendientes.get(codigo);
-  if (!p) {
-    p = { distancia: null, temperatura: null, humedad: null };
-    p.timer = setTimeout(() => { pendientes.delete(codigo); enviar(codigo, p); }, VENTANA_MS);
-    pendientes.set(codigo, p);
+function acumular(campo, valor) {
+  if (!pendiente) {
+    pendiente = { distancia: null, temperatura: null, humedad: null };
+    pendiente.timer = setTimeout(() => { const d = pendiente; pendiente = null; enviar(d); }, VENTANA_MS);
   }
-  p[campo] = enRango(campo, num(valor));
+  pendiente[campo] = enRango(campo, num(valor));
 }
 
 const cliente = mqtt.connect(env.MQTT_URL, {
@@ -90,23 +94,13 @@ const cliente = mqtt.connect(env.MQTT_URL, {
 });
 
 cliente.on("connect", () => {
-  console.log(`${hora()} Conectado a ${env.MQTT_URL}. Escuchando ${PREFIJO}/+/#`);
-  cliente.subscribe(`${PREFIJO}/+/#`);
+  console.log(`${hora()} Conectado a ${env.MQTT_URL}. Escuchando ${Object.keys(TEMAS).join(", ")} → ${CODIGO}`);
+  cliente.subscribe(Object.keys(TEMAS));
 });
 cliente.on("reconnect", () => console.log(`${hora()} Reconectando al broker…`));
 cliente.on("error", e => console.error(`${hora()} Error MQTT: ${e.message}`));
 
 cliente.on("message", (tema, msg) => {
-  const partes = tema.slice(PREFIJO.length + 1).split("/"); // [codigo, campo]
-  const [codigo, campo] = partes;
-  const texto = msg.toString();
-  if (!/^AR-\d{3}$/.test(codigo || "")) return;
-
-  if (campo === "lectura") {
-    const [dist, temp, hum] = texto.split(/[;,]/);
-    const p = { distancia: enRango("distancia", num(dist)), temperatura: enRango("temperatura", num(temp)), humedad: enRango("humedad", num(hum)) };
-    enviar(codigo, p);
-  } else if (campo in RANGO) {
-    acumular(codigo, campo, texto);
-  }
+  const campo = TEMAS[tema];
+  if (campo) acumular(campo, msg.toString());
 });

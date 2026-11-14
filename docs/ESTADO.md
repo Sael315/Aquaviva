@@ -96,3 +96,12 @@ Al responder, marcar la casilla y anotar la decisión.
 - **NASADEM:** elevación, percentil de altura en 3 km y pendiente por parcela (27 filas).
 - **NDVI HLS v2.0** (LP DAAC): script `ndvi_hls.py`, corrida de 12 meses en curso.
 - Contrato para el trabajo en paralelo: `docs/CONTRATO_MOTOR.md`. Agentes: A motor (Fase 4 + etapas), B climatología (4B, POWER ya; IMERG preparado), C interfaz base + landing (Fase 5).
+
+## Integración (2026-11-14 noche)
+
+- ✅ **Landing VERDA en el preview de `dev`** (commit f947a37). Capturas en `docs/capturas/`. Contrastes: oliva #657046 sobre arena da 4.12 (falla AA) → texto y botones usan `oliva-700 #4F5936` (5.80); oliva base solo en rellenos.
+- ✅ **Motor (Fase 4)**: `RotacionService` + `cultivos.php`/`etapas.php`/`reglas.php`/`textos_motor.php`; `php backend/tests/motor_test.php` → 1185/1185. Todas las fuentes agronómicas = «Estimación del equipo… A validar» (no se citó nada sin abrirlo).
+- ✅ **`api/recomendacion?id=N&lang=es|en`** (+ simulación por parámetros: cultivo_actual, ciclos, prioridad, prioridades, riego; no guarda). Datos: `backend/models/Repositorio.php`.
+- ✅ **NDVI HLS**: 216 filas (12 meses × 9 parcelas, `ndvi_medio` y `pct_despejado`).
+- Pendiente de revisión de Fable (no disponible): dudas del motor — umbral «saturado» casi inalcanzable (índice máx. 63), parcela 9 sugiere arroz tras habichuela, mucuna sin ingreso en 1 y 7, perennes en riesgo → «renovar».
+- ⏳ Agente B (climatología semanal) en curso.

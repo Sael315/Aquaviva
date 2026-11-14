@@ -226,7 +226,7 @@ def q(v) -> str:
     return "NULL" if v is None else repr(v) if not isinstance(v, str) else "'" + v.replace("'", "''") + "'"
 
 
-def escribir_sql(resultados: dict[str, dict]) -> str:
+def escribir_sql(resultados: dict[str, dict], nombre: str) -> str:
     out = ["-- Generado por climatologia.py. Revisar antes de cargar.", "begin;"]
     for slug, res in resultados.items():
         for f in res["filas"]:
@@ -239,7 +239,7 @@ def escribir_sql(resultados: dict[str, dict]) -> str:
                 "lluvia_p50=excluded.lluvia_p50, lluvia_p90=excluded.lluvia_p90, prob_agua_dswx=excluded.prob_agua_dswx, "
                 "gwet_medio=excluded.gwet_medio, t2m_max=excluded.t2m_max, fuente=excluded.fuente, periodo=excluded.periodo;")
     out.append("commit;")
-    ruta = comun.CACHE / "climatologia.sql"
+    ruta = comun.CACHE / nombre
     ruta.write_text("\n".join(out) + "\n", encoding="utf8")
     return str(ruta)
 
@@ -287,7 +287,7 @@ def main() -> int:
         "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "regiones": {s: {**v, "centro": next((x["lat"], x["lon"]) for x in regs if x["slug"] == s)}
                      for s, v in resultados.items()}})
-    print("SQL:", escribir_sql(resultados))
+    print("SQL:", escribir_sql(resultados, "climatologia.sql" if not a.imerg else "climatologia_imerg.sql"))
     if "mao" in resultados:
         resumen(resultados["mao"])
     return 0
