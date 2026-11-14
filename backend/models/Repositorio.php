@@ -175,7 +175,7 @@ final class Repositorio
         $db = pdo();
         $cache = [];
         $st = $db->prepare("select distinct on (parcela_id) parcela_id, resumen, creado_en from public.recomendaciones
-                             where idioma = :i and resumen is not null and creado_en > now() - interval '1 hour'
+                             where idioma = :i and resumen is not null and creado_en > now() - interval '3 hours'
                              order by parcela_id, creado_en desc");
         $st->execute([':i' => $idioma]);
         foreach ($st->fetchAll() as $f) {
