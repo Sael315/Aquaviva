@@ -44,6 +44,9 @@ return [
     'pronostico' => ['ref_7d_mm' => 100.0],
     'espera' => ['mm_3d' => 50.0, 'prob_pct' => 60, 'dias_espera' => 3], // regla 7.2: esperar para sembrar
 
+    // En zona «restringida» o «no sembrar» solo se proponen estos cultivos (7B.3): arroz o barbecho con cobertura.
+    'restringida_permitidos' => ['arroz', 'barbecho'],
+
     // Mapa de prioridades del agricultor (las 8 del reto) -> criterio de puntaje.
     'prioridades' => ['agua', 'ingreso', 'estructura_suelo', 'forraje', 'nitrogeno', 'erosion', 'materia_organica', 'mercado'],
     // Prioridad antigua de una sola palabra -> prioridades nuevas.
@@ -108,6 +111,37 @@ return [
             'porque' => 'No se propone plátano ni guineo nuevos; con «no sembrar» se espera a que baje el agua.',
             'fuente_agronomica' => $estimacion, 'aviso' => $aviso,
         ],
+    ],
+
+
+    // Calendario de siembra (7B.4). Propuesta inicial, calibrar.
+    'calendario' => [
+        'semanas' => 52,
+        'exceso_semana_mm' => 50.0,   // lluvia semanal que se toma como exceso
+        'deficit_semana_mm' => 10.0,  // lluvia semanal que se toma como insuficiente
+        'peso_dswx_mes' => 0.5,       // cuánto suma la frecuencia de agua del mes (fuera del ciclo de arroz) a P(exceso)
+        'min_pasadas_mes' => 2,
+        'factor_riego_deficit' => 0.3,
+        'escala_riesgo' => 6.0,       // riesgo total * escala = fracción que se resta a 100
+        'penal_cosecha_ciclonica' => 12, // cosecha en agosto-octubre
+        'penal_restriccion' => ['precaucion' => 8, 'restringida' => 25, 'no_sembrar' => 60],
+        'niveles' => ['bueno' => 70, 'aceptable' => 50],
+        'riesgo_etapa' => ['medio' => 0.06, 'alto' => 0.15],
+        'ventana_plan_semanas' => 4,
+        'dias_entre_ciclos' => 14,
+    ],
+
+    // Restricción por inundación (7B.3). Puntos por señal: propuesta inicial, calibrar.
+    'restriccion' => [
+        'dswx_persistente' => 0.60, 'dswx_frecuente' => 0.35, 'dswx_algunas' => 0.15,
+        'puntos' => ['persistente' => 4, 'frecuente' => 3, 'algunas' => 1, 'zona_baja' => 1, 'baja_y_plana' => 1, 'clima' => 1, 'sensor' => 3, 'sensor_hist' => 2],
+        'niveles' => ['precaucion' => 2, 'restringida' => 4, 'no_sembrar' => 6],
+        'pendiente_baja_pct' => 3.0,
+        'zona_baja_escalada' => 25.0, // con arroz en el historial, solo sube más de «precaucion» si percentil < 25 y lluvia extrema, o sensor sobre el umbral
+        'clima_p90_semana_mm' => 50.0, 'clima_min_semanas' => 6,
+        'confianza_pasadas' => ['media' => 6, 'alta' => 12],
+        'sensor_hist_frac' => 0.5,
+        'gap_ciclos_arroz_dias' => 20, // supuesto: ciclos de arroz anteriores seguidos con este hueco
     ],
 
     // Enlaces a la documentación de cada fuente (comprobados con HTTP 200 el 2026-11-14).

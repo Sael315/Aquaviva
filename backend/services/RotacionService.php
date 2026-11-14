@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/CalendarioService.php';
+require_once __DIR__ . '/RestriccionService.php';
+
 /**
  * Motor de rotación de AquaViva (Fase 4). Funciones puras: sin base de datos ni red.
  * El motor de reglas DECIDE; la IA solo explica. Todo es «propuesta inicial» a validar con
@@ -28,6 +31,48 @@ final class RotacionService
             ];
         }
         return self::$cfg;
+    }
+
+    /** Acceso de solo lectura a la configuración (cultivos, etapas, reglas, textos). */
+    public static function config(string $nombre): array
+    {
+        return self::cfg()[$nombre];
+    }
+
+    /**
+     * Ventanas de ciclo de arroz de la parcela: el ciclo actual (fecha_siembra a +ciclo_dias) y los
+     * anteriores, que se ESTIMAN recorriendo rotacion_actual hacia atrás con un hueco supuesto entre ciclos.
+     * @return list<array{0:DateTimeImmutable,1:DateTimeImmutable,2:bool}> [inicio, fin, es_estimada]
+     */
+    public static function ventanasArroz(array $p): array
+    {
+        $C = self::cfg()['cultivos'];
+        $gap = (int) self::cfg()['reglas']['restriccion']['gap_ciclos_arroz_dias'];
+        if (empty($p['fecha_siembra'])) {
+            return [];
+        }
+        $rot = (isset($p['rotacion_actual']) && is_array($p['rotacion_actual']) && $p['rotacion_actual'] !== [])
+            ? array_values($p['rotacion_actual']) : [(string) ($p['cultivo_actual'] ?? '')];
+        $siembra = self::dt((string) $p['fecha_siembra']);
+        $out = [];
+        $ultimo = count($rot) - 1;
+        $cursorFin = $siembra;
+        for ($i = $ultimo; $i >= 0; $i--) {
+            $slug = (string) $rot[$i];
+            $ciclo = isset($C[$slug]) ? (int) $C[$slug]['ciclo_dias'] : 90;
+            if ($i === $ultimo) {
+                $ini = $siembra;
+                $fin = $siembra->modify("+$ciclo days");
+            } else {
+                $fin = $cursorFin->modify("-$gap days");
+                $ini = $fin->modify("-$ciclo days");
+            }
+            if ($slug === 'arroz') {
+                $out[] = [$ini, $fin, $i !== $ultimo];
+            }
+            $cursorFin = $ini;
+        }
+        return $out;
     }
 
     /** @param array<string,scalar|null> $v */
@@ -303,6 +348,8 @@ final class RotacionService
             'lluvia_fuente' => $lluvia ? $fuenteLluvia : null,
             'sensor_supera_umbral' => $sSupera,
             'lluvia_extrema' => $lExtrema,
+            'alerta_encharcamiento' => ($dswxN !== null && !$arrozRiego && $dswxN >= (int) $R['dswx']['recurrente_min'])
+                ? $t('alerta_recurrente', ['n' => $dswxN, 'm' => $dswxM]) : null,
         ];
     }
 
@@ -442,6 +489,9 @@ final class RotacionService
             && !$ctx['agua_exceso'] && in_array('ingreso', $ctx['prio'], true);
         $out = [];
         foreach ($C as $slug => $cu) {
+            if ($ctx['restringida'] && !in_array($slug, self::cfg()['reglas']['restringida_permitidos'], true)) {
+                continue; // zona restringida: solo arroz o barbecho con cobertura
+            }
             if ($cu['perenne'] && !$perenneOk) {
                 continue;
             }
@@ -569,6 +619,13 @@ final class RotacionService
             $evitar[] = 'arroz';
             $reglas[] = 'R4_seco_ahorro_agua';
         }
+        if ($ctx['restringida']) {
+            foreach ($C as $slug => $cu) {
+                if (!in_array($slug, $R['restringida_permitidos'], true)) {
+                    $evitar[] = $slug;
+                }
+            }
+        }
         $evitar = array_values(array_diff(array_unique($evitar), [$sugerido], $alt));
 
         // Reglas aplicadas y avisos
@@ -613,7 +670,7 @@ final class RotacionService
         $ocupada = !$perenneActual && $trans !== null && $trans >= 0 && $trans < $ciclo;
         $ventana = ['tipo' => 'sembrar_ya', 'dias' => null, 'texto' => $t('ventana_sembrar_ya')];
         if ($perenneActual && $accion !== 'renovar') {
-            $ventana['texto'] = $t('ventana_perenne');
+            $ventana = ['tipo' => 'sin_siembra_pendiente', 'dias' => null, 'texto' => $t('ventana_perenne')];
         } elseif (($ctx['restr'] === 'no_sembrar')) {
             $ventana = ['tipo' => 'esperar_agua', 'dias' => null, 'texto' => $t('ventana_no_sembrar')];
         } elseif (!empty($pron['regla_esperar'])) {
@@ -636,6 +693,9 @@ final class RotacionService
             self::razonesEstado($estado, $idioma),
             $razones
         );
+        if (!empty($estado['alerta_encharcamiento']) && $estado['persistencia']) {
+            $razones[] = $motor($t('razon_recurrente', ['n' => $estado['persistencia']['n'], 'm' => $estado['persistencia']['m']]), $estado['persistencia']['n'] . '/' . $estado['persistencia']['m']);
+        }
         if ($estado['estado'] === 'insuficiente') {
             $razones[] = $motor($t('razon_insuficiente'));
         }
@@ -932,6 +992,9 @@ final class RotacionService
                 }
             }
             $medio ??= $actual;
+            if ($ctx['restringida'] && !in_array($medio, $R['restringida_permitidos'], true)) {
+                $medio = $sug === 'arroz' ? 'barbecho' : 'arroz';
+            }
             $defs[] = ['tipo' => 'sugerida', 'nombre' => '', 'seq' => $armar($sug, $medio), 'por_que' => $t('por_que_sugerida', ['estado' => $estLbl]),
                 'renovar' => false, 'drenaje' => false, 'etiqueta' => 'sugerida'];
             // 3. Ahorra agua
@@ -1007,6 +1070,7 @@ final class RotacionService
                 'vacios' => self::vacios($entrada, $estado, $seq, $idioma),
                 'riesgos' => $er['riesgos'],
                 'encaje_prioridades' => self::encajePrioridades($seq, $ctx),
+                'calendario' => ($d['tipo'] === 'actual' && $perenne) || ($perenne && !$d['renovar']) ? null : self::fechasEstrategia($seq, $entrada, $idioma),
                 'mejor_encaje' => false,
             ];
         }
@@ -1020,6 +1084,75 @@ final class RotacionService
         return $todas;
     }
 
+    /**
+     * Fechas de siembra por ciclo a partir de entrada['calendario'] (salida de CalendarioService::calcular).
+     * Sin calendario devuelve null. Cada ciclo toma la mejor semana (hasta 8 semanas después de quedar libre el lote).
+     * @param list<string> $seq
+     * @return array<string,mixed>|null
+     */
+    private static function fechasEstrategia(array $seq, array $entrada, string $idioma): ?array
+    {
+        $cal = $entrada['calendario'] ?? null;
+        if (!is_array($cal) || !isset($cal['cultivos'])) {
+            return null;
+        }
+        $C = self::cfg()['cultivos'];
+        $K = self::cfg()['reglas']['calendario'];
+        $hoy = self::dt($entrada['hoy'] ?? null);
+        $limite = $hoy->modify('+365 days');
+        $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $libre = $hoy;
+        $act = (string) ($p['cultivo_actual'] ?? '');
+        if (isset($C[$act]) && !$C[$act]['perenne'] && !empty($p['fecha_siembra'])) {
+            $fin = self::dt((string) $p['fecha_siembra'])->modify('+' . (int) $C[$act]['ciclo_dias'] . ' days');
+            if ($fin > $libre) {
+                $libre = $fin;
+            }
+        }
+        $ciclos = [];
+        $cabe = true;
+        $choca = false;
+        $inicio = $libre;
+        $lineas = [];
+        foreach ($seq as $i => $slug) {
+            $filas = $cal['cultivos'][$slug]['filas'] ?? [];
+            $mejor = null;
+            foreach ($filas as $f) {
+                $d = new DateTimeImmutable($f['semana_siembra']);
+                if ($d < $inicio->modify('-6 days') || $d > $inicio->modify('+56 days')) {
+                    continue;
+                }
+                if ($mejor === null || $f['puntaje'] > $mejor['puntaje']) {
+                    $mejor = $f;
+                }
+            }
+            $nom = self::nombre($slug, $idioma);
+            if ($mejor === null) {
+                $ciclos[] = ['ciclo' => $i + 1, 'cultivo' => $slug, 'nombre' => $nom, 'siembra' => null, 'cosecha_aprox' => null, 'puntaje' => null, 'nivel' => null];
+                $lineas[] = $nom . ': ' . self::t('cal_estr_fuera', [], $idioma);
+                $cabe = false;
+                continue;
+            }
+            $cos = new DateTimeImmutable($mejor['cosecha_aprox']);
+            $ciclos[] = ['ciclo' => $i + 1, 'cultivo' => $slug, 'nombre' => $nom, 'siembra' => $mejor['semana_siembra'], 'cosecha_aprox' => $mejor['cosecha_aprox'],
+                'puntaje' => $mejor['puntaje'], 'nivel' => $mejor['nivel']];
+            $lineas[] = self::t('cal_estr_item', ['cultivo' => $nom, 'siembra' => CalendarioService::fecha(new DateTimeImmutable($mejor['semana_siembra']), $idioma),
+                'cosecha' => CalendarioService::fecha($cos, $idioma), 'nivel' => self::t('cal_' . $mejor['nivel'], [], $idioma)], $idioma);
+            if ($cos > $limite) {
+                $cabe = false;
+            }
+            if ($mejor['nivel'] === 'riesgoso') {
+                $choca = true;
+            }
+            $inicio = $cos->modify('+' . (int) $K['dias_entre_ciclos'] . ' days');
+        }
+        $ok = $cabe && !$choca;
+        return [
+            'ciclos' => $ciclos, 'cabe_en_el_ano' => $cabe, 'choca_con_meses_de_riesgo' => $choca,
+            'texto' => implode('. ', $lineas) . '. ' . self::t($ok ? 'cal_estr_cabe' : 'cal_estr_no_cabe', [], $idioma),
+        ];
+    }
+
     // ------------------------------------------------------------------ 4. todo junto
 
     /**
@@ -1030,16 +1163,68 @@ final class RotacionService
     {
         $idioma = $idioma === 'en' ? 'en' : 'es';
         $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
+        $clima = is_array($entrada['climatologia'] ?? null) ? $entrada['climatologia'] : null;
+
+        // Restricción por inundación: se calcula sola si no viene y hay climatología
+        $restr = null;
+        if (empty($entrada['restriccion']) && $clima !== null) {
+            $restr = RestriccionService::evaluar($entrada, is_array($entrada['sensor_historial'] ?? null) ? $entrada['sensor_historial'] : null, $idioma);
+            $entrada['restriccion'] = ['nivel' => $restr['nivel'], 'confianza' => $restr['confianza']];
+        } elseif (!empty($entrada['restriccion']) && $clima !== null) {
+            $restr = RestriccionService::evaluar($entrada, is_array($entrada['sensor_historial'] ?? null) ? $entrada['sensor_historial'] : null, $idioma);
+            $restr['nivel_usado'] = $entrada['restriccion']['nivel'] ?? null;
+        }
+
+        // Calendario completo (lo usan las estrategias) y versión reducida para la salida
+        $calSalida = null;
+        if ($clima !== null) {
+            $cal = CalendarioService::calcular($clima, self::cfg()['etapas'], $entrada, (string) ($entrada['hoy'] ?? date('Y-m-d')),
+                is_array($entrada['pronostico16d'] ?? null) ? $entrada['pronostico16d'] : null, $idioma);
+            $entrada['calendario'] = $cal;
+        }
+
         $estado = self::estadoHidrico($entrada, $idioma);
         $rec = self::recomendar($entrada, $estado, $idioma);
         $est = self::compararEstrategias($entrada, $estado, $idioma);
+
+        if ($clima !== null) {
+            $elegidos = [];
+            foreach (array_merge([(string) ($p['cultivo_actual'] ?? '')], [$rec['cultivo_sugerido']], $rec['alternativas']) as $s) {
+                if ($s !== '' && isset($cal['cultivos'][$s]) && !in_array($s, $elegidos, true) && count($elegidos) < 4) {
+                    $elegidos[] = $s;
+                }
+            }
+            $cult = [];
+            foreach ($elegidos as $s) {
+                $c = $cal['cultivos'][$s];
+                $cult[$s] = [
+                    'nombre' => $c['nombre'], 'ciclo_dias' => $c['ciclo_dias'], 'mejor_fecha' => $c['mejor_fecha'],
+                    'semanas_buenas' => $c['semanas_buenas'], 'fechas_buenas' => $c['fechas_buenas'],
+                    'filas' => array_map(static fn($f) => [
+                        'semana_siembra' => $f['semana_siembra'], 'puntaje' => $f['puntaje'], 'nivel' => $f['nivel'],
+                        'etapa_critica_y_riesgo' => $f['etapa_critica_y_riesgo'], 'segun_pronostico' => $f['segun_pronostico'],
+                    ], $c['filas']),
+                ];
+            }
+            $calSalida = [
+                'hoy' => $cal['hoy'], 'cultivos' => $cult, 'meses_con_agua' => $cal['meses_con_agua'],
+                'pronostico_usado' => $cal['pronostico_usado'], 'fuentes' => $cal['fuentes'], 'limites' => $cal['limites'],
+            ];
+        }
+
         return [
             'parcela' => ['id' => $p['id'] ?? null, 'nombre' => $p['nombre'] ?? null, 'es_demo' => (bool) ($p['es_demo'] ?? false)],
             'hoy' => (string) ($entrada['hoy'] ?? ''),
             'idioma' => $idioma,
             'estado_hidrico' => $estado,
+            'restriccion' => $restr,
             'recomendacion' => $rec,
             'estrategias' => $est,
+            'calendario' => $calSalida,
+            'etiquetas_beneficios' => array_combine(
+                ['agua', 'nitrogeno', 'materia_organica', 'erosion', 'plagas', 'ingreso', 'forraje', 'encaje_hidrico'],
+                array_map(fn($k) => self::t('ben_' . $k, [], $idioma), ['agua', 'nitrogeno', 'materia_organica', 'erosion', 'plagas', 'ingreso', 'forraje', 'encaje_hidrico'])
+            ),
             'prioridades' => array_map(fn($x) => ['clave' => $x, 'texto' => self::t('prio_' . $x, [], $idioma)], self::prioridades($p)),
         ];
     }

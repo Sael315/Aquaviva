@@ -102,6 +102,7 @@ final class Repositorio
 
         $region = resolverRegion((string)$p['region']);
         $power = $lluvia = $pronostico = null;
+        $g = [];
         if ($region) {
             $n = NasaService::consultar($region);
             $d = $n['datos'] ?? [];
@@ -128,8 +129,22 @@ final class Repositorio
             }
         }
 
+        // Pronóstico de 16 días agrupado en 2 semanas (para las 2 primeras semanas del calendario).
+        $pron16 = null;
+        if (!empty($g['dias'])) {
+            $sem = [];
+            foreach (array_slice($g['dias'], 0, 14) as $i => $dia) {
+                $k = intdiv($i, 7);
+                $sem[$k]['mm'] = ($sem[$k]['mm'] ?? 0) + (float)($dia['lluvia_mm'] ?? 0);
+                $sem[$k]['prob'] = max($sem[$k]['prob'] ?? 0, (float)($dia['prob_lluvia_pct'] ?? 0));
+            }
+            $pron16 = ['semanas' => array_values($sem), 'regla_esperar' => (bool)($pronostico['regla_esperar'] ?? false)];
+        }
+
         return [
             'hoy' => $hoy,
+            'climatologia' => self::climatologia((string)$p['region']),
+            'pronostico16d' => $pron16,
             'parcela' => [
                 'id' => (int)$p['id'], 'nombre' => $p['nombre'], 'cultivo_actual' => $p['cultivo_actual'], 'cultivo_anterior' => $p['cultivo_anterior'],
                 'ciclos_mismo_cultivo' => $p['ciclos_mismo_cultivo'], 'fecha_siembra' => $p['fecha_siembra'], 'tipo_suelo' => $p['tipo_suelo'],
@@ -144,6 +159,28 @@ final class Repositorio
             'pronostico' => $pronostico,
             'sensor' => self::sensor((int)$p['id']),
             'restriccion' => self::restriccion((int)$p['id']),
+        ];
+    }
+
+    /** Climatología semanal de una región, con la misma forma que backend/tests/fixtures/climatologia.json. */
+    public static function climatologia(string $regionSlug): ?array
+    {
+        $st = pdo()->prepare(
+            'select semana_del_anio, lluvia_p50, lluvia_p90, gwet_medio, t2m_max, fuente, periodo
+               from public.climatologia c join public.regiones r on r.id = c.region_id
+              where r.slug = :s order by semana_del_anio'
+        );
+        $st->execute([':s' => $regionSlug]);
+        $filas = $st->fetchAll();
+        if (!$filas) {
+            return null;
+        }
+        $num = fn($v) => $v === null ? null : (float)$v;
+        return [
+            'fuente' => $filas[0]['fuente'],
+            'periodo' => $filas[0]['periodo'],
+            'semanas' => array_map(fn($f) => ['semana' => (int)$f['semana_del_anio'], 'lluvia_p50' => $num($f['lluvia_p50']),
+                'lluvia_p90' => $num($f['lluvia_p90']), 'gwet_medio' => $num($f['gwet_medio']), 't2m_max' => $num($f['t2m_max'])], $filas),
         ];
     }
 
