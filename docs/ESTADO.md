@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14, fin de la Fase 2
+**Última actualización:** 2026-11-14, Fase 3 en curso
 
 ## Cómo retomar
 
@@ -18,7 +18,8 @@
 |---|---|
 | 0 Preparación | ✅ hecha y respondida |
 | 1 Esqueleto y despliegue | ✅ código y build en Vercel OK · ⏳ falta: ver `api/diag` en el preview (protegido por Vercel Auth), variables en Vercel, claves en `.env`, borrar `diag` |
-| 2 Base de datos | ✅ esquema, RLS, RPC, vista y seed aplicados; 13 pruebas de seguridad OK · ⏳ revisión crítica de Fable pendiente (estaba saturado) |
+| 2 Base de datos | ✅ aprobada por Fable (con pendientes abajo) |
+| 3 Datos NASA y GFS | 🔄 en curso: Pista A (servicios POWER/GFS, subagente nasa-data) y Pista B (preproceso Python DSWx/NASADEM/IMERG/NDVI) |
 | 2–9 | pendientes |
 
 ## Datos clave (sin secretos)
@@ -73,3 +74,15 @@ Al responder, marcar la casilla y anotar la decisión.
 - Pruebas: `bash database/pruebas_seguridad.sh` (luego `delete from lecturas where fuente='prueba'`).
 - Aviso del Security Advisor «Public Can Execute SECURITY DEFINER Function» en `registrar_lectura`: **intencional** (el ESP-01 llama sin sesión; la función valida token, rango y frecuencia).
 - Ubicación de AR-001 = la de la demo, `ubicacion_verificada = false` hasta medir en campo (altura, umbral y GPS).
+
+## Fase 3 (en curso)
+
+- Vercel: runtime PHP 8.5.12 con `pdo_pgsql` → **camino de datos = PDO** (decidido). `api/diag` borrado.
+- `GEMINI_MODEL` provisional: `gemini-3.8-flash` (confirmar con la lista de modelos cuando la clave esté en `.env`).
+- Revisión de Fable a la Fase 2, pendientes:
+  1. **Parcelas de ejemplo sobre los cascos urbanos** → pedir 9 coordenadas de campos reales; si no, reubicar las de arroz donde DSWx vea agua recurrente (verificar con imagen Esri).
+  2. Pooler PDO sin probar aún (local ni Vercel): ver `base_de_datos.ok` en `/api/estado`.
+  3. Índices únicos parciales de `datos_nasa`/`climatologia`: escribir por SQL `on conflict (...) where ... is not null`.
+  4. Fase 4: `maquinaria`/`mercado` son texto libre; `prioridad` vs `prioridades` duplicado; el sensor no pesa si `ubicacion_verificada = false`.
+- Desviación del prompt: IMERG **no** se consulta en vivo desde PHP (no hay API sin login); se preprocesa con Earthdata. Respaldo: `PRECTOTCORR` de POWER, rotulado POWER.
+- DSWx: las parcelas caen en las teselas T18QZG y T19QBB (104 fechas en 12 meses). Scripts: `backend/utils/preproceso/` (venv en `.venv`, ignorado).
