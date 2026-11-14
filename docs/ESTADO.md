@@ -105,3 +105,15 @@ Al responder, marcar la casilla y anotar la decisión.
 - ✅ **NDVI HLS**: 216 filas (12 meses × 9 parcelas, `ndvi_medio` y `pct_despejado`).
 - Pendiente de revisión de Fable (no disponible): dudas del motor — umbral «saturado» casi inalcanzable (índice máx. 63), parcela 9 sugiere arroz tras habichuela, mucuna sin ingreso en 1 y 7, perennes en riesgo → «renovar».
 - ⏳ Agente B (climatología semanal) en curso.
+
+## Climatología e IMERG (2026-11-14 noche)
+
+- GES DISC **autorizado**: IMERG responde 200.
+- `climatologia` cargada (52 semanas × 3 regiones): **lluvia de IMERG mensual V07** (2001-2025, repartida a semanas por interpolación lineal, rotulada así) + humedad de raíz y T2M_MAX de POWER. Suma de medianas semanales ≈ 1310–1400 mm/año. Ojo: la interpolación mensual suaviza el p90 (extremos subestimados) — decirlo en la interfaz.
+- Temporadas según los datos: IMERG marca pico en mayo y otro en sep–nov; ene–mar más secos.
+- En curso: `imerg_diario.py` (IMERG Late diario por región → `datos_nasa`) para que la lluvia 7/30 d mostrada sea IMERG y POWER quede de respaldo (cambiar `Repositorio::entradaMotor`).
+
+## Hardware (cambio del equipo)
+
+- El ESP-01 publica en `aquaviva/Humedad`, `aquaviva/Temperatura` y `aquaviva/Distancia` (broker público HiveMQ). El puente asigna todo a **AR-001** con `PROTOTIPO_TOKEN`. El ESP-01 tiene su propio regulador de 3.3 V.
+- ⚠️ Riesgo: en un broker público cualquiera puede publicar en `aquaviva/…` y el puente lo guardaría como AR-001. La RPC limita rango (2–400 cm) y frecuencia (1/10 s), pero no autentica al publicador MQTT. Mitigación propuesta: prefijo menos adivinable si STEAMakers lo permite; en la app, rotular las lecturas «prototipo en prueba».
