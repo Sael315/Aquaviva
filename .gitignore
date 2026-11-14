@@ -11,3 +11,4 @@ backend/utils/preproceso/.cache/
 node_modules/
 docs/RESUMEN_AquaRescue_Contexto.md
 backend/utils/preproceso/.venv/
+__pycache__/
