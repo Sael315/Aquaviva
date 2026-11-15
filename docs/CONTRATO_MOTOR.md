@@ -64,3 +64,20 @@ Reglas fijas:
 }
 ```
 Todos los puntajes de beneficios son enteros 1–5. `encaje_prioridades` en 0–1. Textos visibles en ES y EN (`textos_motor.php`).
+
+## 5. Escenarios de demostración (Fase 5, cierre)
+
+- Parámetro `escenario=actual|lluvias|crecida` (por defecto `actual`) en `api/recomendacion`, `api/parcelas`, `api/mapa` y `api/calendario`. Va en la URL de la vista (no en cookie).
+- Función pura `RotacionService::aplicarEscenario(array $entrada, string $escenario, string $idioma): array` que transforma la ENTRADA del motor:
+  - `lluvias`: lluvia 7/30 d al p90 climatológico de la semana (o ×2 si no hay climatología), GWETROOT +0.2 (máx. 0.95), pronóstico 7 d con 120 mm y `regla_esperar=true`.
+  - `crecida`: lo anterior + las 6 últimas pasadas DSWx con 60 % de agua (fuera de ciclo de arroz), sensor (si existe) al 110 % del umbral con `ubicacion_verificada=true`, y GWETROOT 0.95.
+  - Todo bloque modificado lleva `simulado=true`; el motor rotula esos indicadores/razones como «simulado» y **sin fecha ni enlace NASA**.
+- Respuesta: clave raíz `escenario` = `{clave, simulado: bool, texto}`; con `simulado=true` la vista muestra la franja «Escenario simulado: no son datos actuales».
+- **Nunca** se guarda en caché (`Repositorio::resumenes` solo cachea `actual`). Plan y WhatsApp en escenario simulado llevan «ESCENARIO SIMULADO».
+- Prueba obligatoria: con `crecida`, al menos una parcela sin arroz llega a `saturado`.
+
+## 6. APIs nuevas (las escribe el principal)
+
+- `api/calendario?id=N&cultivos=a,b,c&escenario=` → `{parcela, climatologia (52 semanas: lluvia_p50, lluvia_p90, fuente, periodo), meses_con_agua, cultivos_elegibles[], calendario (salida de CalendarioService para los cultivos pedidos; máx. 6), fuentes, limites}`. Las 52 columnas del Gantt y la climatología están alineadas por semana de siembra.
+- `api/reglas?lang=` → `{pesos, umbrales, reglas[], cultivos (tabla completa de cultivos.php), etapas, limites, que_no_reemplaza}` leído de los PHP (las vistas no copian tablas a mano).
+- `api/prototipos?lang=` → `{prototipos[{codigo, nombre, activo, en_linea, ultima_conexion, ubicacion_verificada, altura_montaje_cm, umbral_desborde_cm, parcela}], lecturas{codigo: [{ts, distancia_cm, nivel_agua_cm, temperatura_c, humedad_rel, fuente}] (últimas 200)}, mqtt{broker_wss: "wss://broker.hivemq.com:8884/mqtt", temas: ["aquaviva/Humedad","aquaviva/Temperatura","aquaviva/Distancia"], aviso_publico}}`.
