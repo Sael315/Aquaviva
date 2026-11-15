@@ -17,7 +17,7 @@
   function claveEst(e, i) { return e.tipo === 'alternativa' ? (e.etiqueta === 'suelo' ? 'suelo' : 'agua') : e.tipo; }
 
   window.parcelaVista = function (cfg) {
-    return {
+    return Object.assign({}, window.AvGantt.mixin(), {
       id: cfg.id, lang: cfg.lang, raiz: cfg.raiz, region: cfg.region,
       cargando: true, error: false, calculando: false, d: null,
       pron: null, errPron: false, nasa: null, errNasa: false,
@@ -347,48 +347,8 @@
         Chart.defaults.font.family = 'Inter, system-ui, sans-serif'; Chart.defaults.font.size = 12; Chart.defaults.color = '#113348';
       },
 
-      /* ---- calendario de siembra (7B.4) ---- */
-      cal: function () { return (this.d && this.d.calendario && this.d.calendario.cultivos) || null; },
-      calLista: function () {
-        var c = this.cal(); if (!c) return [];
-        return Object.keys(c).map(function (k) { var o = c[k]; o.slug = k; return o; });
-      },
-      semanas: function () { var l = this.calLista(); return l.length ? l[0].filas : []; },
-      colHoy: function () {
-        var s = this.semanas(), h = this.d && this.d.calendario && this.d.calendario.hoy, r = -1;
-        if (!h) return -1;
-        for (var i = 0; i < s.length; i++) { if (Date.parse(s[i].semana_siembra) <= Date.parse(h)) r = i; }
-        return r;
-      },
-      cabMeses: function () {
-        var s = this.semanas(), o = [], prev = -1, self = this;
-        s.forEach(function (w, i) {
-          var m = new Date(Date.parse(w.semana_siembra)).getUTCMonth();
-          if (m !== prev) { o.push({ i: i, mes: m + 1, et: new Intl.DateTimeFormat(self.lang, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.parse(w.semana_siembra))) }); prev = m; }
-        });
-        return o;
-      },
-      aguaMes: function (w) {
-        var m = new Date(Date.parse(w.semana_siembra)).getUTCMonth() + 1, a = (this.d.calendario.meses_con_agua || []);
-        for (var i = 0; i < a.length; i++) { if (a[i].mes === m) return a[i]; }
-        return null;
-      },
-      claseAgua: function (w) { var a = this.aguaMes(w); return !a || !(a.frecuencia > 0) ? 'agua-0' : (a.frecuencia >= 0.5 ? 'agua-alta' : 'agua-media'); },
-      esMejor: function (c, w) { return !!(c.mejor_fecha && c.mejor_fecha.semana_siembra === w.semana_siembra); },
-      nivelTxt: function (n) { return tt('p2.nivel_' + n); },
-      celda: function (c, w) { return c.nombre + ', ' + this.fmtF(w.semana_siembra) + ': ' + this.nivelTxt(w.nivel) + ' (' + w.puntaje + '/100)'; },
-      elegir: function (c, w) { this.det = { c: c, w: w }; },
-      cmpPlan: function () {
-        var p = this.plan, c = this.cal();
-        if (!p.fecha || !c) return null;
-        var slug = p.slug || Object.keys(c)[0], cult = c[slug]; if (!cult) return null;
-        var t = Date.parse(p.fecha), f = cult.filas, best = -1, dist = Infinity;
-        f.forEach(function (w, i) { var d = Math.abs(Date.parse(w.semana_siembra) + 3.5 * 86400000 - t); if (d < dist) { dist = d; best = i; } });
-        if (best < 0 || dist > 8 * 86400000) return { fuera: true, c: cult };
-        var mejor = null;
-        for (var j = Math.max(0, best - 4); j <= Math.min(f.length - 1, best + 4); j++) { if (!mejor || f[j].puntaje > mejor.puntaje) mejor = f[j]; }
-        return { c: cult, w: f[best], mejor: mejor, igual: mejor && mejor.semana_siembra === f[best].semana_siembra };
-      },
+      /* ---- calendario de siembra: ver gantt.js (AvGantt.mixin) ---- */
+      calDatos: function () { return (this.d && this.d.calendario) || null; },
       /* ---- restricción y plan de preparación ---- */
       iconoNivel: function (n) {
         return n === 'no_sembrar' ? '<circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/>' : (n === 'restringida' ? '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 8v5M12 16h.01"/>' : '<path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/>');
@@ -418,6 +378,6 @@
           data: { labels: etq, datasets: [{ label: tt('pron.prob'), data: dias.map(function (x) { return x.prob_lluvia_pct; }), borderColor: '#113348', backgroundColor: '#113348', borderWidth: 2, pointRadius: 3, pointHoverRadius: 6, tension: 0.25 }] },
           options: Object.assign({}, comun, { scales: { x: comun.scales.x, y: { min: 0, max: 100, grid: { color: 'rgba(17,51,72,.12)' }, title: { display: true, text: '%' } } } }) });
       }
-    };
+    });
   };
 })();

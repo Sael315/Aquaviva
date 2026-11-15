@@ -66,7 +66,7 @@ h1, h2, h3, .font-display { font-family: 'Manrope', system-ui, sans-serif; }
   background: var(--azul-900); color: var(--arena); font-size:.875rem; font-weight:400; line-height:1.45; box-shadow: 0 10px 30px -8px rgba(17,51,72,.5); }
 .campo { min-height:44px; width:100%; border-radius:16px; border:1px solid rgba(17,51,72,.35); background:#fff; padding:0 14px; color: var(--azul-900); }
 .check-pill { cursor:pointer; }
-.check-pill-in { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:0 16px; border-radius:999px;
+.check-pill-in { color:#113348; display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:0 16px; border-radius:999px;
   border:1px solid rgba(17,51,72,.35); background: var(--arena); }
 .check-pill .check-ok { display:none; }
 .peer:checked + .check-pill-in { background: var(--azul-700); color: var(--arena); border-color: var(--azul-700); }
@@ -198,3 +198,27 @@ body.vista-app .tarjeta.tarjeta-oscura { color:#ECE2CC; }
   body.vista-app main section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section) { padding: 28px 22px; margin-top: 32px; }
 }
 .tarjeta-oscura span.h-full.bg-oliva-700 { background:#A9B67F; box-shadow:none; }
+
+/* ---- Gantt compartido: sin pasadas del radar, temporada ciclónica, lluvia típica ---- */
+.agua-sin { background: repeating-linear-gradient(45deg, rgba(17,51,72,.4) 0 1.5px, transparent 1.5px 4px); border: 1px dashed rgba(17,51,72,.35); }
+.cal-ciclon { background: repeating-linear-gradient(135deg, #6B4C37 0 3px, #D2B195 3px 6px); }
+.cal-clima { height: 72px; border-radius: 6px; background: rgba(17,51,72,.05); border-bottom: 1px solid rgba(17,51,72,.35); }
+
+.on-dark .peer:checked + .check-pill-in { border-color:#ECE2CC; }
+/* chips del panel dentro de tarjeta oscura */
+.tarjeta-oscura .dchip { border-color: rgba(236,226,204,.65); }
+.tarjeta-oscura .dchip-insuficiente, .tarjeta-oscura .dchip-conf, .tarjeta-oscura .dchip-off { color:#ECE2CC; background:transparent; }
+.tarjeta-oscura .dchip-ejemplo { background:#ECE2CC; color:#113348; }
+.tarjeta-oscura .dchip-r-ok, .tarjeta-oscura .dchip-r-prec { background:#ECE2CC; color:#113348; }
+
+/* Tema vista-app: textos con opacidad y bordes de utilidades Tailwind (mapa, etc.) */
+body.vista-app .text-azul-900\/90, body.vista-app .text-azul-900\/80, body.vista-app .text-azul-900\/70 { color: rgba(236,226,204,.92); }
+body.vista-app .border-azul-900\/40, body.vista-app .border-azul-900\/50 { border-color: rgba(236,226,204,.55); }
+body.vista-app .m-panel, body.vista-app .m-leyenda, body.vista-app .m-pill, body.vista-app .m-caja { color: #113348; }
+body.vista-app .tarjeta .text-azul-900\/90, body.vista-app .bg-arena .text-azul-900\/90, body.vista-app .bg-arena-50 .text-azul-900\/90,
+body.vista-app .m-panel .text-azul-900\/90, body.vista-app .m-leyenda .text-azul-900\/90,
+body.vista-app .tarjeta .text-azul-900\/80, body.vista-app .bg-arena-50 .text-azul-900\/80, body.vista-app .m-panel .text-azul-900\/80 { color: rgba(17,51,72,.92); }
+body.vista-app .tarjeta .border-azul-900\/40, body.vista-app .bg-arena .border-azul-900\/50, body.vista-app .m-panel .border-azul-900\/40,
+body.vista-app .m-panel .border-azul-900\/50, body.vista-app .bg-arena-50 .border-azul-900\/40 { border-color: rgba(17,51,72,.45); }
+body.vista-app .tarjeta-oscura .text-azul-900\/90 { color: rgba(236,226,204,.92); }
+body.vista-app .m-panel .text-azul-900, body.vista-app .m-leyenda .text-azul-900 { color: #113348; }

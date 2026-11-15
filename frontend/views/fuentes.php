@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once AV_RAIZ . '/backend/utils/i18n.php';
 
 $pagina = 'fuentes';
+$bodyClass = 'vista-app';
 $titulo = t('fte.titulo_pagina');
 $descripcion = t('fte.intro');
 

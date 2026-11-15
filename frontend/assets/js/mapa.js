@@ -89,6 +89,7 @@
         var fn = function (e) { self.escritorio = e.matches; setTimeout(function () { if (map) { map.invalidateSize(); } }, 60); };
         if (mq.addEventListener) { mq.addEventListener('change', fn); }
         this.leerUrl();
+        window.addEventListener('av:escenario', function () { self.cargar(); });
         this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); });
       },
 
@@ -186,7 +187,7 @@
       cargar: function () {
         var self = this;
         this.cargando = true; this.error = false;
-        fetch(cfg.api, { headers: { Accept: 'application/json' } }).then(function (r) {
+        fetch(cfg.api + (window.avEscenario && window.avEscenario() !== 'actual' ? '&escenario=' + encodeURIComponent(window.avEscenario()) : ''), { headers: { Accept: 'application/json' } }).then(function (r) {
           if (!r.ok) { throw new Error('http'); }
           return r.json();
         }).then(function (d) {

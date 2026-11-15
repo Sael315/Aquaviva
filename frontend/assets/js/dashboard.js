@@ -40,11 +40,13 @@
     return {
       lang: cfg.lang, raiz: cfg.raiz,
       cargando: true, error: false, errorViejo: false, d: null,
+      escenario: (window.avEscenario ? window.avEscenario() : 'actual'),
       region: '', cultivo: '', actualizadoEn: null, _t: null, _tk: 0,
       hoy: new Date(),
 
       init: function () {
         var self = this;
+        window.addEventListener('av:escenario', function (e) { self.escenario = (e.detail && e.detail.escenario) || 'actual'; self.cargar(false); });
         this.cargar(false);
         this._t = setInterval(function () { if (!document.hidden) self.cargar(true); }, 60000);
       },
@@ -53,7 +55,7 @@
         if (!silencioso) { this.cargando = !this.d; this.error = false; }
         var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         var tmo = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
-        return fetch(this.raiz + '?route=api/parcelas&lang=' + this.lang, { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined })
+        return fetch(this.raiz + '?route=api/parcelas&lang=' + this.lang + (this.escenario && this.escenario !== 'actual' ? '&escenario=' + encodeURIComponent(this.escenario) : ''), { headers: { Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined })
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (x) {
             if (tk !== self._tk) return;

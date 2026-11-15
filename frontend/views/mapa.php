@@ -7,6 +7,7 @@ declare(strict_types=1);
 require_once AV_RAIZ . '/backend/utils/i18n.php';
 
 $pagina = 'mapa';
+$bodyClass = 'vista-app';
 $titulo = t('mapa.titulo');
 $descripcion = t('mapa.descripcion');
 $headExtra = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">'
@@ -95,6 +96,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
 
 <main id="contenido" class="contenedor pb-16 pt-24 sm:pt-28"
       x-data="mapaVista(<?= e(json_encode($cfg, JSON_UNESCAPED_SLASHES)) ?>)">
+  <?php require AV_RAIZ . '/frontend/partials/escenario.php'; ?>
 
   <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div>

@@ -31,6 +31,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
 ?>
 <main id="contenido" class="contenedor pb-20 pt-28 sm:pt-32"
       x-data="dashboardVista({lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>'})">
+  <?php require AV_RAIZ . '/frontend/partials/escenario.php'; ?>
 
   <!-- Encabezado: la pregunta -->
   <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-12" aria-labelledby="dash-h1">
@@ -132,7 +133,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
 
         <ul class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           <template x-for="p in filtradas()" :key="p.id">
-            <li class="tarjeta flex flex-col bg-arena-50 p-6 ring-1 ring-azul-900/10">
+            <li class="tarjeta tarjeta-oscura flex flex-col p-6">
               <div class="flex flex-wrap items-center gap-2">
                 <span x-show="p.es_demo" class="dchip dchip-ejemplo">
                   <?= $ico('<path d="M4 20V10l8-6 8 6v10zM9 20v-6h6v6"/>', 14) ?>
