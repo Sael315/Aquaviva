@@ -54,20 +54,38 @@ require AV_RAIZ . '/frontend/partials/header.php';
     </div>
   </section>
 
-  <!-- SOBRE AQUAVIVA (editorial) -->
+  <!-- SOBRE AQUAVIVA (editorial): logo y texto a la izquierda, video a la derecha (una columna en el celular) -->
+  <?php
+  // ID del video de YouTube (youtube.com/watch?v=ID, youtu.be/ID o youtube.com/shorts/ID). Vacío = marcador «Video próximamente».
+  $avVideoId = '9FFlu_jPYh4';   // https://www.youtube.com/watch?v=9FFlu_jPYh4
+  ?>
   <section class="seccion bg-arena" id="sobre-aquaviva">
-    <div class="contenedor grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
+    <div class="contenedor grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
       <div>
         <h2 class="font-display text-sm font-medium text-tierra-700"><?= t('sobre.etiqueta') ?></h2>
         <figure class="mt-6 inline-block">
           <img src="<?= e(asset('img/logo_aquaviva.png')) ?>" alt="<?= e(t('sobre.logo_alt')) ?>" class="h-auto w-56 max-w-full" width="460" height="201" loading="lazy">
           <figcaption class="mt-2"><span class="ia-etiqueta"><?= t('sobre.logo_ia') ?></span></figcaption>
         </figure>
+        <p class="mt-8 font-display text-[clamp(1.375rem,2.6vw,2rem)] font-light leading-snug text-azul-900">
+          <?= t('sobre.a') ?>
+          <span class="text-oliva-700"><?= t('sobre.b') ?></span><?= t('sobre.c') ?>
+        </p>
       </div>
-      <p class="font-display text-[clamp(1.5rem,3.4vw,2.5rem)] font-light leading-snug text-azul-900">
-        <?= t('sobre.a') ?>
-        <span class="text-oliva-700"><?= t('sobre.b') ?></span><?= t('sobre.c') ?>
-      </p>
+      <div class="relative aspect-video w-full overflow-hidden rounded-[28px] bg-azul-900 shadow-pill ring-1 ring-azul-900/15">
+        <?php if ($avVideoId !== '' && preg_match('/^[A-Za-z0-9_-]{11}$/', $avVideoId)): ?>
+          <iframe class="absolute inset-0 h-full w-full" src="https://www.youtube-nocookie.com/embed/<?= e($avVideoId) ?>" title="<?= e(t('sobre.video_titulo')) ?>"
+                  loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        <?php else: ?>
+          <div class="absolute inset-0 grid place-items-center text-arena" role="img" aria-label="<?= e(t('sobre.video_pronto')) ?>">
+            <div class="text-center">
+              <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-arena/15 ring-2 ring-arena/60" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+              <p class="mt-4 font-display text-xl font-medium"><?= t('sobre.video_pronto') ?></p>
+            </div>
+          </div>
+        <?php endif; ?>
+      </div>
     </div>
   </section>
 
