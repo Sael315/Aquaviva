@@ -197,3 +197,25 @@ Al responder, marcar la casilla y anotar la decisión.
 - **Prueba:** detuve el `.bat` (23:52) y en 5+ minutos la nube guardó 1 lectura por minuto (23:54, 23:55, 23:56, 23:57, 23:59; distancias reales 82–95 cm). Un turno (23:58) no recibió mensajes en 15 s → ahora los 15 s cuentan desde que conecta (v2, límite total 25 s). AR-001 «En línea» en el preview sin la laptop. 401 sin secreto o con secreto falso; 405 con GET.
 - Aviso del Security Advisor: `pg_net` instalado en `public` (el equipo rechazó moverlo a `extensions`); `registrar_lectura` ejecutable por anon (intencional, ya documentado).
 - El `.bat` sigue como respaldo (`docs/INTEGRACION_ESP01.md`).
+
+## Revisión del asesor al puente en la nube y cierre de la Fase 9 técnica (2026-11-15 00:10)
+
+- Corregido: el sensor sin calibrar ya **no entra al motor** (solo ubicación verificada y lectura < 2 h) ni cambia el hash de la IA cada minuto; panel y mapa dicen «calibración pendiente». Índice de la parcela 1 sin cambios (45.4).
+- Edge Function **v3**: rechaza secretos que no sean 64 hex antes de tocar la base. v2/v3 guardaron 1 lectura por minuto sin errores (incluidas lecturas 999 sin distancia).
+- Caída de NASA/GFS/Gemini probada en local sin salida a internet: sin errores JS; la caché duradera está en la base (`datos_nasa`, `pronostico`) y se muestra el último dato con su fecha; la IA pasa a «Plantilla sin IA».
+- La fecha 2026-04-12 en las razones de restricción es correcta: es la última pasada del radar **fuera** del ciclo de arroz (el texto lo dice).
+- Contraste de lo nuevo: sello IA 10.3:1, «Plantilla sin IA» 11.7:1, botón Capas 8.9:1, enlace del dato NASA 10.3:1.
+- `docs/ENTREGA_SpaceApps.md`: resumen de 141 palabras (≤ 150); DOIs verificados en NASA CMR; sin referencias a la laptop.
+
+## 🧑 Pendiente del equipo antes de entregar
+
+- [ ] Nombres, apellidos y roles en `paginas_externas/sobre.php` (`$integrantes`) y en `ENTREGA_SpaceApps.md`.
+- [ ] Foto propia de Mao para el hero (hoy Unsplash, rotulada) — opcional.
+- [ ] **Repo público** (hoy privado) o confirmar que la entrega no lo exige.
+- [ ] **Video demo de 30 s** (guion en `ENTREGA_SpaceApps.md`) y su enlace.
+- [ ] Confirmar la **hora límite** (supuesta: dom 15-nov 11:59 p. m. RD).
+- [ ] Dejar el **sensor encendido y con WiFi** durante la evaluación (la laptop ya no hace falta).
+- [ ] Medidas de AR-001 (altura, umbral, GPS) cuando se instale.
+- [ ] Revisar que el proyecto gratuito de Supabase no se pause por inactividad.
+- [ ] Opcional: tarea diaria que borre `cron.job_run_details` viejos (crece ~1.440 filas/día); mover `pg_net` al esquema `extensions` (rechazado por ahora).
+- [ ] **Confirmar el paso a producción** (`dev` → `main`); después, verificar producción en incógnito.
