@@ -265,3 +265,12 @@ body.vista-app .m-panel .text-azul-900, body.vista-app .m-leyenda .text-azul-900
 body p, body li { line-height:1.5; }
 body .text-xs { font-size:.875rem; line-height:1.5; }
 .contenedor { max-width:1200px; }
+
+/* Botón «¿Cómo leer esto?»: solo icono en teléfonos para no tapar acciones */
+@media (max-width: 639px) {
+  .rec-fab { width:48px; padding:0; justify-content:center; }
+  .rec-fab .rec-fab-txt { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+}
+/* Pie: navegación completa */
+.pie-nav a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-decoration-color:rgba(236,226,204,.4); text-underline-offset:4px; }
+.pie-nav a:hover { text-decoration-color:#ECE2CC; }

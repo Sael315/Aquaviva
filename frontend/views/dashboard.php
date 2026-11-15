@@ -16,10 +16,6 @@ $headExtra = '<script defer src="' . e(asset('js/dashboard.js')) . '"></script>'
     . '.dchip-r-ok{background:#D8CBAA;border-color:#4F5936;color:#113348}.dchip-r-prec{background:#D8CBAA;border-color:#6B4C37;color:#113348}'
     . '.dchip-r-rest{background:#6B4C37;color:#ECE2CC}.dchip-r-no{background:#113348;color:#ECE2CC}'
     . '.dchip-on{background:#4F5936}.dchip-down{background:#6B4C37}.dchip-off{background:transparent;border-style:dashed;border-color:#113348;color:#113348}'
-    . '.pill-toggle{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid rgba(236,226,204,.75);background:transparent;color:#ECE2CC;font-weight:500;font-size:1rem}'
-    . '.pill-toggle:hover{background:rgba(236,226,204,.12)}'
-    . '.pill-toggle[aria-pressed=true]{background:#ECE2CC;border-color:#ECE2CC;color:#113348}'
-    . '.pill-toggle:focus-visible{outline:2px solid #A9B67F;outline-offset:2px}'
     . '.dsk{background:rgba(17,51,72,.12);border-radius:12px}'
     . '.dash-tabla th,.dash-tabla td{padding:12px 16px;text-align:left;vertical-align:top}'
     . '</style>';
@@ -36,9 +32,9 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <?php require AV_RAIZ . '/frontend/partials/escenario.php'; ?>
 
   <!-- Encabezado: la pregunta -->
-  <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-12" aria-labelledby="dash-h1">
+  <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-8" aria-labelledby="dash-h1">
     <p class="text-base text-arena/90" x-text="fechaHoy()"><?= t('dash.titulo_pagina') ?></p>
-    <h1 id="dash-h1" class="mt-3 max-w-3xl font-display text-[clamp(2.25rem,6.5vw,4.25rem)] font-light leading-[1.05]"><?= t('dash.pregunta') ?></h1>
+    <h1 id="dash-h1" class="mt-3 max-w-3xl font-display text-[clamp(2rem,5vw,3.25rem)] font-light leading-[1.05]"><?= t('dash.pregunta') ?></h1>
     <p class="mt-4 max-w-[65ch] text-lg leading-normal"><?= t('dash.sub') ?></p>
   </section>
 
@@ -79,32 +75,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <span><?= t('dash.error_viejo') ?></span>
         <button type="button" class="enlace min-h-[44px] font-medium" @click="reintentar()"><?= t('dash.reintentar') ?></button></p>
 
-      <!-- Regiones -->
-      <section class="mt-16" aria-labelledby="dash-reg">
-        <h2 id="dash-reg" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('dash.regiones') ?></h2>
-        <div class="mt-6 grid gap-6 md:grid-cols-3">
-          <template x-for="r in regiones()" :key="r.slug">
-            <article class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10">
-              <div class="flex items-baseline justify-between gap-3">
-                <h3 class="font-display text-2xl font-medium" x-text="r.nombre"></h3>
-                <p class="text-base" x-text="nParcelas(r.parcelas)"></p>
-              </div>
-              <ul class="mt-4 flex flex-wrap gap-2" aria-label="<?= e(t('dash.estado')) ?>">
-                <template x-for="s in estadosDe(r)" :key="s.k">
-                  <li class="dchip" :class="'dchip-' + s.k">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="icoEstado(s.k)"></svg>
-                    <span><strong class="font-medium" x-text="s.n"></strong> <span x-text="nEstado(s.k)"></span></span>
-                  </li>
-                </template>
-                <li x-show="!estadosDe(r).length" class="dchip dchip-insuficiente"><?= t('dash.sin_info') ?></li>
-              </ul>
-            </article>
-          </template>
-        </div>
-      </section>
-
       <!-- Parcelas -->
-      <section id="dash-parcelas" class="mt-16 scroll-mt-28" aria-labelledby="dash-par">
+      <section id="dash-parcelas" class="mt-10 scroll-mt-28" aria-labelledby="dash-par">
         <h2 id="dash-par" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('dash.parcelas') ?></h2>
 
         <div class="mt-6 flex flex-wrap items-end gap-x-8 gap-y-6">
@@ -112,10 +84,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <p class="mb-2 text-sm font-medium"><?= t('dash.filtro_region') ?></p>
             <div class="flex flex-wrap gap-2">
               <button type="button" class="pill-toggle" :aria-pressed="region === ''" @click="region = ''">
-                <span x-show="region === ''"><?= $check ?></span><?= t('dash.todas') ?></button>
+                <?= t('dash.todas') ?></button>
               <template x-for="r in regiones()" :key="r.slug">
                 <button type="button" class="pill-toggle" :aria-pressed="region === r.slug" @click="region = r.slug">
-                  <span x-show="region === r.slug"><?= $check ?></span><span x-text="r.nombre"></span></button>
+                  <span x-text="r.nombre"></span></button>
               </template>
             </div>
           </div>
@@ -163,6 +135,30 @@ require AV_RAIZ . '/frontend/partials/header.php';
             </li>
           </template>
         </ul>
+      </section>
+
+      <!-- Regiones -->
+      <section class="mt-16" aria-labelledby="dash-reg">
+        <h2 id="dash-reg" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('dash.regiones') ?></h2>
+        <div class="mt-6 grid gap-6 md:grid-cols-3">
+          <template x-for="r in regiones()" :key="r.slug">
+            <article class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10">
+              <div class="flex items-baseline justify-between gap-3">
+                <h3 class="font-display text-2xl font-medium" x-text="r.nombre"></h3>
+                <p class="text-base" x-text="nParcelas(r.parcelas)"></p>
+              </div>
+              <ul class="mt-4 flex flex-wrap gap-2" aria-label="<?= e(t('dash.estado')) ?>">
+                <template x-for="s in estadosDe(r)" :key="s.k">
+                  <li class="dchip" :class="'dchip-' + s.k">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="icoEstado(s.k)"></svg>
+                    <span><strong class="font-medium" x-text="s.n"></strong> <span x-text="nEstado(s.k)"></span></span>
+                  </li>
+                </template>
+                <li x-show="!estadosDe(r).length" class="dchip dchip-insuficiente"><?= t('dash.sin_info') ?></li>
+              </ul>
+            </article>
+          </template>
+        </div>
       </section>
 
       <!-- Prototipos -->

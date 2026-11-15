@@ -317,10 +317,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <legend class="text-base font-medium"><?= t('rot.plan.prioridad') ?></legend>
         <div class="mt-2 flex flex-wrap gap-3" role="group">
           <button type="button" class="rot-pt pill-toggle" :aria-pressed="sel.prioridad === '' ? 'true' : 'false'" @click="sel.prioridad = ''">
-            <svg x-show="sel.prioridad === ''" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><?= t('rot.plan.prio_parcela') ?></button>
+            <?= t('rot.plan.prio_parcela') ?></button>
           <template x-for="k in prioridades" :key="k">
             <button type="button" class="rot-pt pill-toggle" :aria-pressed="sel.prioridad === k ? 'true' : 'false'" @click="sel.prioridad = k">
-              <svg x-show="sel.prioridad === k" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              
               <span x-text="window.t('rot.prio.' + k)"></span></button>
           </template>
         </div>

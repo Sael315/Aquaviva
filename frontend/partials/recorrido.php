@@ -33,9 +33,9 @@ if (!$pasosRec) {
 $jsonRec = json_encode($pasosRec, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
 <div x-data="recorrido(<?= e($jsonRec) ?>)" @keydown.window="teclas($event)">
-  <button type="button" class="rec-fab" x-ref="fab" @click="abrir()" aria-haspopup="dialog" :aria-expanded="on ? 'true' : 'false'">
+  <button type="button" class="rec-fab" x-ref="fab" aria-label="<?= e(t('rec.boton')) ?>" @click="abrir()" aria-haspopup="dialog" :aria-expanded="on ? 'true' : 'false'">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h.01"/></svg>
-    <?= t('rec.boton') ?></button>
+    <span class="rec-fab-txt"><?= t('rec.boton') ?></span></button>
   <template x-if="on">
     <div>
       <div class="rec-velo" @click="cerrar()" aria-hidden="true"></div>

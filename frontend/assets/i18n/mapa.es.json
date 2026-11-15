@@ -55,7 +55,7 @@
  "mapa.hoja_cambiar": "Cambiar el tamaño del panel",
  "mapa.cerrar": "Cerrar panel",
  "mapa.panel_vacio_t": "Elige una parcela",
- "mapa.panel_vacio": "Toca una parcela en el mapa, o usa la lista de abajo, para ver qué sembrar en el próximo ciclo, el estado del agua y las limitaciones del terreno.",
+ "mapa.panel_vacio": "Toca una parcela en el mapa, o abre la pestaña Lista, para ver qué sembrar en el próximo ciclo, el estado del agua y las limitaciones del terreno.",
  "mapa.n_parcelas": "Parcelas",
  "mapa.n_restr": "En zona con restricción",
  "mapa.demo": "Parcela de ejemplo",

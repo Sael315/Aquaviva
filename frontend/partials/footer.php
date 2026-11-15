@@ -11,6 +11,13 @@ $fuentesPie = [
 ?>
 <footer class="mt-0 bg-azul-900 text-arena">
   <div class="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+    <nav class="pie-nav mb-10 border-b border-arena/20 pb-6" aria-label="<?= e(t('footer.nav')) ?>">
+      <ul class="flex flex-wrap gap-x-6 gap-y-1 text-base">
+        <?php foreach (['' => 'nav.inicio', 'dashboard' => 'nav.panel', 'mapa' => 'nav.mapa', 'calendario' => 'nav.calendario', 'rotacion' => 'nav.rotacion', 'prototipos' => 'nav.prototipos', 'fuentes' => 'nav.fuentes', 'sobre' => 'nav.sobre'] as $r => $k): ?>
+          <li><a href="<?= e(url($r)) ?>"><?= t($k) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </nav>
     <div class="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
       <div>
         <h2 class="font-display text-sm font-medium text-arena/80"><?= t('footer.datos') ?></h2>

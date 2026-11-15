@@ -93,5 +93,5 @@
  "dash.ft.estimado": "Estimated",
  "dash.ft.pronosticado": "Forecast",
  "dash.nosustituye": "AquaViva supports decisions: it does not replace a soil analysis, an agronomist or official warnings.",
- "dash.calidad_mixta": "NDVI and radar mix several fields: low-confidence data"
+ "dash.calidad_mixta": "Mixed plot: radar and NDVI include neighbouring fields."
 }

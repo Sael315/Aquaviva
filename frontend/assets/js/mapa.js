@@ -90,6 +90,7 @@
         var fn = function (e) { self.escritorio = e.matches; self.refrescar(); };
         if (mq.addEventListener) { mq.addEventListener('change', fn); }
         this.leerUrl();
+        this.$watch('hoja', function (v) { document.body.classList.toggle('mp-hoja-abierta', v !== 'min'); });
         if (!this.escritorio && this.selId) { this.hoja = 'med'; }
         document.addEventListener('fullscreenchange', function () { self.pantalla = document.fullscreenElement === self.$refs.escena; self.refrescar(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.simulada) { self.simulada = false; self.refrescar(); } });

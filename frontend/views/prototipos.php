@@ -59,8 +59,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h2 id="proto-vivo-h" class="font-display text-2xl font-light"><?= t('proto.vivo_t') ?></h2>
       <span class="inline-flex items-center gap-2 rounded-full bg-arena px-4 py-2 text-base font-medium text-azul-900" role="status">
-        <span class="p-punto" :class="mq.estado === 'conectado' ? 'p-punto-ok' : ''" aria-hidden="true"></span>
-        <span x-text="t('proto.mq_' + mq.estado)"></span>
+        <span class="p-punto" :class="mq.estado === 'conectado' && mq.ultimo ? 'p-punto-ok' : ''" aria-hidden="true"></span>
+        <span x-text="mq.estado === 'conectado' && !mq.ultimo ? t('proto.mq_espera') : t('proto.mq_' + mq.estado)"></span>
       </span>
     </div>
     <p class="lectura mt-2"><?= t('proto.vivo_rotulo') ?> <?= t('proto.vivo_para') ?></p>

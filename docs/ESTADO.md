@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14 noche · Fases 0–4B hechas, Fase 5 casi completa. Siguiente: vistas restantes, Fase 6 (hardware), Fase 7 (Gemini).
+**Última actualización:** 2026-11-14 noche (sesión 3) · Fases 0–5 hechas. Siguiente: Fase 6 (hardware), Fase 7 (Gemini), Fase 9 (entrega).
 
 ## Cómo retomar
 
@@ -22,7 +22,7 @@
 | 3 Datos NASA y NOAA | ✅ DSWx-S1, NASADEM, NDVI HLS, IMERG diario, POWER, GFS/GEFS |
 | 4 Motor de rotación | ✅ estado hídrico, recomendación, 3+ estrategias; `api/recomendacion` |
 | 4B Innovación | ✅ calendario 52 semanas, zonas de restricción, plan de preparación, climatología IMERG |
-| 5 Interfaz | 🔄 (preview de dev público desde 2026-11-14 noche)  hechas: landing, ficha, panel, mapa, fuentes · faltan: calendario completo, rotación, prototipos, sobre |
+| 5 Interfaz | ✅ 9 vistas + pasada de diseño (DISENO.md), QA 375/768/1366 ES/EN sin errores de consola |
 | 6 Hardware | ⏳ pendiente (temas MQTT del equipo ya anotados) |
 | 7 IA Gemini | ⏳ pendiente (`GEMINI_MODEL=gemini-3.8-flash`) |
 | 8 Extras | recortable |
@@ -153,3 +153,13 @@ Al responder, marcar la casilla y anotar la decisión.
 - [ ] Foto propia de Mao para el hero (hoy Unsplash, rotulada «imagen ilustrativa, no es de Mao»).
 - [ ] Volver a correr el preproceso (IMERG diario, DSWx, NDVI, SMAP) antes de que los jueces revisen, para que los datos no envejezcan.
 - [ ] Repo público (o confirmar que no hace falta), merge `dev` → `main`, producción verificada en incógnito.
+
+## Corrección de diseño terminada (2026-11-14, sesión 3)
+
+- La sesión anterior se cortó con `mapa.php` reescrito pero sin `mapa.js` ni textos: el mapa no cargaba. Corregido: pestañas Parcela/Leyenda/Lista (con flechas), panel plegable, pantalla completa (API real o simulada en iOS), hoja inferior en móvil (min/med/full, siempre visible), franja de escenario simulado, zoom abajo a la derecha, hoja por encima de Leaflet (`isolation`).
+- Panel: faltaban `fraseVentana`/`avisoCalidad` en `dashboard.js` (errores de consola). Parcelas antes que Regiones, encabezado más bajo, doble check quitado.
+- Subagentes (frontend-builder ×3): ficha, calendario + Gantt + prototipos, landing + fuentes + sobre, según DISENO.md (pill-toggle, una idea por bloque, «Ver más», aviso único, ≥14 px).
+- Revisión del asesor (UX / «Presentación») aplicada: botón «¿Cómo leer esto?» solo icono en teléfonos (y oculto con la hoja del mapa abierta); pie con todas las páginas (Rotación = «Cómo decide», Prototipos = «Sensores» no estaban en la barra); prototipos ya no dice «Conectado» si el sensor no envía datos; texto del mapa «abre la pestaña Lista»; aviso de parcela mixta sin contradecir la confianza del motor.
+- API en inglés: `traducirEn()` (backend/utils/http.php + backend/config/traducciones_en.php) cubre nombres de parcelas, límites del pronóstico GFS/POWER, climatología, reglas, avisos, prototipos, mercado y errores. Barrido de 26 respuestas con `lang=en`: solo quedan nombres propios (sectores) y `nombre_es` (campo en español a propósito).
+- QA: `docs/qa/` (capturas.py, mapa_int.py, barrido_en.py, proporcion.py). Capturas en `docs/capturas/` (`<vista>_<ancho>.png`, `_en`, `antes_*`, `int_mapa_*`). 60-30-10 (azul/arena/acento, 1366 px): landing 58/32/10, panel 54/37/9, ficha 69/24/6, calendario 67/23/10, rotación 70/24/6, prototipos 76/18/6, fuentes 65/28/6, sobre 65/28/7; mapa 36/48/16 (domina el mapa base).
+- Pendiente de pulido (no bloquea): en la ficha la línea de aviso única ocupa ~3 líneas en parcelas con varios avisos; el bloque superior de la ficha no muestra un dato NASA; en móvil los grupos Satélite/Escala del mapa quedan fuera de pantalla con scroll horizontal sin indicio.
