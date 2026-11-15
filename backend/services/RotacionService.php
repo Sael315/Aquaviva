@@ -34,6 +34,92 @@ final class RotacionService
         return self::$cfg;
     }
 
+    /** Suma de la lluvia climatológica (columna dada) de los N días que terminan en $fin, repartiendo cada semana en 7 días. */
+    private static function sumaClima(array $clima, DateTimeImmutable $fin, int $dias, string $col): float
+    {
+        $sem = [];
+        foreach ($clima['semanas'] as $s) {
+            $sem[(int) $s['semana']] = (float) ($s[$col] ?? 0);
+        }
+        $tot = 0.0;
+        for ($i = 0; $i < $dias; $i++) {
+            $d = $fin->modify('-' . $i . ' days');
+            $tot += ($sem[min(52, intdiv((int) $d->format('z'), 7) + 1)] ?? 0.0) / 7;
+        }
+        return round($tot, 1);
+    }
+
+    /**
+     * Escenarios de demostración (CONTRATO_MOTOR §5): transforma la ENTRADA. Todo bloque modificado lleva simulado=true
+     * y pierde su fecha. 'lluvias': lluvia 7/30 d al p90 climatológico (nunca menos que lo observado; ×2 sin climatología),
+     * GWETROOT +0.2 (máx. 0.95), pronóstico 120 mm con regla_esperar. 'crecida': lo anterior + las 6 últimas pasadas DSWx al 60 %
+     * de agua, sensor (si existe) al 110 % del umbral con ubicación verificada y GWETROOT 0.95.
+     * @param array<string,mixed> $entrada
+     * @return array<string,mixed>
+     */
+    public static function aplicarEscenario(array $entrada, string $escenario, string $idioma = 'es'): array
+    {
+        $escenario = in_array($escenario, ['lluvias', 'crecida'], true) ? $escenario : 'actual';
+        $entrada['escenario'] = ['clave' => $escenario, 'simulado' => $escenario !== 'actual'];
+        if ($escenario === 'actual') {
+            return $entrada;
+        }
+        $hoy = self::dt($entrada['hoy'] ?? null);
+        $clim = is_array($entrada['climatologia'] ?? null) && isset($entrada['climatologia']['semanas']) ? $entrada['climatologia'] : null;
+
+        // Lluvia 7 y 30 días
+        $ll = is_array($entrada['lluvia'] ?? null) ? $entrada['lluvia'] : ['fuente' => 'POWER', 'lluvia_7d' => null, 'lluvia_30d' => null, 'normal_7d' => null, 'normal_30d' => null];
+        $a7 = self::num($ll['lluvia_7d'] ?? null);
+        $a30 = self::num($ll['lluvia_30d'] ?? null);
+        if ($clim !== null) {
+            $ll['lluvia_7d'] = round(max($a7 ?? 0.0, self::sumaClima($clim, $hoy, 7, 'lluvia_p90')), 1);
+            $ll['lluvia_30d'] = round(max($a30 ?? 0.0, self::sumaClima($clim, $hoy, 30, 'lluvia_p90')), 1);
+        } else {
+            $ll['lluvia_7d'] = round(($a7 ?? 25.0) * 2, 1);
+            $ll['lluvia_30d'] = round(($a30 ?? 100.0) * 2, 1);
+        }
+        $ll['fecha_dato'] = null;
+        $ll['simulado'] = true;
+        $entrada['lluvia'] = $ll;
+
+        // Humedad del suelo de raíz
+        $pw = is_array($entrada['power'] ?? null) ? $entrada['power'] : [];
+        $g = self::num($pw['gwetroot'] ?? null) ?? 0.5;
+        $pw['gwetroot'] = $escenario === 'crecida' ? 0.95 : min(0.95, round($g + 0.2, 2));
+        $pw['gwetroot_fecha'] = null;
+        $pw['simulado'] = true;
+        $entrada['power'] = $pw;
+
+        // Pronóstico fuerte
+        $entrada['pronostico'] = ['lluvia_7d' => 120.0, 'prob_max_7d' => 100, 'regla_esperar' => true, 'max_3d_mm' => 75.0,
+            'pct_miembros_gt50' => 70, 'fecha_corrida' => null, 'simulado' => true];
+
+        if ($escenario === 'crecida') {
+            // Las 6 últimas pasadas del radar con 60 % de agua
+            $d = is_array($entrada['dswx'] ?? null) ? array_values($entrada['dswx']) : [];
+            usort($d, static fn($a, $b) => strcmp((string) ($a['fecha'] ?? ''), (string) ($b['fecha'] ?? '')));
+            if (count($d) < 6) {
+                $d = [];
+                for ($i = 5; $i >= 0; $i--) {
+                    $d[] = ['fecha' => $hoy->modify('-' . (6 * $i) . ' days')->format('Y-m-d'), 'pct_agua' => 0.0, 'validos' => 50, 'granulo' => null];
+                }
+            }
+            for ($i = count($d) - 6; $i < count($d); $i++) {
+                $d[$i]['pct_agua'] = 60.0;
+                $d[$i]['validos'] = max(1, (int) ($d[$i]['validos'] ?? 1));
+                $d[$i]['simulado'] = true;
+            }
+            $entrada['dswx'] = $d;
+            if (is_array($entrada['sensor'] ?? null) && is_numeric($entrada['sensor']['umbral_desborde_cm'] ?? null)) {
+                $entrada['sensor']['nivel_agua_cm'] = round(1.1 * (float) $entrada['sensor']['umbral_desborde_cm'], 1);
+                $entrada['sensor']['ubicacion_verificada'] = true;
+                $entrada['sensor']['ts'] = null;
+                $entrada['sensor']['simulado'] = true;
+            }
+        }
+        return $entrada;
+    }
+
     /** Acceso de solo lectura a la configuración (cultivos, etapas, reglas, textos). */
     public static function config(string $nombre): array
     {
@@ -167,6 +253,7 @@ final class RotacionService
         $arrozRiego = $enCiclo && !$sSupera && !$lExtrema;
 
         $ind = [];
+        $sim = [];
         $cobertura = 0.0;
         $suma = 0.0;
         $fechas = [];
@@ -195,7 +282,10 @@ final class RotacionService
                 $sub = $arrozRiego ? 0.0 : $n / $m;
                 $nota = $arrozRiego ? $t('nota_arroz_ciclo') : ($enCiclo ? $t('nota_arroz_excepcion') : null);
                 $f = (string) ($ult[$m - 1]['fecha'] ?? '');
-                $fechas[] = $f;
+                $fechas['dswx_persistencia'] = $f;
+                foreach ($ult as $x) {
+                    $sim['dswx_persistencia'] = ($sim['dswx_persistencia'] ?? false) || !empty($x['simulado']);
+                }
                 $ind[] = [
                     'clave' => 'dswx_persistencia', 'valor' => $t('valor_n_de', ['n' => $n, 'm' => $m]),
                     'subindice' => round($sub, 2), 'peso' => $W['dswx_persistencia'],
@@ -211,6 +301,7 @@ final class RotacionService
         // Sensor de nivel (prototipo): solo pesa con ubicación verificada
         if ($sOk) {
             $sub = self::clamp($sNivel / $sUmbral);
+            $sim['sensor_nivel'] = !empty($sensor['simulado']);
             $ind[] = [
                 'clave' => 'sensor_nivel', 'valor' => $t('valor_cm', ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)]),
                 'subindice' => round($sub, 2), 'peso' => $sVerif ? $W['sensor'] : 0.0,
@@ -230,6 +321,19 @@ final class RotacionService
             $fuenteLluvia = strtoupper((string) ($lluvia['fuente'] ?? 'POWER')) === 'IMERG' ? 'IMERG' : 'POWER';
             $n7 = self::num($lluvia['normal_7d'] ?? null);
             $n30 = self::num($lluvia['normal_30d'] ?? null);
+            $normalClima = false;
+            $clim = is_array($entrada['climatologia'] ?? null) ? $entrada['climatologia'] : null;
+            if ($clim !== null && isset($clim['semanas'])) {
+                $fn = ($lluvia['fecha_dato'] ?? null) ? self::dt((string) $lluvia['fecha_dato']) : $hoy;
+                if (!($n7 !== null && $n7 > 0)) {
+                    $n7 = self::sumaClima($clim, $fn, 7, 'lluvia_p50');
+                    $normalClima = $n7 > 0;
+                }
+                if (!($n30 !== null && $n30 > 0)) {
+                    $n30 = self::sumaClima($clim, $fn, 30, 'lluvia_p50');
+                    $normalClima = $normalClima || $n30 > 0;
+                }
+            }
             $subs = [];
             $sinNormal = false;
             if ($l7 !== null) {
@@ -243,8 +347,9 @@ final class RotacionService
             $sub = array_sum($subs) / count($subs);
             $f = (string) ($lluvia['fecha_dato'] ?? '');
             if ($f !== '') {
-                $fechas[] = $f;
+                $fechas['lluvia'] = $f;
             }
+            $sim['lluvia'] = !empty($lluvia['simulado']);
             $ind[] = [
                 'clave' => 'lluvia', 'valor' => $t('valor_lluvia', ['l7' => $l7 !== null ? round($l7, 1) : '—', 'l30' => $l30 !== null ? round($l30, 1) : '—']),
                 'subindice' => round($sub, 2), 'peso' => $W['lluvia'],
@@ -252,7 +357,7 @@ final class RotacionService
                 'fecha' => $f, 'tipo' => $fuenteLluvia === 'IMERG' ? $t('tipo_satelite') : $t('tipo_reanalisis'),
                 'enlace' => $fuenteLluvia === 'IMERG' ? $L['imerg'] : $L['power'],
                 'raw' => ['l7' => $l7 !== null ? round($l7, 1) : '—', 'l30' => $l30 !== null ? round($l30, 1) : '—'],
-                'nota' => $sinNormal ? $t('nota_lluvia_sin_normal') : null,
+                'nota' => $normalClima ? $t('nota_lluvia_normal_clima') . ($fuenteLluvia === 'POWER' ? ' ' . $t('nota_lluvia_normal_otra_fuente') : '') : ($sinNormal ? $t('nota_lluvia_sin_normal') : null),
             ];
             $cobertura += $W['lluvia'];
             $suma += $W['lluvia'] * $sub;
@@ -265,8 +370,9 @@ final class RotacionService
             $sub = self::clamp($gw);
             $f = (string) ($pw['gwetroot_fecha'] ?? '');
             if ($f !== '') {
-                $fechas[] = $f;
+                $fechas['gwetroot'] = $f;
             }
+            $sim['gwetroot'] = !empty($pw['simulado']);
             $ind[] = [
                 'clave' => 'gwetroot', 'valor' => $t('valor_gwet', ['v' => round($gw, 2)]),
                 'subindice' => round($sub, 2), 'peso' => $W['gwetroot'],
@@ -299,6 +405,7 @@ final class RotacionService
         if ($pl7 !== null) {
             $prob = self::num($pron['prob_max_7d'] ?? null) ?? 0.0;
             $sub = self::clamp($pl7 / (float) $R['pronostico']['ref_7d_mm']) * (0.5 + 0.5 * self::clamp($prob / 100));
+            $sim['pronostico'] = !empty($pron['simulado']);
             $ind[] = [
                 'clave' => 'pronostico', 'valor' => $t('valor_pron', ['l7' => round($pl7, 1), 'p' => round($prob)]),
                 'subindice' => round($sub, 2), 'peso' => $W['pronostico'],
@@ -308,6 +415,19 @@ final class RotacionService
             ];
             $cobertura += $W['pronostico'];
             $suma += $W['pronostico'] * $sub;
+        }
+
+        // Bloques simulados (escenario): rotulados, sin fecha ni enlace NASA
+        foreach ($ind as $i => $x) {
+            $esSim = !empty($sim[$x['clave']]);
+            $ind[$i]['simulado'] = $esSim;
+            if ($esSim) {
+                $ind[$i]['fuente'] = $x['fuente'] . ' (' . $t('simulado') . ')';
+                $ind[$i]['fecha'] = null;
+                $ind[$i]['enlace'] = null;
+                $ind[$i]['tipo'] = $t('tipo_simulado');
+                unset($fechas[$x['clave']]);
+            }
         }
 
         // Estado, índice y confianza
@@ -341,6 +461,7 @@ final class RotacionService
             'confianza_etiqueta' => $t('conf_' . $conf),
             'cobertura' => round($cobertura, 2),
             'indicadores' => $ind,
+            'simulado' => in_array(true, $sim, true),
             'arroz_en_ciclo' => $enCiclo,
             'regla_arroz_aplicada' => $arrozRiego && $dswxN !== null,
             'encharcamiento_recurrente' => $recurrente,
@@ -525,6 +646,7 @@ final class RotacionService
         }
         $mk = static fn(string $texto, ?string $dato, array $i) => [
             'texto' => $texto, 'dato' => $dato, 'fuente' => $i['fuente'], 'fecha' => $i['fecha'], 'enlace' => $i['enlace'],
+            'simulado' => !empty($i['simulado']),
         ];
         if (isset($porClave['dswx_persistencia']) && $estado['persistencia']) {
             $n = $estado['persistencia']['n'];
@@ -575,7 +697,10 @@ final class RotacionService
         $reglas = [];
         $avisos = [];
         $razones = [];
-        $motor = fn(string $texto, ?string $dato = null) => [
+        $simEsc = !empty($entrada['escenario']['simulado']);
+        $motor = fn(string $texto, ?string $dato = null) => $simEsc ? [
+            'texto' => $texto, 'dato' => $dato, 'fuente' => $t('fuente_motor') . ' (' . $t('simulado') . ')', 'fecha' => null, 'enlace' => null, 'simulado' => true,
+        ] : [
             'texto' => $texto, 'dato' => $dato, 'fuente' => $t('fuente_motor'), 'fecha' => $hoyS, 'enlace' => null,
         ];
 
@@ -831,7 +956,7 @@ final class RotacionService
         // Evidencia: hasta 3 datos del estado y los datos de los cultivos distintos de la secuencia
         $ev = [];
         foreach (array_slice(self::razonesEstado($estado, $idioma), 0, 3) as $r) {
-            $ev[] = ['texto' => $r['texto'], 'fuente' => $r['fuente'], 'fecha' => $r['fecha'], 'enlace' => $r['enlace']];
+            $ev[] = ['texto' => $r['texto'], 'fuente' => $r['fuente'], 'fecha' => $r['fecha'], 'enlace' => $r['enlace'], 'simulado' => !empty($r['simulado'])];
         }
         foreach (array_slice(array_values(array_unique($seq)), 0, 2) as $s) {
             $ev[] = ['texto' => $t('evid_cultivo', ['cultivo' => self::nombre($s, $idioma), 'a' => $C[$s]['agua_necesaria'], 'e' => $C[$s]['tolera_encharcamiento']]),
@@ -1280,7 +1405,7 @@ final class RotacionService
             'durante' => $plan['durante'],
             'despues' => $plan['despues'],
             'reglas_fijas' => $PL['reglas_fijas'][$idioma],
-            'aviso' => $PL['aviso'][$idioma],
+            'aviso' => (!empty($entrada['escenario']['simulado']) ? self::t('plan_simulado', [], $idioma) . ' ' : '') . $PL['aviso'][$idioma],
             'generado_por' => 'plantilla',
         ];
     }
@@ -1296,6 +1421,12 @@ final class RotacionService
         $idioma = $idioma === 'en' ? 'en' : 'es';
         $p = is_array($entrada['parcela'] ?? null) ? $entrada['parcela'] : [];
         $clima = is_array($entrada['climatologia'] ?? null) ? $entrada['climatologia'] : null;
+
+        // Escenario de demostración: clave en texto ('actual', 'lluvias', 'crecida') o ya aplicado
+        if (!is_array($entrada['escenario'] ?? null)) {
+            $entrada = self::aplicarEscenario($entrada, (string) ($entrada['escenario'] ?? 'actual'), $idioma);
+        }
+        $esc = $entrada['escenario'];
 
         // Restricción por inundación: se calcula sola si no viene y hay climatología
         $restr = null;
@@ -1349,6 +1480,7 @@ final class RotacionService
             'hoy' => (string) ($entrada['hoy'] ?? ''),
             'idioma' => $idioma,
             'estado_hidrico' => $estado,
+            'escenario' => ['clave' => $esc['clave'], 'simulado' => (bool) $esc['simulado'], 'texto' => self::t('escenario_' . $esc['clave'], [], $idioma)],
             'restriccion' => $restr,
             'recomendacion' => $rec,
             'estrategias' => $est,

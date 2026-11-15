@@ -38,6 +38,7 @@ final class RestriccionService
         $n = 0;
         $m = 0;
         $ultima = null;
+        $dswxSim = false;
         $d = $entrada['dswx'] ?? null;
         if (is_array($d) && $d !== []) {
             foreach ($d as $x) {
@@ -56,6 +57,7 @@ final class RestriccionService
                     continue;
                 }
                 $m++;
+                $dswxSim = $dswxSim || !empty($x['simulado']);
                 if ((float) $x['pct_agua'] >= (float) $R['dswx']['pct_agua_min']) {
                     $n++;
                 }
@@ -70,7 +72,7 @@ final class RestriccionService
             $cat = $frec >= $X['dswx_persistente'] ? 'persistente' : ($frec >= $X['dswx_frecuente'] ? 'frecuente' : ($frec >= $X['dswx_algunas'] ? 'algunas' : null));
             if ($cat !== null) {
                 $puntos += $pts[$cat];
-                $razones[] = $mk($t('res_dswx', ['n' => $n, 'm' => $m, 'pct' => round(100 * $frec)]), "$n/$m", $t('fuente_dswx'), $ultima, $L['dswx']);
+                $razones[] = $mk($t('res_dswx', ['n' => $n, 'm' => $m, 'pct' => round(100 * $frec)]), "$n/$m", $t('fuente_dswx') . ($dswxSim ? ' (' . $t('simulado') . ')' : ''), $dswxSim ? null : $ultima, $dswxSim ? null : $L['dswx']) + ['simulado' => $dswxSim];
             }
         }
 
@@ -114,7 +116,8 @@ final class RestriccionService
             $u = (float) $sensor['umbral_desborde_cm'];
             if (is_numeric($sensor['nivel_agua_cm'] ?? null) && (float) $sensor['nivel_agua_cm'] >= $u) {
                 $puntos += $pts['sensor'];
-                $razones[] = $mk($t('res_sensor', ['v' => round((float) $sensor['nivel_agua_cm'], 1), 'u' => round($u, 1)]), (string) $sensor['nivel_agua_cm'], $t('fuente_sensor'), (string) ($sensor['ts'] ?? ''), null);
+                $ss = !empty($sensor['simulado']);
+                $razones[] = $mk($t('res_sensor', ['v' => round((float) $sensor['nivel_agua_cm'], 1), 'u' => round($u, 1)]), (string) $sensor['nivel_agua_cm'], $t('fuente_sensor') . ($ss ? ' (' . $t('simulado') . ')' : ''), $ss ? null : (string) ($sensor['ts'] ?? ''), null) + ['simulado' => $ss];
             }
             if ($sensorHist) {
                 $sobre = 0;
@@ -152,7 +155,7 @@ final class RestriccionService
         }
         $sensorSobre = false;
         foreach ($razones as $z) {
-            $sensorSobre = $sensorSobre || $z['fuente'] === $t('fuente_sensor');
+            $sensorSobre = $sensorSobre || str_starts_with($z['fuente'], $t('fuente_sensor'));
         }
         $nivel = $puntos >= $N['no_sembrar'] ? 'no_sembrar' : ($puntos >= $N['restringida'] ? 'restringida' : ($puntos >= $N['precaucion'] ? 'precaucion' : 'sin_restriccion'));
         $campana = false;
