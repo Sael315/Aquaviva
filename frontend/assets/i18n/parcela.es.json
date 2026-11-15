@@ -75,5 +75,15 @@
  "parcela.dato_radar": "Agua detectada por radar en {v} pasadas recientes",
  "parcela.dato_lluvia": "Lluvia: {v}",
  "ver.aviso_corto": "Propuesta a validar en campo; parcela de ejemplo.",
- "parcela.dato_radar_arroz": " (lámina de riego del arroz)"
+ "parcela.dato_radar_arroz": " (lámina de riego del arroz)",
+ "ia.titulo": "En palabras simples",
+ "ia.sello": "Generado con IA (Gemini)",
+ "ia.sello_no": "Plantilla sin IA",
+ "ia.cargando": "Redactando la explicación con IA…",
+ "ia.error": "La explicación con IA no está disponible ahora; la recomendación del motor sigue arriba.",
+ "ia.prepararse": "Para prepararse",
+ "ia.mas": "ventana, estrategias y avisos de datos",
+ "ia.ventana": "Mejor ventana",
+ "ia.estrategias": "Estrategias",
+ "ia.advertencias": "Avisos sobre los datos"
 }

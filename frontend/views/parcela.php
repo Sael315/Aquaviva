@@ -57,6 +57,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .vermas[open] > summary::after { transform:rotate(-135deg); }
   .vermas > summary:focus-visible { outline:2px solid #A9B67F; outline-offset:2px; border-radius:8px; }
   .tarjeta .vermas > summary:focus-visible { outline-color:#024B75; }
+  .ia-sello { display:inline-flex; align-items:center; gap:.4rem; min-height:32px; padding:2px 12px; border-radius:999px; background:#113348; color:#ECE2CC; font-size:.875rem; font-weight:600; }
+  .tarjeta-oscura .ia-sello { background:#ECE2CC; color:#113348; }
+  .ia-sello-no { background:transparent; color:inherit; border:1.5px dashed currentColor; font-weight:500; }
+  .tarjeta-oscura .ia-sello-no { background:transparent; color:#ECE2CC; }
   .aviso1 > summary { display:flex; align-items:center; gap:.5rem; min-height:44px; cursor:pointer; list-style:none; }
   .aviso1 > summary::-webkit-details-marker { display:none; }
   .aviso1-txt { min-width:0; flex:1 1 auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -218,6 +222,42 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </details>
       </section>
 
+      <!-- EN PALABRAS SIMPLES: análisis redactado por Gemini (o plantilla sin IA) -->
+      <section aria-labelledby="ia-t" x-show="!d.simulacion">
+        <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="ia-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('ia.titulo') ?></h2>
+            <span class="ia-sello" :class="esIa() ? '' : 'ia-sello-no'" x-show="ia"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+              <span x-text="esIa() ? t('ia.sello') : t('ia.sello_no')"></span></span>
+          </div>
+          <div x-show="iaCargando" role="status" aria-live="polite" class="mt-4">
+            <p class="text-base"><?= t('ia.cargando') ?></p>
+            <div class="mt-3 grid gap-2" aria-hidden="true"><div class="h-4 w-4/5 animate-pulse rounded bg-azul-900/10 motion-reduce:animate-none"></div><div class="h-4 w-3/5 animate-pulse rounded bg-azul-900/10 motion-reduce:animate-none"></div></div>
+          </div>
+          <p x-show="!iaCargando && iaError" x-cloak class="mt-4 text-base"><?= t('ia.error') ?></p>
+          <template x-if="!iaCargando && ia">
+            <div class="mt-4">
+              <p class="lectura text-lg leading-relaxed" x-text="ia.analisis.resumen"></p>
+              <p class="lectura mt-3 text-base leading-relaxed" x-show="ia.analisis.recomendacion_explicada" x-text="ia.analisis.recomendacion_explicada"></p>
+              <div class="mt-5" x-show="ia.analisis.prepararse && ia.analisis.prepararse.length">
+                <h3 class="font-display text-lg font-medium"><?= t('ia.prepararse') ?></h3>
+                <ul class="lectura mt-2 grid list-disc gap-1 pl-5 text-base leading-normal"><template x-for="x in ia.analisis.prepararse" :key="x"><li x-text="x"></li></template></ul>
+              </div>
+              <details class="vermas mt-4" x-show="ia.analisis.resumen_estrategias || ia.analisis.mejor_ventana_siembra || (ia.analisis.advertencias_de_datos || []).length">
+                <summary><?= t('ver.mas') ?>: <?= t('ia.mas') ?></summary>
+                <div class="lectura mt-2 grid gap-3 text-base leading-normal">
+                  <p x-show="ia.analisis.mejor_ventana_siembra"><span class="font-medium"><?= t('ia.ventana') ?>:</span> <span x-text="ia.analisis.mejor_ventana_siembra"></span></p>
+                  <p x-show="ia.analisis.resumen_estrategias"><span class="font-medium"><?= t('ia.estrategias') ?>:</span> <span x-text="ia.analisis.resumen_estrategias"></span></p>
+                  <div x-show="(ia.analisis.advertencias_de_datos || []).length"><p class="font-medium"><?= t('ia.advertencias') ?></p>
+                    <ul class="mt-1 list-disc pl-5"><template x-for="x in (ia.analisis.advertencias_de_datos || [])" :key="x"><li x-text="x"></li></template></ul></div>
+                </div>
+              </details>
+              <p class="mt-4 text-sm leading-normal"><span x-text="ia.etiqueta"></span><span x-show="ia.modelo" x-text="' · ' + ia.modelo"></span></p>
+            </div>
+          </template>
+        </div>
+      </section>
+
       <!-- 2. ¿POR QUÉ? -->
       <section aria-labelledby="porque-t" data-recorrido="2">
         <h2 id="porque-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.porque') ?></h2>
@@ -364,6 +404,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <section aria-labelledby="plan-t">
           <div class="tarjeta tarjeta-oscura p-6 sm:p-8">
             <h2 id="plan-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('p2.plan_titulo') ?></h2>
+            <p class="mt-3"><span class="ia-sello" :class="planIa() ? '' : 'ia-sello-no'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+              <span x-text="planIa() ? t('ia.sello') : t('ia.sello_no')"></span></span></p>
             <p class="mt-4"><span class="chip" :class="'atencion-' + d.plan_preparacion.nivel_atencion">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
               <span><?= t('p2.plan_nivel') ?>: <strong class="font-medium" x-text="d.plan_preparacion.nivel_texto || d.plan_preparacion.nivel_atencion"></strong></span></span></p>
@@ -372,7 +414,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <div class="rounded-2xl bg-arena p-6">
                   <h3 class="font-display text-lg font-medium" x-text="t('p2.plan_' + col)"></h3>
                   <ul class="mt-3 grid gap-3">
-                    <template x-for="(a, i) in (d.plan_preparacion[col] || [])" :key="i">
+                    <template x-for="(a, i) in planCol(col)" :key="i">
                       <li class="text-sm"><span class="font-medium" x-text="a.accion || a"></span>
                         <span class="block" x-show="a.por_que" x-text="a.por_que"></span>
                         <span class="mt-1 inline-block rounded-full border border-azul-900/40 px-2 py-0.5 text-sm" x-show="a.prioridad"><?= t('p2.plan_prioridad') ?>: <span x-text="a.prioridad"></span></span></li>
@@ -577,12 +619,6 @@ require AV_RAIZ . '/frontend/partials/header.php';
           </div>
         </div>
 
-        <!-- Huecos que siguen en construcción (no se inventan datos) -->
-        <h3 class="mt-12 font-display text-xl font-medium"><?= t('prox.titulo') ?></h3>
-        <ul class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <!-- TODO Fase 7: bloque IA (Gemini) con etiqueta «Generado con IA (Gemini)» -->
-          <li class="prox"><span class="prox-et"><?= t('prox.etiqueta') ?></span><?= t('prox.ia') ?></li>
-        </ul>
 
       </section>
 

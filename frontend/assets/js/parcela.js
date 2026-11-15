@@ -19,7 +19,7 @@
   window.parcelaVista = function (cfg) {
     return Object.assign({}, window.AvGantt.mixin(), {
       id: cfg.id, lang: cfg.lang, raiz: cfg.raiz, region: cfg.region,
-      cargando: true, error: false, calculando: false, d: null,
+      cargando: true, error: false, calculando: false, d: null, ia: null, iaCargando: false, iaError: false, _tkIa: 0,
       pron: null, errPron: false, nasa: null, errNasa: false,
       f: { cultivo_actual: '', ciclos: '', prioridad: '', riego: '', prioridades: [] },
       escenario: (window.avEscenario ? window.avEscenario() : 'actual'), baseF: null, ser: null, errSer: false, det: null, plan: { fecha: '', slug: '' },
@@ -34,6 +34,27 @@
           clearTimeout(self._deb); self.cargar();
         });
         this.cargar().then(function () { self.cargarExtra(); });
+      },
+      /* Análisis redactado por Gemini (api/ia). Solo con datos guardados: en «¿Y si…?» no se pide. */
+      cargarIa: function () {
+        var self = this, tk = ++this._tkIa;
+        if (this.d && this.d.simulacion) { this.ia = null; this.iaCargando = false; this.iaError = false; return; }
+        this.iaCargando = true; this.iaError = false;
+        fetch(this.api('api/ia', 'id=' + encodeURIComponent(this.id) + (this.escenario && this.escenario !== 'actual' ? '&escenario=' + encodeURIComponent(this.escenario) : '')), { headers: { Accept: 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (tk !== self._tkIa) return; if (!j || !j.ok) throw new Error('ia'); self.ia = j; })
+          .catch(function () { if (tk === self._tkIa) { self.iaError = true; self.ia = null; } })
+          .then(function () { if (tk === self._tkIa) self.iaCargando = false; });
+      },
+      esIa: function () { return !!(this.ia && this.ia.fuente === 'ia'); },
+      planIa: function () { return this.esIa() && !(this.d && this.d.simulacion) && !!(this.ia.analisis && this.ia.analisis.plan_preparacion); },
+      /* Plan de preparación: el personalizado por la IA si existe; si no, la plantilla del motor */
+      planCol: function (col) {
+        if (this.planIa()) {
+          var l = this.ia.analisis.plan_preparacion[col] || [];
+          if (l.length) return l.map(function (s) { return { accion: s }; });
+        }
+        return (this.d && this.d.plan_preparacion && this.d.plan_preparacion[col]) || [];
       },
       api: function (ruta, extra) {
         var q = 'route=' + ruta + '&lang=' + this.lang + (extra ? '&' + extra : '');
@@ -95,6 +116,7 @@
             if (tk !== self._tk) return;
             if (!x.ok || !x.j || !x.j.ok) throw new Error('api');
             self.d = x.j; self.error = false;
+            self.cargarIa();
             if (!x.j.simulacion && x.j.parcela && !self.baseF) {
               self.baseF = self.desdeParcela(x.j.parcela);
               self.f = self.desdeParcela(x.j.parcela);
@@ -383,7 +405,7 @@
       urlWhatsappPlan: function () {
         var pl = this.d && this.d.plan_preparacion; if (!pl) return '#';
         function lis(a) { return (a || []).slice(0, 3).map(function (x) { return '- ' + (x.accion || x); }).join('\n'); }
-        var txt = tt('p2.wa_plan', { parcela: this.d.parcela.nombre, nivel: pl.nivel_texto || pl.nivel_atencion || '', antes: lis(pl.antes), durante: lis(pl.durante), despues: lis(pl.despues), url: this.urlFicha() });
+        var txt = tt('p2.wa_plan', { parcela: this.d.parcela.nombre, nivel: pl.nivel_texto || pl.nivel_atencion || '', antes: lis(this.planCol('antes')), durante: lis(this.planCol('durante')), despues: lis(this.planCol('despues')), url: this.urlFicha() });
         if (this.esSim()) txt = tt('p2.wa_sim') + String.fromCharCode(10) + txt;
         return 'https://wa.me/?text=' + encodeURIComponent(txt);
       },
