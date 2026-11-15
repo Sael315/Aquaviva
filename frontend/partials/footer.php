@@ -48,6 +48,6 @@ $fuentesPie = [
     </div>
   </div>
 </footer>
-<?php require __DIR__ . '/recorrido.php'; ?>
+<?php require __DIR__ . '/recorrido.php'; require __DIR__ . '/gota.php'; ?>
 </body>
 </html>
