@@ -189,7 +189,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
                   <span class="block pl-6 text-sm" x-text="'<?= e(t('dash.p.ultima')) ?>: ' + lecturaProto(x)"></span></span>
                 <span class="dchip w-fit flex-none" :class="'dchip-' + claveProto(x)"><span x-text="nProto(x)"></span></span>
               </button>
-              <div x-show="abierto" x-cloak class="mt-4 grid gap-5 pl-0 sm:pl-6">
+              <div x-show="abierto" x-cloak class="mt-4 grid min-w-0 grid-cols-1 gap-5 pl-0 sm:pl-6">
                 <!-- EN VIVO -->
                 <div>
                   <p class="flex items-center gap-2 text-sm font-medium"><span class="dp-punto" :class="hayVivo ? 'dp-punto-on' : ''" aria-hidden="true"></span>
