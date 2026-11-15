@@ -36,7 +36,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
     <p class="text-base text-arena/90" x-text="fechaHoy()"><?= t('dash.titulo_pagina') ?></p>
     <h1 id="dash-h1" class="mt-3 max-w-3xl font-display text-[clamp(2rem,5vw,3.25rem)] font-light leading-[1.05]"><?= t('dash.pregunta') ?></h1>
     <p class="mt-4 max-w-[65ch] text-lg leading-normal"><?= t('dash.sub') ?></p>
-    <a href="<?= e(url('mapa', ['nueva' => '1'])) ?>" class="btn-pill btn-pill-claro mt-6"><?= t('pp.agregar') ?> <span aria-hidden="true">+</span></a>
+    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <a href="<?= e(url('mapa', ['nueva' => '1'])) ?>" class="btn-pill btn-pill-claro"><?= t('pp.agregar') ?> <span aria-hidden="true">+</span></a>
+      <a href="<?= e(url('mapa', ['reportar' => '1'])) ?>" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4"><?= t('rep.reportar_largo') ?></a>
+    </div>
   </section>
 
   <!-- Un solo aviso discreto -->

@@ -131,7 +131,8 @@ try {
     $db->rollBack();   // nada de esto queda en la base
 }
 $resto = $db->query("select (select count(*) from public.parcelas where nombre = 'Prueba seguridad') + (select count(*) from public.cultivos where slug like 'prueba_%')
-                          + (select count(*) from auth.users where email like '%@prueba.invalid') + (select count(*) from public.calibraciones)")->fetchColumn();
+                          + (select count(*) from auth.users where email like '%@prueba.invalid')
+                          + (select count(*) from public.calibraciones where creado_por in ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000f1'))")->fetchColumn();
 caso('0 filas de prueba tras deshacer', (int)$resto === 0);
 echo "\n$ok OK, $mal fallas\n";
 exit($mal ? 1 : 0);

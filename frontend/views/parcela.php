@@ -160,6 +160,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.200 18.800L4 20Z"/></svg>
             <?= t('parcela.whatsapp') ?><span x-show="esSim()" x-cloak> · <?= t('p2.sim_corto') ?></span></a>
           <p class="text-sm text-arena/90"><?= t('parcela.whatsapp_nota') ?></p>
+          <a x-show="!prueba" :href="raiz + '?route=mapa&reportar=1&p=' + id" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4"><?= t('rep.reportar_aqui') ?></a>
         </div>
 
         <details class="vermas mt-6" x-show="d.recomendacion.alternativas && d.recomendacion.alternativas.length || d.recomendacion.evitar && d.recomendacion.evitar.length">

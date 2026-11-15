@@ -15,6 +15,7 @@ $descripcion = t('mapa.descripcion');
 $headExtra = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">'
     . '<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>'
     . '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
+    . '<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>'
     . '<script defer src="' . e(asset('js/gestion.js')) . '"></script>'
     . '<script defer src="' . e(asset('js/mapa.js')) . '"></script>';
 
@@ -25,6 +26,7 @@ $cfg = [
     'calendario' => url('calendario'),
     'reglas' => url('api/reglas', ['lang' => av_lang()]),
     'prob' => url('api/probabilidad', ['lang' => av_lang()]),
+    'reportes' => url('api/reportes', ['lang' => av_lang()]),
     'reco' => url('api/recomendacion', ['lang' => av_lang()]),
     'prototipos' => url('prototipos'),
     'rios' => asset('geo/rios.geojson'),
@@ -255,6 +257,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <div class="mp-glass" role="group" aria-label="<?= e(t('mapa.fondo')) ?>">
             <button type="button" class="mp-tog" :aria-pressed="base === 'satelite'" @click="setBase(base === 'satelite' ? 'gris' : 'satelite')"><?= $ck ?><?= t('mapa.satelite') ?></button>
             <button type="button" class="mp-tog" x-show="aguaDisp" x-cloak :aria-pressed="agua" @click="setAgua(!agua)"><?= $ck ?><?= t('mapa.agua_radar_corto') ?></button>
+            <button type="button" class="mp-tog" :aria-pressed="verReportes" @click="alternarReportes()"><?= $ck ?><?= t('rep.capa') ?></button>
+            <button type="button" class="mp-tog" :aria-pressed="calor" @click="alternarCalor()"><?= $ck ?><?= t('rep.calor') ?></button>
           </div>
           <div class="mp-glass" role="group" aria-label="<?= e(t('mapa.selector_escala')) ?>">
             <button type="button" class="mp-tog" :aria-pressed="vista === 'regiones'" @click="setVista('regiones')"><?= $ck ?><?= t('mapa.v_regiones') ?></button>
@@ -280,6 +284,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <?php endforeach; ?>
           </div>
           <div class="mp-glass">
+            <button type="button" class="mp-tog mp-reportar" @click="abrirReporte(null)" :aria-pressed="!!repForm">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><path d="M12 7v4M12 13.5h.01"/></svg><?= t('rep.reportar') ?></button>
             <button type="button" class="mp-tog mp-agregar" @click="abrirForm(null)" :aria-pressed="!!form && !form.id">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('pp.agregar') ?></button>
           </div>
@@ -346,12 +352,139 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <div class="mp-cuerpo">
         <!-- PARCELA -->
         <div id="pan-parcela" role="tabpanel" aria-labelledby="tab-parcela" x-show="tab === 'parcela'">
-          <div x-show="!form && !localSel && !protoSel && !sel && !divSel && !(cultivo && capa === 'cultivos')">
+          <div x-show="!form && !localSel && !protoSel && !sel && !divSel && !repForm && !repSel && !zonaRep && !(cultivo && capa === 'cultivos')">
             <h2 class="font-display text-xl font-medium"><?= t('mapa.panel_vacio_t') ?></h2>
             <p class="mt-2 text-base leading-normal"><?= t('mapa.panel_vacio') ?></p>
             <button type="button" class="btn-pill btn-pill-claro mt-6 w-full" @click="abrirForm(null)"><?= t('pp.agregar') ?></button>
             <p class="mt-2 text-sm" x-text="esEquipo ? t('pp.agregar_nota_equipo') : t('pp.agregar_nota_visitante')"></p>
+            <button type="button" class="mt-4 inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="abrirReporte(null)"><?= t('rep.reportar_largo') ?></button>
+
+            <!-- Zonas con más reportes de inundación (últimos 30 días) -->
+            <div class="mp-card mt-6 text-base leading-normal">
+              <p class="font-medium"><?= t('rep.ranking_t') ?></p>
+              <p class="mt-1 text-sm" x-show="reportes && !reportes.ranking.length"><?= t('rep.ranking_vacio') ?></p>
+              <ol class="mt-2 grid gap-1">
+                <template x-for="(z, i) in (reportes ? reportes.ranking.slice(0, 6) : [])" :key="z.sector">
+                  <li><button type="button" class="flex min-h-[44px] w-full items-center justify-between gap-3 text-left" @click="verZonaRep(z)">
+                    <span><span class="font-medium" x-text="(i + 1) + '. ' + z.nombre"></span>
+                      <span class="block text-sm" x-text="t('rep.ranking_fila', {n: z.n, f: z.fuentes})"></span></span>
+                    <span class="flex-none text-sm font-medium" x-text="t('rep.tend_' + z.tendencia)"></span></button></li>
+                </template>
+              </ol>
+              <p class="mt-2 text-xs"><?= t('rep.no_verificado_largo') ?></p>
+            </div>
           </div>
+
+          <!-- REPORTAR (público, sin login) -->
+          <template x-if="repForm">
+            <div class="mp-form">
+              <div class="flex items-start justify-between gap-3">
+                <h2 class="font-display text-2xl font-medium"><?= t('rep.form_t') ?></h2>
+                <button type="button" class="mp-ico flex-none" @click="cerrarReporte()" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <template x-if="repOk">
+                <div class="mp-card mt-4 text-base leading-normal" role="status">
+                  <p class="font-medium"><?= t('rep.ok') ?></p>
+                  <p class="mt-1 text-sm" x-text="t('rep.ok_fotos', {n: repOk.fotos}) + (repOk.fallos ? ' ' + t('rep.ok_fallos', {n: repOk.fallos}) : '')"></p>
+                  <p class="mt-1 text-sm"><?= t('rep.no_verificado_largo') ?></p>
+                  <button type="button" class="btn-pill mt-4 w-full" @click="cerrarReporte()"><?= t('rep.listo') ?></button>
+                </div>
+              </template>
+              <form x-show="!repOk" class="mt-4 grid gap-5" @submit.prevent="enviarReporte()" novalidate>
+                <fieldset class="mp-card">
+                  <legend class="sr-only"><?= t('rep.lugar') ?></legend>
+                  <p class="font-medium"><?= t('rep.lugar') ?></p>
+                  <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button type="button" class="pill-toggle sobre-arena" :aria-pressed="marcando" @click="marcarRep()"><?= t('rep.marcar') ?></button>
+                    <button type="button" class="pill-toggle sobre-arena" @click="gpsRep()"><?= t('ges.usar_gps') ?></button>
+                  </div>
+                  <p class="mt-2 text-sm" x-text="repForm.lat !== null ? t('rep.lugar_ok', {la: repForm.lat, lo: repForm.lon}) : (repEstado === 'gps' ? t('ges.gps_buscando') : t('rep.lugar_falta'))"></p>
+                </fieldset>
+                <fieldset>
+                  <legend class="text-sm font-medium"><?= t('rep.estado') ?></legend>
+                  <div class="mt-2 grid grid-cols-2 gap-2">
+                    <template x-for="k in ['inundado', 'encharcado', 'humedo', 'seco']" :key="k">
+                      <button type="button" class="mp-tog" :aria-pressed="repForm.estado === k" @click="repForm.estado = k"><?= $ck ?><span x-text="t('rep.e.' + k)"></span></button>
+                    </template>
+                  </div>
+                </fieldset>
+                <label class="grid gap-1 text-sm font-medium"><?= t('rep.fecha') ?>
+                  <input class="campo text-base" type="date" x-model="repForm.fecha"></label>
+                <div>
+                  <p class="text-sm font-medium"><?= t('rep.fotos') ?></p>
+                  <label class="pill-toggle sobre-azul mt-2 cursor-pointer" x-show="repForm.fotos.length < 4">
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" @change="elegirFotos($event)"><?= t('rep.fotos_elegir') ?></label>
+                  <ul class="mt-2 flex flex-wrap gap-2">
+                    <template x-for="(f, i) in repForm.fotos" :key="f.url">
+                      <li class="relative"><img :src="f.url" alt="" class="h-20 w-20 rounded-xl object-cover">
+                        <button type="button" class="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full bg-arena text-azul-900" @click="quitarFoto(i)" :aria-label="t('rep.quitar_foto')">×</button></li>
+                    </template>
+                  </ul>
+                  <p class="mt-1 text-sm"><?= t('rep.fotos_nota') ?></p>
+                </div>
+                <label class="grid gap-1 text-sm font-medium"><?= t('rep.nota') ?>
+                  <textarea class="campo min-h-[88px] py-2 text-base" maxlength="280" x-model="repForm.nota"></textarea></label>
+                <details class="text-sm">
+                  <summary class="min-h-[44px] cursor-pointer py-2 font-medium"><?= t('rep.contacto_t') ?></summary>
+                  <div class="grid gap-3">
+                    <label class="grid gap-1"><?= t('rep.nombre') ?><input class="campo text-base" type="text" maxlength="80" x-model="repForm.nombre" autocomplete="name"></label>
+                    <label class="grid gap-1"><?= t('rep.contacto') ?><input class="campo text-base" type="text" maxlength="120" x-model="repForm.contacto" autocomplete="tel"></label>
+                    <p><?= t('rep.contacto_nota') ?></p>
+                  </div>
+                </details>
+                <p class="text-sm"><?= t('rep.publico_nota') ?></p>
+                <p class="rounded-2xl bg-tierra-700 px-4 py-3 text-sm text-arena" x-show="repError" x-text="repError" role="alert"></p>
+                <button type="submit" class="btn-pill btn-pill-claro w-full" :disabled="repEstado === 'enviando' || repEstado === 'fotos'"
+                        x-text="repEstado === 'enviando' ? t('rep.enviando') : (repEstado === 'fotos' ? t('rep.subiendo') : t('rep.enviar'))"></button>
+              </form>
+            </div>
+          </template>
+
+          <!-- UN REPORTE -->
+          <template x-if="repSel">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <span class="mp-rotulo"><?= t('rep.no_verificado') ?></span>
+                <button type="button" class="mp-ico flex-none" @click="repSel = null" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <h2 class="mt-3 font-display text-2xl font-medium" x-text="t('rep.e.' + repSel.estado)"></h2>
+              <p class="mt-1 text-sm" x-text="repSel.fecha + (repSel.sector_nombre ? ' · ' + repSel.sector_nombre : '')"></p>
+              <p class="mt-3 text-base leading-normal" x-show="repSel.nota" x-text="repSel.nota"></p>
+              <div class="mt-4 grid grid-cols-2 gap-2">
+                <template x-for="fid in repSel.fotos" :key="fid">
+                  <a :href="avReportes.foto(fid, 'full')" target="_blank" rel="noopener"><img :src="avReportes.foto(fid, 'mini')" alt="" class="aspect-[4/3] w-full rounded-xl object-cover" loading="lazy"></a>
+                </template>
+              </div>
+              <p class="mt-4 text-sm"><?= t('rep.no_verificado_largo') ?></p>
+            </div>
+          </template>
+
+          <!-- REPORTES DE UNA ZONA -->
+          <template x-if="zonaRep">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-sm"><?= t('rep.ranking_t') ?></p>
+                <button type="button" class="mp-ico flex-none" @click="zonaRep = null" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <h2 class="mt-1 font-display text-2xl font-medium" x-text="zonaRep.nombre"></h2>
+              <p class="mt-1 text-sm" x-text="t('rep.ranking_fila', {n: zonaRep.n, f: zonaRep.fuentes}) + ' · ' + t('rep.tend_' + zonaRep.tendencia)"></p>
+              <ul class="mt-4 grid gap-3">
+                <template x-for="x in repsZona" :key="x.id">
+                  <li class="mp-card text-sm leading-normal">
+                    <button type="button" class="w-full text-left" @click="verReporte(x)">
+                      <span class="font-medium" x-text="t('rep.e.' + x.estado) + ' · ' + x.fecha"></span>
+                      <span class="mt-1 block" x-show="x.nota" x-text="x.nota"></span>
+                      <span class="mt-2 flex gap-2" x-show="x.fotos.length"><template x-for="fid in x.fotos.slice(0, 3)" :key="fid"><img :src="avReportes.foto(fid, 'mini')" alt="" class="h-16 w-16 rounded-lg object-cover" loading="lazy"></template></span>
+                    </button>
+                  </li>
+                </template>
+              </ul>
+              <p class="mt-4 text-sm"><?= t('rep.no_verificado_largo') ?></p>
+            </div>
+          </template>
 
           <!-- AGREGAR / EDITAR PARCELA -->
           <template x-if="form">

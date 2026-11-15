@@ -220,3 +220,45 @@
     };
   };
 })();
+
+/* ---------- Reportes de agricultores: id de dispositivo y fotos comprimidas en el navegador ---------- */
+(function () {
+  'use strict';
+  /* Id aleatorio de este navegador (solo para el límite de envíos; el servidor lo guarda con HMAC) */
+  function dispositivo() {
+    var k = 'av_dispositivo_v1', v = null;
+    try { v = localStorage.getItem(k); } catch (e) { /* sin almacenamiento */ }
+    if (!v || !/^[a-zA-Z0-9-]{16,64}$/.test(v)) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      try { localStorage.setItem(k, v); } catch (e) { /* queda en memoria */ }
+    }
+    return v;
+  }
+  /* Comprime a JPEG ≤ 1600 px con canvas: el archivo nuevo NO lleva EXIF (ni el GPS oculto). El servidor lo vuelve a limpiar. */
+  function comprimir(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) { return Promise.reject(new Error('tipo')); }
+    if (file.size > 25 * 1024 * 1024) { return Promise.reject(new Error('grande')); }
+    var abrir = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }) : new Promise(function (ok, mal) {
+      var im = new Image(); im.onload = function () { ok(im); }; im.onerror = mal; im.src = URL.createObjectURL(file);
+    });
+    return abrir.then(function (im) {
+      var w = im.width, h = im.height, k = Math.min(1, 1600 / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      return new Promise(function (ok, mal) {
+        c.toBlob(function (b) { if (!b) { mal(new Error('canvas')); return; } ok(b.size > 5 * 1024 * 1024 ? null : b); }, 'image/jpeg', 0.8);
+      });
+    }).then(function (b) { if (!b) { throw new Error('grande'); } return b; });
+  }
+  function subirFoto(reporte, token, blob) {
+    var fd = new FormData();
+    fd.append('reporte', reporte); fd.append('token', token); fd.append('foto', blob, 'foto.jpg');
+    return fetch(window.avGestion.raiz('api/reportar_foto'), { method: 'POST', credentials: 'same-origin', body: fd })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, status: r.status, j: j }; }); })
+      .catch(function () { return { ok: false, status: 0, j: {} }; });
+  }
+  window.avReportes = { dispositivo: dispositivo, comprimir: comprimir, subirFoto: subirFoto,
+    ESTADOS: ['inundado', 'encharcado', 'humedo', 'seco'],
+    COLOR: { inundado: '#113348', encharcado: '#024B75', humedo: '#8FB8D1', seco: '#7F5D45' },
+    foto: function (id, t) { return window.avGestion.raiz('api/foto') + '?id=' + encodeURIComponent(id) + '&t=' + (t || 'mini'); } };
+})();

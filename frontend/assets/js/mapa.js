@@ -89,7 +89,7 @@
 
   window.mapaVista = function (cfg) {
     var cliente = null, temporizador = null;
-    var gBorrador = null, gLocales = null;   // dibujo de la parcela nueva · parcelas de prueba (solo este navegador)
+    var gBorrador = null, gLocales = null, gReportes = null, capaCalor = null;   // dibujo de la parcela nueva · parcelas de prueba (solo este navegador)
     var map = null, base = null, baseRef = null, rend = null, overlayAgua = null;
     var gReg = null, gSec = null, gPar = null, gProto = null, gRios = null;
     var marcas = {};   // id parcela -> marker
@@ -110,6 +110,8 @@
       locales: [], localSel: null, marcando: false, _marcarCb: null, MESES: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
       // Probabilidad de inundación (api/probabilidad): por parcela, sector y región
       prob: null, probCargando: false, probError: false, selDiv: null, PROB_TRAMOS: PROB_TRAMOS,
+      // Reportes de agricultores (públicos, sin login; no verificados)
+      reportes: null, verReportes: false, calor: false, repSel: null, zonaRep: null, repForm: null, repEstado: '', repError: '', repOk: null,
 
       /* ---------- ciclo de vida ---------- */
       init: function () {
@@ -131,7 +133,8 @@
         });
         if (window.avGestion) { this.locales = window.avGestion.locales.leer(); }
         if (new URLSearchParams(location.search).get('nueva') === '1') { this.$nextTick(function () { self.abrirForm(null); }); }
-        this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); self.cargarProb(); });
+        if (new URLSearchParams(location.search).get('reportar') === '1') { this._abrirReporte = true; }
+        this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); self.cargarProb(); self.cargarReportes(); });
       },
 
       leerUrl: function () {
@@ -140,6 +143,8 @@
         if (['regiones', 'sectores', 'parcelas'].indexOf(q.get('v')) >= 0) { this.vista = q.get('v'); }
         if (q.get('base') === 'satelite') { this.base = 'satelite'; }
         if (q.get('agua') === '1') { this.agua = true; }
+        if (q.get('reportes') === '1') { this.verReportes = true; }
+        if (q.get('calor') === '1') { this.verReportes = true; this.calor = true; }
         if (q.get('cultivo')) { this.cultivo = q.get('cultivo').replace(/[^a-z0-9_]/gi, ''); }
         var p = parseInt(q.get('p'), 10);
         if (p > 0) { this.selId = p; }
@@ -155,7 +160,9 @@
         q.set('capa', this.capa); q.set('v', this.vista);
         q.set('z', String(Math.round(map.getZoom() * 100) / 100));
         q.set('lat', c.lat.toFixed(4)); q.set('lng', c.lng.toFixed(4));
-        ['p', 'cultivo', 'base', 'agua'].forEach(function (k) { q.delete(k); });
+        ['p', 'cultivo', 'base', 'agua', 'reportes', 'calor', 'reportar', 'nueva'].forEach(function (k) { q.delete(k); });
+        if (this.verReportes) { q.set('reportes', '1'); }
+        if (this.calor) { q.set('calor', '1'); }
         if (this.selId) { q.set('p', this.selId); }
         if (this.cultivo && this.capa === 'cultivos') { q.set('cultivo', this.cultivo); }
         if (this.base !== 'gris') { q.set('base', this.base); }
@@ -184,6 +191,7 @@
         gProto = L.layerGroup().addTo(map);
         gLocales = L.layerGroup().addTo(map);
         gBorrador = L.layerGroup().addTo(map);
+        gReportes = L.layerGroup().addTo(map);
         // Renderizador SVG con patrones (trama) para saturado y limitaciones
         rend = L.svg({ pane: 'parcelas' }).addTo(map);
         var defs = '<defs>'
@@ -260,6 +268,7 @@
             self.alMover();
             if (self.selId && !self.sel) { self.selId = null; }
             if (self.selId) { self.resaltar(); }
+            if (self._abrirReporte) { self._abrirReporte = false; self.abrirReporte(self.sel); }
           });
         }).catch(function () { self.cargando = false; self.error = true; });
       },
@@ -480,7 +489,7 @@
       seleccionar: function (id, centrar) {
         if (this.dibujo.on || this.marcando) { return; }
         if (this.protoSel) { this.cerrarProto(true); }
-        this.form = null; this.localSel = null; this.selDiv = null;
+        this.form = null; this.localSel = null; this.selDiv = null; this.repSel = null; this.zonaRep = null; this.repForm = null;
         this.selId = id;
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
@@ -510,7 +519,7 @@
       seleccionarProto: function (pr) {
         var self = this;
         if (this.dibujo.on || this.marcando) { return; }
-        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null;
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null; this.repSel = null; this.zonaRep = null; this.repForm = null;
         this.protoSel = pr; this.sen = null; this.senError = false; this.vivo = vivoVacio();
         var cuerpo = document.querySelector('.mp-cuerpo'); if (cuerpo) { cuerpo.scrollTop = 0; }
         this.tab = 'parcela';
@@ -627,6 +636,132 @@
       },
       protoUrl: function () { return cfg.prototipos; },
 
+      /* ---------- reportes de agricultores ---------- */
+      cargarReportes: function () {
+        var self = this;
+        fetch(cfg.reportes, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.ok) { return; }
+          self.reportes = j; self.pintarReportes();
+        }).catch(function () { /* sin reportes: la capa queda vacía */ });
+      },
+      alternarReportes: function () { this.verReportes = !this.verReportes; if (!this.verReportes) { this.calor = false; } this.pintarReportes(); this.sincUrl(); },
+      alternarCalor: function () { this.calor = !this.calor; if (this.calor) { this.verReportes = true; } this.pintarReportes(); this.sincUrl(); },
+      pintarReportes: function () {
+        var self = this;
+        if (!map || !gReportes) { return; }
+        gReportes.clearLayers();
+        if (capaCalor) { map.removeLayer(capaCalor); capaCalor = null; }
+        if (!this.verReportes || !this.reportes) { return; }
+        var R = window.avReportes;
+        this.reportes.reportes.forEach(function (x) {
+          var m = L.circleMarker([x.lat, x.lon], { pane: 'proto', radius: 9, color: '#F6F1E4', weight: 2.5, fillColor: R.COLOR[x.estado] || '#5C6B73', fillOpacity: 1 });
+          var img = x.fotos.length ? '<img src="' + esc(R.foto(x.fotos[0], 'mini')) + '" alt="" width="120" height="90" loading="lazy" style="display:block;margin-top:6px;border-radius:8px;object-fit:cover">' : '';
+          m.bindTooltip('<strong>' + esc(t('rep.e.' + x.estado)) + '</strong> · ' + esc(x.fecha) + '<br><em>' + esc(t('rep.no_verificado')) + '</em>' + img, { direction: 'top' });
+          m.on('click', function () { self.verReporte(x); });
+          m.addTo(gReportes);
+        });
+        // Calor: solo reportes con agua (inundado/encharcado), últimos 30 días
+        if (this.calor && window.L && L.heatLayer) {
+          var pts = this.reportes.reportes.filter(function (x) { return x.estado === 'inundado' || x.estado === 'encharcado'; })
+            .map(function (x) { return [x.lat, x.lon, x.estado === 'inundado' ? 1 : 0.6]; });
+          capaCalor = L.heatLayer(pts, { pane: 'regiones', radius: 35, blur: 25, maxZoom: 15, minOpacity: 0.35,
+            gradient: { 0.2: '#8FB8D1', 0.5: '#3E7FA8', 0.8: '#024B75', 1: '#113348' } }).addTo(map);
+        }
+      },
+      verReporte: function (x) {
+        if (this.dibujo.on || this.marcando) { return; }
+        if (this.protoSel) { this.cerrarProto(true); }
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null; this.repForm = null; this.zonaRep = null;
+        this.repSel = x; this.tab = 'parcela';
+        if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
+        if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }
+      },
+      verZonaRep: function (z) {
+        if (this.protoSel) { this.cerrarProto(true); }
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null; this.repForm = null; this.repSel = null;
+        this.zonaRep = z; this.tab = 'parcela';
+        if (!this.verReportes) { this.verReportes = true; this.pintarReportes(); }
+        var f = this.datos && this.datos.sectores.features.filter(function (s) { return s.properties.slug === z.sector; })[0];
+        if (f && map) { map.fitBounds(L.geoJSON(f).getBounds(), { padding: [30, 30], maxZoom: 15 }); }
+        if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }
+      },
+      get repsZona() {
+        var z = this.zonaRep; if (!z || !this.reportes) { return []; }
+        return this.reportes.reportes.filter(function (x) { return x.sector === z.sector; });
+      },
+      abrirReporte: function (p) {
+        if (this.protoSel) { this.cerrarProto(true); }
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null; this.repSel = null; this.zonaRep = null;
+        var hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        this.repForm = { lat: null, lon: null, estado: '', fecha: hoy, nota: '', nombre: '', contacto: '', fotos: [] };
+        if (p && p._c) { this.repForm.lat = Math.round(p._c[0] * 1e5) / 1e5; this.repForm.lon = Math.round(p._c[1] * 1e5) / 1e5; this.pintarPuntoRep(); }
+        this.repError = ''; this.repOk = null; this.repEstado = '';
+        this.tab = 'parcela';
+        if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
+        if (!this.escritorio) { this.hoja = 'full'; }
+        var cuerpo = document.querySelector('.mp-cuerpo'); if (cuerpo) { cuerpo.scrollTop = 0; }
+      },
+      cerrarReporte: function () { this.repForm = null; this.repOk = null; if (gBorrador) { gBorrador.clearLayers(); } if (!this.escritorio) { this.hoja = 'med'; } },
+      marcarRep: function () {
+        var self = this;
+        this._marcarCb = function (la, lo) { self.repForm.lat = Math.round(la * 1e5) / 1e5; self.repForm.lon = Math.round(lo * 1e5) / 1e5; self.pintarPuntoRep(); };
+        this.marcando = true;
+        if (!this.escritorio) { this.hoja = 'min'; }
+      },
+      gpsRep: function () {
+        var self = this; this.repEstado = 'gps'; this.repError = '';
+        window.avGestion.gps(function (la, lo) {
+          self.repEstado = ''; self.repForm.lat = Math.round(la * 1e5) / 1e5; self.repForm.lon = Math.round(lo * 1e5) / 1e5; self.pintarPuntoRep();
+          if (map) { map.setView([la, lo], Math.max(map.getZoom(), 15)); }
+        }, function (m) { self.repEstado = ''; self.repError = m; });
+      },
+      pintarPuntoRep: function () {
+        if (!gBorrador || !this.repForm || this.repForm.lat === null) { return; }
+        gBorrador.clearLayers();
+        L.circleMarker([this.repForm.lat, this.repForm.lon], { pane: 'proto', radius: 11, color: '#113348', weight: 3, fillColor: '#ECE2CC', fillOpacity: 1 }).addTo(gBorrador);
+      },
+      elegirFotos: function (ev) {
+        var self = this, files = Array.prototype.slice.call(ev.target.files || [], 0, 4 - this.repForm.fotos.length);
+        this.repError = '';
+        files.forEach(function (f) {
+          window.avReportes.comprimir(f).then(function (b) {
+            if (self.repForm.fotos.length >= 4) { return; }
+            self.repForm.fotos.push({ blob: b, url: URL.createObjectURL(b), kb: Math.round(b.size / 1024) });
+          }).catch(function (e) { self.repError = t(e && e.message === 'grande' ? 'rep.err_grande' : 'rep.err_tipo'); });
+        });
+        ev.target.value = '';
+      },
+      quitarFoto: function (i) { var f = this.repForm.fotos.splice(i, 1)[0]; if (f) { URL.revokeObjectURL(f.url); } },
+      enviarReporte: function () {
+        var self = this, f = this.repForm;
+        this.repError = '';
+        if (f.lat === null) { this.repError = t('rep.err_lugar'); return; }
+        if (!f.estado) { this.repError = t('rep.err_estado'); return; }
+        this.repEstado = 'enviando';
+        window.avGestion.enviar('api/reportar', { lat: f.lat, lon: f.lon, estado: f.estado, fecha: f.fecha, nota: f.nota, nombre: f.nombre, contacto: f.contacto,
+          dispositivo: window.avReportes.dispositivo() }).then(function (r) {
+          if (!r.ok) {
+            self.repEstado = '';
+            self.repError = r.status === 429 ? t('rep.err_limite') : window.avGestion.mensajeError(r);
+            return;
+          }
+          var subidas = 0, fallos = 0, cola = f.fotos.slice();
+          var siguiente = function () {
+            if (!cola.length || !r.j.fotos_disponibles) {
+              self.repEstado = '';
+              self.repOk = { sector: r.j.sector, fotos: subidas, fallos: fallos + (r.j.fotos_disponibles ? 0 : cola.length) };
+              f.fotos.forEach(function (x) { URL.revokeObjectURL(x.url); });
+              self.cargarReportes(); self.cargarProb();
+              if (!self.verReportes) { self.verReportes = true; }
+              return;
+            }
+            self.repEstado = 'fotos';
+            window.avReportes.subirFoto(r.j.id, r.j.token, cola.shift().blob).then(function (x) { if (x.ok) { subidas++; } else { fallos++; } siguiente(); });
+          };
+          siguiente();
+        });
+      },
+
       /* ---------- probabilidad de inundación ---------- */
       cargarProb: function () {
         var self = this;
@@ -661,7 +796,7 @@
       seleccionarDiv: function (tipo, slug, limites) {
         if (this.dibujo.on || this.marcando) { return; }
         if (this.protoSel) { this.cerrarProto(true); }
-        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null;
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null; this.repSel = null; this.zonaRep = null; this.repForm = null;
         this.selDiv = { tipo: tipo, slug: slug, limites: limites };
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
@@ -705,7 +840,7 @@
       abrirForm: function (p) {
         var self = this;
         if (this.protoSel) { this.cerrarProto(true); }
-        this.selId = null; this.localSel = null; this.selDiv = null; this.formError = ''; this.formRes = null; this.formEstado = '';
+        this.selId = null; this.localSel = null; this.selDiv = null; this.repSel = null; this.zonaRep = null; this.repForm = null; this.formError = ''; this.formRes = null; this.formEstado = '';
         this.form = this.formVacio();
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
@@ -848,7 +983,7 @@
       verLocal: function (id) {
         if (this.dibujo.on || this.marcando) { return; }
         if (this.protoSel) { this.cerrarProto(true); }
-        this.selId = null; this.form = null;
+        this.selId = null; this.form = null; this.selDiv = null; this.repSel = null; this.zonaRep = null; this.repForm = null;
         this.localSel = window.avGestion.locales.una(id);
         this.tab = 'parcela';
         if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }

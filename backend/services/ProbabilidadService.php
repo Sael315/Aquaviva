@@ -182,14 +182,18 @@ final class ProbabilidadService
                     . ($real ? '' : ' · ' . $t('sensor_no_real')),
                 'fuente' => $t('fuente_sensor'), 'calibrado' => false];
         }
-        // Reportes de agricultores: dispositivos distintos con agua (inundado/encharcado), solo suben, con tope
-        $disp = [];
+        // Reportes de agricultores con agua (inundado/encharcado): solo suben, con tope. Fuentes distintas = el MENOR
+        // entre dispositivos distintos e IP distintas (el id de dispositivo lo inventa el navegador).
+        $disp = $ips = [];
         foreach ($reportes as $r) {
             if (in_array($r['estado'] ?? '', ['inundado', 'encharcado'], true)) {
                 $disp[(string)($r['dispositivo'] ?? $r['id'] ?? '')] = true;
+                if (!empty($r['ip'])) {
+                    $ips[(string)$r['ip']] = true;
+                }
             }
         }
-        $nRep = count($disp);
+        $nRep = $ips ? min(count($disp), count($ips)) : count($disp);
         if ($nRep > 0) {
             $aj['reportes'] = ['v' => self::tope((float)$C['reporte'] * $nRep, 0.0, $P['topes']['reportes'][1]),
                 'texto' => $t('v_reportes', ['n' => $nRep]), 'fuente' => $t('fuente_reportes'), 'calibrado' => false];
@@ -208,6 +212,32 @@ final class ProbabilidadService
         $factores[] = ['clave' => 'zona_baja', 'texto' => isset($entrada['nasadem']['percentil_altura_3km'])
             ? $t('v_zona_baja', ['p' => round((float)$entrada['nasadem']['percentil_altura_3km'])]) : $t('falta_relieve'),
             'puntos' => 0.0, 'fuente' => 'NASADEM', 'calibrado' => false, 'incluido' => true];
+
+        // Confianza cruzada con el radar: ¿la última pasada (≤ 12 días) vio agua donde los agricultores la reportan?
+        $cruce = null;
+        $ult = null;
+        foreach ($todas as $x) {
+            if (isset($x['pct_agua']) && (!$ult || $x['fecha'] > $ult['fecha'])) {
+                $ult = $x;
+            }
+        }
+        $nSeco = 0;
+        foreach ($reportes as $r) {
+            $nSeco += ($r['estado'] ?? '') === 'seco' ? 1 : 0;
+        }
+        if ($ult && (strtotime($hoy) - strtotime($ult['fecha'])) <= 12 * 86400) {
+            $radarAgua = (float)$ult['pct_agua'] >= $umbral;
+            if ($nRep > 0 && !$radarAgua) {
+                $cruce = $t('cruce_rep_si_radar_no', ['n' => $nRep, 'f' => $ult['fecha']]);
+            } elseif ($nRep > 0 && $radarAgua) {
+                $cruce = $t('cruce_coinciden', ['n' => $nRep, 'f' => $ult['fecha']]);
+            } elseif ($nSeco > 0 && $radarAgua) {
+                $cruce = $t('cruce_rep_seco_radar_si', ['n' => $nSeco, 'f' => $ult['fecha']]);
+            }
+        }
+        if ($cruce) {
+            $notas[] = $cruce;
+        }
 
         // Cultivo: arroz en ciclo (agua de riego) y perennes (el radar no ve bajo el dosel)
         $C2 = RotacionService::config('cultivos');
@@ -245,7 +275,7 @@ final class ProbabilidadService
                              'epoca' => ['k' => $ke, 'm' => $me], 'de_la_zona' => $zona],
             'base_pct' => round(100 * $base, 1), 'factores' => $factores, 'faltan' => $faltan, 'notas' => $notas,
             'confianza' => $conf, 'confianza_texto' => $t('conf_' . $conf), 'arroz_riego' => $arroz,
-            'reportes_7d' => $nRep, 'aviso' => $t('aviso'),
+            'reportes_7d' => $nRep, 'cruce' => $cruce, 'aviso' => $t('aviso'),
         ];
     }
 

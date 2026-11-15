@@ -14,8 +14,15 @@ require_once AV_RAIZ . '/backend/models/Geo.php';
 exigirMetodo('GET');
 $idioma = ($_GET['lang'] ?? 'es') === 'en' ? 'en' : 'es';
 $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Santo_Domingo')))->format('Y-m-d');
-$cache = sys_get_temp_dir() . '/av_prob_' . $idioma . '_' . intdiv(time(), 900) . '.json';
-if (!isset($_GET['fresco']) && is_file($cache)) {
+// Caché de 15 min; la clave incluye el último reporte visible (un reporte nuevo u ocultado se ve al momento)
+try {
+    $ultimoRep = (string)pdo()->query("select case when to_regclass('public.reportes_campo') is null then '0'
+        else (select coalesce(max(id), 0) || '-' || count(*) filter (where oculto) from public.reportes_campo) end")->fetchColumn();
+} catch (Throwable) {
+    $ultimoRep = 'x';
+}
+$cache = sys_get_temp_dir() . '/av_prob_' . $idioma . '_' . intdiv(time(), 900) . '_' . preg_replace('/[^0-9-]/', '', $ultimoRep) . '.json';
+if (is_file($cache)) {
     header('Content-Type: application/json; charset=utf-8');
     readfile($cache);
     exit;
@@ -29,7 +36,7 @@ function reportesCerca(PDO $db, float $lat, float $lon, float $km, int $dias): a
     if (!$hay) {
         return [];
     }
-    $todos ??= $db->query("select id, estado, dispositivo_hash as dispositivo, lat, lon, fecha from public.reportes_campo
+    $todos ??= $db->query("select id, estado, dispositivo_hash as dispositivo, ip_hash as ip, lat, lon, fecha from public.reportes_campo
                             where not oculto and fecha >= current_date - " . (int)$dias)->fetchAll();
     return array_values(array_filter($todos, function ($r) use ($lat, $lon, $km) {
         $d = sqrt((((float)$r['lat'] - $lat) * 110.574) ** 2 + (((float)$r['lon'] - $lon) * 111.32 * cos(deg2rad($lat))) ** 2);

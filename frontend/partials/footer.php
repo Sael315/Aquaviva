@@ -37,6 +37,7 @@ $fuentesPie = [
         <?php else: ?>
           <form method="post" action="<?= e(url('login', ['sig' => in_array($pagina ?? '', ['mapa', 'dashboard', 'prototipos', 'rotacion'], true) ? $pagina : 'mapa'])) ?>" class="mt-4 flex flex-wrap items-center gap-3 text-sm">
             <span><?= t('eq.sesion', ['c' => $avSesion['correo']]) ?></span>
+            <a href="<?= e(url('moderacion')) ?>" class="min-h-[44px] underline underline-offset-4"><?= t('mod.enlace') ?></a>
             <input type="hidden" name="accion" value="salir">
             <button type="submit" class="min-h-[44px] underline underline-offset-4"><?= t('eq.salir') ?></button>
           </form>

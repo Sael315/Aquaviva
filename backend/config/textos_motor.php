@@ -243,6 +243,9 @@ return [
     'pi_conf_alta' => 'Confianza alta',
     'pi_conf_media' => 'Confianza media',
     'pi_conf_baja' => 'Confianza baja',
+    'pi_cruce_rep_si_radar_no' => '{n} agricultores reportaron agua aquí esta semana; el radar no la detectó en su última pasada ({f}). Puede ser agua bajo el follaje o de menos de ~3 ha.',
+    'pi_cruce_coinciden' => '{n} agricultores reportaron agua aquí esta semana y el radar también la vio en su última pasada ({f}).',
+    'pi_cruce_rep_seco_radar_si' => '{n} reportes dicen «seco», pero el radar vio agua en su última pasada ({f}).',
     'pi_aviso' => 'Estimación con datos satelitales, del sensor y de reportes. No es un pronóstico oficial; ante peligro, siga a INDOMET y al COE.',
 ],
 
@@ -467,6 +470,9 @@ return [
     'pi_conf_alta' => 'High confidence',
     'pi_conf_media' => 'Medium confidence',
     'pi_conf_baja' => 'Low confidence',
+    'pi_cruce_rep_si_radar_no' => '{n} farmers reported water here this week; the radar did not detect it on its last pass ({f}). It may be water under the canopy or smaller than ~3 ha.',
+    'pi_cruce_coinciden' => '{n} farmers reported water here this week and the radar also saw it on its last pass ({f}).',
+    'pi_cruce_rep_seco_radar_si' => '{n} reports say “dry”, but the radar saw water on its last pass ({f}).',
     'pi_aviso' => 'Estimate from satellite, sensor and report data. Not an official forecast; in danger, follow INDOMET and the COE.',
 ],
 ];
