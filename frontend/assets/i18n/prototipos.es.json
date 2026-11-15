@@ -63,5 +63,8 @@
  "proto.rec4_t": "Satélite y sensor",
  "proto.rec4_x": "Explica por qué el sensor complementa al radar.",
  "proto.ver_mas": "Ver más",
- "proto.mq_espera": "Broker en línea · el sensor aún no envía datos"
+ "proto.mq_espera": "Broker en línea · el sensor aún no envía datos",
+ "proto.sin_eco": "sin eco del sensor",
+ "proto.ultima_guardada": "Última lectura guardada",
+ "proto.calibracion": "calibración pendiente (falta medir la altura de montaje y el umbral en el sitio)"
 }

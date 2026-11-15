@@ -24,7 +24,8 @@ try {
     foreach ($protos as &$p) {
         $st->execute([':id' => $p['id']]);
         $lecturas[$p['codigo']] = array_map(fn($l) => [
-            'ts' => $l['ts'], 'distancia_cm' => (float)$l['distancia_cm'], 'nivel_agua_cm' => (float)$l['nivel_agua_cm'],
+            'ts' => $l['ts'], 'distancia_cm' => $l['distancia_cm'] !== null ? (float)$l['distancia_cm'] : null,
+            'nivel_agua_cm' => $l['nivel_agua_cm'] !== null ? (float)$l['nivel_agua_cm'] : null,
             'temperatura_c' => $l['temperatura_c'] !== null ? (float)$l['temperatura_c'] : null,
             'humedad_rel' => $l['humedad_rel'] !== null ? (float)$l['humedad_rel'] : null, 'fuente' => $l['fuente']], array_reverse($st->fetchAll()));
         $p['activo'] = (bool)$p['activo'];

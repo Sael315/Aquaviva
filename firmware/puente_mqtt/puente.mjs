@@ -47,7 +47,8 @@ function enRango(campo, v) {
 const hora = () => new Date().toLocaleTimeString("es-DO");
 
 async function enviar(d) {
-  if (d.distancia === null) { console.warn(`${hora()} ✗ sin distancia válida en la ventana, no se guarda`); return; }
+  // Distancia 999 (sin eco) o fuera de 2–400 cm: se guarda igual con la distancia vacía (la RPC la deja en null).
+  if (d.distancia === null && d.temperatura === null && d.humedad === null) { console.warn(`${hora()} ✗ ventana sin datos válidos, no se guarda`); return; }
 
   const cuerpo = {
     p_codigo: CODIGO,
@@ -67,7 +68,7 @@ async function enviar(d) {
         body: JSON.stringify(cuerpo),
       });
       if (r.ok) {
-        console.log(`${hora()} ✓ ${CODIGO}  dist=${d.distancia} cm  temp=${d.temperatura ?? "—"} °C  hum=${d.humedad ?? "—"} %`);
+        console.log(`${hora()} ✓ ${CODIGO}  dist=${d.distancia ?? "sin eco"}${d.distancia === null ? "" : " cm"}  temp=${d.temperatura ?? "—"} °C  hum=${d.humedad ?? "—"} %`);
         return;
       }
       const txt = await r.text();

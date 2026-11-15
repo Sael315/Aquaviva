@@ -129,6 +129,19 @@ require AV_RAIZ . '/frontend/partials/header.php';
               <?= t('proto.sin_verificar') ?></span>
           </div>
 
+          <!-- Última lectura guardada -->
+          <template x-if="ultima(p)">
+            <div class="mt-4 rounded-2xl bg-arena p-4">
+              <p class="text-sm"><?= t('proto.ultima_guardada') ?> · <span x-text="fecha(ultima(p).ts)"></span></p>
+              <dl class="mt-2 grid grid-cols-3 gap-2 text-sm">
+                <div><dt><?= t('proto.distancia') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).distancia_cm === null ? t('proto.sin_eco') : ultima(p).distancia_cm + ' cm'"></dd></div>
+                <div><dt><?= t('proto.temperatura') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).temperatura_c === null ? '—' : ultima(p).temperatura_c + ' °C'"></dd></div>
+                <div><dt><?= t('proto.humedad') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).humedad_rel === null ? '—' : ultima(p).humedad_rel + ' %'"></dd></div>
+              </dl>
+              <p class="mt-2 text-sm" x-show="!p.ubicacion_verificada"><strong class="font-medium"><?= t('proto.nivel') ?>:</strong> <?= t('proto.calibracion') ?></p>
+            </div>
+          </template>
+
           <h3 class="mt-6 font-display text-lg font-medium"><?= t('proto.guardadas') ?></h3>
           <template x-if="!lecturas(p).length">
             <p class="mt-1 rounded-2xl border border-dashed border-azul-900/40 p-3 text-sm"><strong class="font-medium"><?= t('proto.vacio') ?></strong> <?= t('proto.vacio_t') ?></p>
@@ -140,7 +153,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
               <details class="mt-2 text-sm">
                 <summary class="min-h-[44px] cursor-pointer py-2"><?= t('proto.tabla') ?></summary>
                 <ul class="grid gap-1">
-                  <template x-for="l in lecturas(p).slice(0, 10)" :key="l.ts"><li x-text="fecha(l.ts) + ' · ' + t('proto.distancia') + ' ' + l.distancia_cm + ' cm'"></li></template>
+                  <template x-for="l in lecturas(p).slice(0, 10)" :key="l.ts"><li x-text="fecha(l.ts) + ' · ' + t('proto.distancia') + ' ' + (l.distancia_cm === null ? t('proto.sin_eco') : l.distancia_cm + ' cm') + (l.temperatura_c !== null ? ' · ' + l.temperatura_c + ' °C' : '') + (l.humedad_rel !== null ? ' · ' + l.humedad_rel + ' %' : '')"></li></template>
                 </ul>
               </details>
             </div>

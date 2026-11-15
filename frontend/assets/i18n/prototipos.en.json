@@ -63,5 +63,8 @@
  "proto.rec4_t": "Satellite and sensor",
  "proto.rec4_x": "Explains why the sensor complements the radar.",
  "proto.ver_mas": "See more",
- "proto.mq_espera": "Broker online · the sensor has not sent data yet"
+ "proto.mq_espera": "Broker online · the sensor has not sent data yet",
+ "proto.sin_eco": "no sensor echo",
+ "proto.ultima_guardada": "Last saved reading",
+ "proto.calibracion": "calibration pending (mounting height and threshold not yet measured on site)"
 }

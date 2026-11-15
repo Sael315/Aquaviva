@@ -62,9 +62,9 @@ final class Repositorio
     public static function sensor(int $parcelaId): ?array
     {
         $st = pdo()->prepare(
-            'select v.codigo, v.nivel_agua_cm, v.umbral_desborde_cm, v.ts, v.fuente, p.ubicacion_verificada, p.activo
-               from public.v_ultima_lectura v join public.prototipos p on p.id = v.prototipo_id
-              where v.parcela_id = :p order by v.ts desc limit 1'
+            'select p.codigo, l.nivel_agua_cm, p.umbral_desborde_cm, l.ts, l.fuente, p.ubicacion_verificada, p.activo
+               from public.lecturas l join public.prototipos p on p.id = l.prototipo_id
+              where p.parcela_id = :p and l.nivel_agua_cm is not null order by l.ts desc limit 1'
         );
         $st->execute([':p' => $parcelaId]);
         $f = $st->fetch();

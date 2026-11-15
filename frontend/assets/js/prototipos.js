@@ -51,6 +51,7 @@
         return isNaN(d) ? t('proto.sin_conexion_reg') : d.toLocaleString(window.AV_LANG === 'en' ? 'en-US' : 'es-DO', { dateStyle: 'medium', timeStyle: 'short' });
       },
       fichaUrl: function (id) { return cfg.ficha + (cfg.ficha.indexOf('?') >= 0 ? '&' : '?') + 'id=' + encodeURIComponent(id); },
+      ultima: function (p) { var l = this.lecturas(p); return l.length ? l[l.length - 1] : null; },
       lecturas: function (p) { return (this.datos && this.datos.lecturas && this.datos.lecturas[p.codigo]) || []; },
 
       /* ---------- gráfico de lecturas guardadas ---------- */
