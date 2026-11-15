@@ -186,7 +186,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
     .mp-escena:fullscreen .mp-panel, .mp-escena.mp-sim .mp-panel { z-index:60; }
     .mp-aviso { bottom: calc(6.25rem + 8px); font-size:.875rem; padding:4px 12px; }
     #mapa-el .leaflet-bottom { margin-bottom: calc(6.25rem + 64px); }
-    body:has(main.vista-mapa) .rec-fab { bottom: calc(6.25rem + 64px); }
+    body:has(main.vista-mapa) .rec-fab { top: calc(var(--mp-top, 88px) + 120px); bottom: auto; }
     body.vista-app main.vista-mapa + footer { margin-bottom:6.5rem; }
   }
   @media (prefers-reduced-motion: reduce) { .mp-panel, .m-pin { transition:none !important; } }
