@@ -60,7 +60,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   $avVideoId = '9FFlu_jPYh4';   // https://www.youtube.com/watch?v=9FFlu_jPYh4
   ?>
   <section class="seccion bg-arena" id="sobre-aquaviva">
-    <div class="contenedor grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+    <div class="contenedor grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-12">
       <div>
         <h2 class="font-display text-sm font-medium text-tierra-700"><?= t('sobre.etiqueta') ?></h2>
         <figure class="mt-6 inline-block">
