@@ -132,17 +132,17 @@ foreach ($parcelas as $id => $p) {
 chk(count(array_unique($firmas)) >= 4, 'las 9 parcelas NO dan todas lo mismo (firmas distintas: ' . count(array_unique($firmas)) . ')');
 
 // (e2) con IMERG sí se rotula IMERG, y POWER nunca se llama IMERG
-$e = entrada($parcelas, $fx, 3);
+$e = entrada($parcelas, $fx, 5);
 $e['lluvia']['fuente'] = 'IMERG';
 $ri = RotacionService::estadoHidrico($e);
 $lluviaInd = array_values(array_filter($ri['indicadores'], static fn($i) => $i['clave'] === 'lluvia'))[0];
 chk(str_contains($lluviaInd['fuente'], 'IMERG'), 'con lluvia.fuente=IMERG el indicador dice IMERG');
 
-// (a) Arroz en ciclo (parcela 3, sembrada 2026-07-25) con agua → regla del arroz
-$e3 = entrada($parcelas, $fx, 3);
+// (a) Arroz en ciclo (parcela 5 (parcela mixta), sembrada 2026-09-05) con agua → regla del arroz
+$e3 = entrada($parcelas, $fx, 5);
 $s3 = RotacionService::estadoHidrico($e3);
 $d3 = array_values(array_filter($s3['indicadores'], static fn($i) => $i['clave'] === 'dswx_persistencia'))[0] ?? null;
-chk($s3['arroz_en_ciclo'] === true && $s3['regla_arroz_aplicada'] === true, '(a) parcela 3: arroz en ciclo y regla del arroz aplicada');
+chk($s3['arroz_en_ciclo'] === true && $s3['regla_arroz_aplicada'] === true, '(a) parcela 5: arroz en ciclo y regla del arroz aplicada');
 chk($d3 !== null && $d3['subindice'] === 0.0 && $d3['peso'] > 0, '(a) DSWx cuenta para la cobertura con subíndice 0');
 chk($d3 !== null && str_contains((string) $d3['nota'], 'lámina de riego'), '(a) nota «lámina de riego» presente');
 chk(!$s3['encharcamiento_recurrente'], '(a) el agua del arroz en ciclo no es encharcamiento recurrente');
@@ -158,16 +158,20 @@ $e3d['sensor'] = ['nivel_agua_cm' => 160, 'umbral_desborde_cm' => 150, 'ts' => '
 $s3d = RotacionService::estadoHidrico($e3d);
 chk($s3d['regla_arroz_aplicada'] === true && $s3d['cobertura'] === $s3['cobertura'], '(a) sensor sin ubicación verificada no pesa ni rompe la regla');
 
-// (b) Arroz fuera de ciclo (parcela 7, 4 ciclos). Con sus datos reales y con agua recurrente (dswx de la parcela 5)
+// (b) Arroz fuera de ciclo (parcela 5 con su última siembra el 2026-06-01 y 4 ciclos seguidos; datos reales de la 5 y de la 9)
 $buenas = ['habichuela', 'caupi', 'gandul', 'mucuna', 'barbecho'];
-$r7 = $res[7];
-chk(!$r7['estado_hidrico']['arroz_en_ciclo'], '(b) parcela 7: fuera de ciclo de arroz');
-chk($r7['recomendacion']['cultivo_sugerido'] !== 'arroz' || count($r7['recomendacion']['avisos']) > 1, '(b) parcela 7: no sugiere más arroz sin advertir');
-chk(in_array($r7['recomendacion']['cultivo_sugerido'], $buenas, true), '(b) parcela 7: propone leguminosa, cobertura o barbecho (propone: ' . $r7['recomendacion']['cultivo_sugerido'] . ')');
-$e7 = entrada($parcelas, $fx, 7);
-$e7['dswx'] = $fx['5']['dswx']; // agua recurrente (datos reales de la parcela 5)
+$e7 = entrada($parcelas, $fx, 5);
+$e7['parcela']['fecha_siembra'] = '2026-06-01';
+$e7['parcela']['ciclos_mismo_cultivo'] = 4;
+$e7['parcela']['rotacion_actual'] = ['arroz', 'arroz', 'arroz', 'arroz'];
+$r7 = RotacionService::analizar($e7, 'es');
+chk(!$r7['estado_hidrico']['arroz_en_ciclo'], '(b) arroz de 4 ciclos: fuera de ciclo de arroz');
+chk($r7['recomendacion']['cultivo_sugerido'] !== 'arroz' || count($r7['recomendacion']['avisos']) > 1, '(b) no sugiere más arroz sin advertir');
+chk(in_array($r7['recomendacion']['cultivo_sugerido'], $buenas, true), '(b) propone leguminosa, cobertura o barbecho (propone: ' . $r7['recomendacion']['cultivo_sugerido'] . ')');
+$e7['dswx'] = $fx['9']['dswx']; // otra serie real con agua recurrente
 $r7w = RotacionService::analizar($e7, 'es');
-echo '   (b) parcela 7 con agua recurrente: ' . $r7w['estado_hidrico']['estado'] . ' ' . $r7w['estado_hidrico']['indice'] . ' -> ' . $r7w['recomendacion']['cultivo_sugerido'] . ' | avisos: ' . count($r7w['recomendacion']['avisos']) . "\n";
+echo '   (b) arroz x4 fuera de ciclo con agua recurrente: ' . $r7w['estado_hidrico']['estado'] . ' ' . $r7w['estado_hidrico']['indice'] . ' -> ' . $r7w['recomendacion']['cultivo_sugerido'] . ' | avisos: ' . count($r7w['recomendacion']['avisos']) . "
+";
 chk($r7w['recomendacion']['cultivo_sugerido'] !== 'arroz' || stripos($tj($r7w['recomendacion']['avisos']), 'arroz') !== false, '(b) con agua recurrente: no arroz sin advertir');
 chk(in_array($r7w['recomendacion']['cultivo_sugerido'], $buenas, true), '(b) con agua recurrente: leguminosa, cobertura o barbecho (propone: ' . $r7w['recomendacion']['cultivo_sugerido'] . ')');
 
@@ -204,6 +208,38 @@ foreach ([4, 6] as $id) {
         }
     }
 }
+
+// (c2) Regla de perennes: el agua DSWx es «vegetación inundada» (incierta bajo dosel). Parcelas 1, 3 y 7 con sus datos reales
+foreach ([1, 3, 7] as $id) {
+    $ep = entrada($parcelas, $fx, $id);
+    $sp = RotacionService::estadoHidrico($ep);
+    $dsw = array_values(array_filter($sp['indicadores'], static fn($i) => $i['clave'] === 'dswx_persistencia'))[0] ?? null;
+    chk($dsw !== null && $sp['regla_perenne_dswx'] === ($dsw['subindice'] > 0 || str_contains((string) $dsw['nota'], 'plátano o guineo')), "(c2) parcela $id: regla de perennes coherente con el indicador");
+    if ($sp['regla_perenne_dswx']) {
+        [$n, $m] = array_map('intval', explode(' de ', $dsw['valor']));
+        chk(abs($dsw['subindice'] - round(0.5 * $n / $m, 2)) < 0.011, "(c2) parcela $id: el subíndice del agua DSWx pesa la mitad ({$dsw['subindice']})");
+        chk($sp['confianza'] !== 'alta', "(c2) parcela $id: la confianza no pasa de media");
+        chk(!$sp['encharcamiento_recurrente'] && $sp['alerta_encharcamiento'] === null, "(c2) parcela $id: el agua DSWx sola no es encharcamiento recurrente");
+        chk(str_contains((string) $dsw['nota'], 'riego por inundación o humedal'), "(c2) parcela $id: nota explica riego por inundación o humedal");
+    }
+    // Con sensor verificado sobre el umbral la regla NO se aplica
+    $es = $ep;
+    $es['sensor'] = ['nivel_agua_cm' => 170, 'umbral_desborde_cm' => 150, 'ts' => 'x', 'ubicacion_verificada' => true];
+    chk(RotacionService::estadoHidrico($es)['regla_perenne_dswx'] === false, "(c2) parcela $id: con sensor verificado sobre umbral la regla de perennes no se aplica");
+    // Con escenario simulado tampoco
+    $ec = RotacionService::analizar($ep + ['escenario' => 'crecida'], 'es');
+    chk($ec['estado_hidrico']['regla_perenne_dswx'] === false && $ec['recomendacion']['accion'] === 'renovar', "(c2) parcela $id: en escenario crecida la regla no se aplica y la plantación pasa a renovar");
+}
+// Agua de la 5 puesta en un guineo, sin sensor: pesa la mitad; con sensor sobre umbral sí lleva a renovar
+$ep = entrada($parcelas, $fx, 4);
+$ep['dswx'] = $fx['5']['dswx'];
+$sa = RotacionService::estadoHidrico($ep);
+$ep['sensor'] = ['nivel_agua_cm' => 170, 'umbral_desborde_cm' => 150, 'ts' => 'x', 'ubicacion_verificada' => true];
+$sb = RotacionService::estadoHidrico($ep);
+chk($sa['regla_perenne_dswx'] && $sa['dswx_perenne_incierto'] && $sb['indice'] > $sa['indice'] && $sb['encharcamiento_recurrente'], '(c2) guineo con agua: sin sensor pesa la mitad; con sensor sobre umbral sube y es recurrente');
+$ra = RotacionService::analizar(array_merge(entrada($parcelas, $fx, 4), ['dswx' => $fx['5']['dswx']]), 'es')['recomendacion'];
+chk(stripos($tj($ra['avisos']), 'confirmar en campo') !== false && stripos($tj($ra['avisos']), 'plantación') !== false, '(c2) aviso de la plantación redactado como revisar drenaje y confirmar en campo');
+chk($ra['accion'] !== 'renovar', '(c2) el agua incierta por sí sola no manda a renovar la plantación');
 
 // Pronóstico fuerte → esperar
 $ef = entrada($parcelas, $fx, 9);

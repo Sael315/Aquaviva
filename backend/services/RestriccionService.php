@@ -159,19 +159,23 @@ final class RestriccionService
         }
         $nivel = $puntos >= $N['no_sembrar'] ? 'no_sembrar' : ($puntos >= $N['restringida'] ? 'restringida' : ($puntos >= $N['precaucion'] ? 'precaucion' : 'sin_restriccion'));
         $campana = false;
-        if ($estimadas && in_array($nivel, ['restringida', 'no_sembrar'], true) && !($zbBaja && $climaExtrema) && !$sensorSobre) {
+        $perenneDswx = !empty(RotacionService::config('cultivos')[(string) ($p['cultivo_actual'] ?? '')]['perenne']) && !$dswxSim && !$sensorSobre;
+        if (($estimadas || $perenneDswx) && in_array($nivel, ['restringida', 'no_sembrar'], true) && !($zbBaja && $climaExtrema) && !$sensorSobre) {
             // Con arroz en el historial, el agua fuera del ciclo declarado puede ser otra campaña de arroz (riego)
             $nivel = 'precaucion';
             $campana = true;
-        } elseif ($estimadas && $n > 0 && $nivel !== 'sin_restriccion' && $m >= 3) {
+        } elseif (($estimadas || $perenneDswx) && $n > 0 && $nivel !== 'sin_restriccion' && $m >= 3) {
             $campana = true;
         }
+        if ($perenneDswx && $n > 0 && $m >= 3) {
+            $faltan[] = $t('res_falta_confirmar_campo');
+        }
         $conf = $m >= $X['confianza_pasadas']['alta'] ? 'alta' : ($m >= $X['confianza_pasadas']['media'] ? 'media' : 'baja');
-        if ($estimadas && $conf === 'alta') {
+        if (($estimadas || ($perenneDswx && $n > 0)) && $conf === 'alta') {
             $conf = 'media';
         }
         if ($campana) {
-            array_unshift($razones, $mk($t('res_campana_arroz'), "$n/$m", $t('fuente_dswx'), $ultima, $L['dswx']));
+            array_unshift($razones, $mk($t($perenneDswx ? 'res_campana_perenne' : 'res_campana_arroz'), "$n/$m", $t('fuente_dswx'), $ultima, $L['dswx']));
         }
         if ($razones === []) {
             $razones[] = $mk($t('res_sin_senales'), '0', $t('fuente_motor'), $hoy, null);

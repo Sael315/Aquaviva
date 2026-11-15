@@ -120,6 +120,23 @@ final class RotacionService
         return $entrada;
     }
 
+    /**
+     * Avisos de calidad de los datos de la parcela.
+     * @return array{parcela_mixta:bool,avisos:list<string>}
+     */
+    private static function calidadDatos(array $p, array $estado, string $idioma): array
+    {
+        $avisos = [];
+        $mixta = stripos((string) ($p['nombre'] ?? ''), 'parcela mixta') !== false;
+        if ($mixta) {
+            $avisos[] = self::t('calidad_mixta', [], $idioma);
+        }
+        if (!empty($estado['regla_perenne_dswx'])) {
+            $avisos[] = self::t('calidad_dswx_perenne', [], $idioma);
+        }
+        return ['parcela_mixta' => $mixta, 'avisos' => $avisos];
+    }
+
     /** Acceso de solo lectura a la configuración (cultivos, etapas, reglas, textos). */
     public static function config(string $nombre): array
     {
@@ -251,6 +268,9 @@ final class RotacionService
         $l30 = $lluvia ? self::num($lluvia['lluvia_30d'] ?? null) : null;
         $lExtrema = (!empty($pron['regla_esperar'])) || ($l7 !== null && $l7 >= (float) $R['lluvia']['extrema_7d_mm']);
         $arrozRiego = $enCiclo && !$sSupera && !$lExtrema;
+        // Perennes: el agua del radar es «vegetación inundada» (incierta bajo dosel); salvo sensor sobre umbral o escenario simulado
+        $perenneDswx = !empty(self::cfg()['cultivos'][(string) ($p['cultivo_actual'] ?? '')]['perenne']) && !$sSupera && empty($entrada['escenario']['simulado']);
+        $reglaPerenne = false;
 
         $ind = [];
         $sim = [];
@@ -279,8 +299,9 @@ final class RotacionService
                 }
                 $dswxN = $n;
                 $dswxM = $m;
-                $sub = $arrozRiego ? 0.0 : $n / $m;
-                $nota = $arrozRiego ? $t('nota_arroz_ciclo') : ($enCiclo ? $t('nota_arroz_excepcion') : null);
+                $reglaPerenne = $perenneDswx && $n > 0;
+                $sub = $arrozRiego ? 0.0 : ($perenneDswx ? (float) $R['perenne_dswx']['factor'] : 1.0) * $n / $m;
+                $nota = $arrozRiego ? $t('nota_arroz_ciclo') : ($enCiclo ? $t('nota_arroz_excepcion') : ($reglaPerenne ? $t('nota_perenne_dswx') : null));
                 $f = (string) ($ult[$m - 1]['fecha'] ?? '');
                 $fechas['dswx_persistencia'] = $f;
                 foreach ($ult as $x) {
@@ -294,7 +315,7 @@ final class RotacionService
                 ];
                 $cobertura += $W['dswx_persistencia'];
                 $suma += $W['dswx_persistencia'] * $sub;
-                $recurrente = !$arrozRiego && $n >= (int) $R['dswx']['recurrente_min'];
+                $recurrente = !$arrozRiego && !$perenneDswx && $n >= (int) $R['dswx']['recurrente_min'];
             }
         }
 
@@ -452,6 +473,9 @@ final class RotacionService
         if ($sSupera) {
             $recurrente = true;
         }
+        if ($reglaPerenne && $conf === 'alta') {
+            $conf = $R['perenne_dswx']['confianza_max'];
+        }
 
         return [
             'estado' => $estado,
@@ -464,13 +488,15 @@ final class RotacionService
             'simulado' => in_array(true, $sim, true),
             'arroz_en_ciclo' => $enCiclo,
             'regla_arroz_aplicada' => $arrozRiego && $dswxN !== null,
+            'regla_perenne_dswx' => $reglaPerenne,
+            'dswx_perenne_incierto' => $reglaPerenne && $dswxN >= (int) $R['dswx']['recurrente_min'],
             'encharcamiento_recurrente' => $recurrente,
             'zona_baja' => $zonaBaja,
             'persistencia' => $dswxN === null ? null : ['n' => $dswxN, 'm' => $dswxM],
             'lluvia_fuente' => $lluvia ? $fuenteLluvia : null,
             'sensor_supera_umbral' => $sSupera,
             'lluvia_extrema' => $lExtrema,
-            'alerta_encharcamiento' => ($dswxN !== null && !$arrozRiego && $dswxN >= (int) $R['dswx']['recurrente_min'])
+            'alerta_encharcamiento' => ($dswxN !== null && !$arrozRiego && !$perenneDswx && $dswxN >= (int) $R['dswx']['recurrente_min'])
                 ? $t('alerta_recurrente', ['n' => $dswxN, 'm' => $dswxM]) : null,
         ];
     }
@@ -654,7 +680,7 @@ final class RotacionService
         if (isset($porClave['dswx_persistencia']) && $estado['persistencia']) {
             $n = $estado['persistencia']['n'];
             $m = $estado['persistencia']['m'];
-            $out[] = $mk($t($estado['regla_arroz_aplicada'] ? 'razon_dswx_riego' : 'razon_dswx', ['n' => $n, 'm' => $m]), "$n/$m", $porClave['dswx_persistencia']);
+            $out[] = $mk($t($estado['regla_arroz_aplicada'] ? 'razon_dswx_riego' : (!empty($estado['regla_perenne_dswx']) ? 'razon_dswx_perenne' : 'razon_dswx'), ['n' => $n, 'm' => $m]), "$n/$m", $porClave['dswx_persistencia']);
         }
         if (isset($porClave['sensor_nivel']) && $estado['sensor_supera_umbral']) {
             $i = $porClave['sensor_nivel'];
@@ -778,6 +804,8 @@ final class RotacionService
             if ($ctx['agua_exceso'] || $ctx['restringida']) {
                 $avisos[] = $t('aviso_perenne_riesgo', ['cultivo' => $nom]);
                 $reglas[] = 'R5_perenne_encharcamiento';
+            } elseif (!empty($estado['dswx_perenne_incierto'])) {
+                $avisos[] = $t('aviso_perenne_confirmar', ['cultivo' => $nom]);
             } elseif ($ctx['zona_baja']) {
                 $avisos[] = $t('aviso_perenne_zona_baja', ['cultivo' => $nom]);
             }
@@ -1486,6 +1514,7 @@ final class RotacionService
             'hoy' => (string) ($entrada['hoy'] ?? ''),
             'idioma' => $idioma,
             'estado_hidrico' => $estado,
+            'calidad_datos' => self::calidadDatos($p, $estado, $idioma),
             'escenario' => ['clave' => $esc['clave'], 'simulado' => (bool) $esc['simulado'], 'texto' => self::t('escenario_' . $esc['clave'], [], $idioma)],
             'restriccion' => $restr,
             'recomendacion' => $rec,

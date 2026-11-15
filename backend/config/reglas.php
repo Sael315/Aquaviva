@@ -56,6 +56,11 @@ return [
         'agua' => ['agua'],
     ],
 
+    // Plátano/guineo: el agua DSWx en estas parcelas es «vegetación inundada» (clase 3), señal incierta bajo dosel denso.
+    // Se lee como posible riego por inundación o humedal: su subíndice se multiplica por este factor, la confianza no pasa de «media»
+    // y la restricción no sube de «precaución» solo por ella. Propuesta inicial, calibrar.
+    'perenne_dswx' => ['factor' => 0.5, 'confianza_max' => 'media'],
+
     // Pesos del puntaje de un cultivo candidato. Propuesta inicial, calibrar.
     'puntaje' => ['hidrico' => 0.40, 'rotacion' => 0.25, 'prioridades' => 0.25, 'restricciones' => 0.10],
 

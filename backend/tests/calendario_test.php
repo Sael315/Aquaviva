@@ -183,8 +183,8 @@ foreach ($parcelas as $id => $p) {
 }
 chk(count(array_unique(array_column($rest, 'nivel'))) >= 2, 'las 9 parcelas no tienen todas el mismo nivel de restricción');
 // El agua del arroz en ciclo no cuenta: parcela 3 (arroz en ciclo) debe tener menos pasadas válidas que su total
-chk($rest[3]['frecuencia_dswx']['m'] < count($fx['3']['dswx']), 'DSWx dentro del ciclo de arroz se excluye de la frecuencia');
-chk(str_contains($tj($rest[1]['datos_faltantes']), 'campañas anteriores de arroz'), 'parcela con arroz: avisa que faltan campañas anteriores (el agua puede ser riego)');
+chk($rest[5]['frecuencia_dswx']['m'] < count($fx['5']['dswx']), 'DSWx dentro del ciclo de arroz (parcela 5) se excluye de la frecuencia');
+chk(str_contains($tj($rest[5]['datos_faltantes']), 'campañas anteriores de arroz'), 'parcela con arroz: avisa que faltan campañas anteriores (el agua puede ser riego)');
 // Pocas pasadas → confianza baja
 $ePocas = entrada($parcelas, $fx, 5);
 $ePocas['dswx'] = array_slice($fx['5']['dswx'], -4);
@@ -198,10 +198,19 @@ $r1 = RestriccionService::evaluar($eS, null);
 chk($r1['puntos'] > $r0['puntos'] && $r1['nivel'] !== 'sin_restriccion', 'sensor verificado sobre el umbral suma; sin verificar no suma');
 $r2 = RestriccionService::evaluar($eS, array_fill(0, 10, 160));
 chk($r2['puntos'] > $r1['puntos'], 'histórico del sensor sobre el umbral suma más');
-// Agua persistente fuera de ciclo → restringida o peor, y el motor no propone perennes
-$eP = entrada($parcelas, $fx, 4);
+// Perenne (guineo) con agua DSWx de la parcela 5: vegetación inundada, señal incierta → no sube de precaución sin otras señales
+$eG = entrada($parcelas, $fx, 4);
+$eG['dswx'] = $fx['5']['dswx'];
+$rG = RestriccionService::evaluar($eG, null);
+chk($rG['nivel'] === 'precaucion' && $rG['confianza'] !== 'alta', 'perenne con agua DSWx: como máximo precaución y confianza ≤ media (da ' . $rG['nivel'] . ')');
+chk(str_contains($tj($rG['razones']), 'riego por inundación o humedal') && str_contains($tj($rG['datos_faltantes']), 'confirmar en campo'), 'perenne con agua DSWx: razón y dato faltante explícitos');
+$eG['sensor'] = ['nivel_agua_cm' => 170, 'umbral_desborde_cm' => 150, 'ts' => 'x', 'ubicacion_verificada' => true];
+chk(in_array(RestriccionService::evaluar($eG, null)['nivel'], ['restringida', 'no_sembrar'], true), 'perenne con agua DSWx y sensor verificado sobre umbral: sí sube a restringida o más');
+$eGs = RotacionService::aplicarEscenario(entrada($parcelas, $fx, 4), 'crecida');
+chk(!str_contains($tj(RestriccionService::evaluar($eGs, null)['razones']), 'riego por inundación o humedal'), 'perenne en escenario simulado: la regla de perennes no se aplica');
+// Agua persistente fuera de ciclo en un cultivo sin historial de arroz (maíz, parcela 2) → restringida o peor, y el motor no propone perennes
+$eP = entrada($parcelas, $fx, 2);
 $eP['dswx'] = $fx['5']['dswx'];
-$eP['parcela']['fecha_siembra'] = '2025-03-01';
 $rP = RestriccionService::evaluar($eP, null);
 chk(in_array($rP['nivel'], ['restringida', 'no_sembrar'], true), 'agua frecuente fuera de ciclo → restringida o no_sembrar (da ' . $rP['nivel'] . ')');
 $eP['restriccion'] = ['nivel' => $rP['nivel'], 'confianza' => $rP['confianza']];
@@ -240,10 +249,11 @@ foreach ([1, 3, 4, 9] as $id) {
     }
 }
 // Cambios pedidos al motor
-$a4 = RotacionService::analizar(entrada($parcelas, $fx, 2), 'es');
+$a4 = RotacionService::analizar(entrada($parcelas, $fx, 8), 'es');
 chk($a4['recomendacion']['ventana']['tipo'] === 'sin_siembra_pendiente', 'perenne que se mantiene: ventana sin_siembra_pendiente');
 chk($a4['etiquetas_beneficios']['plagas'] === 'ruptura de plagas (aprox.)', 'etiqueta «ruptura de plagas (aprox.)»');
-$ea = entrada($parcelas, $fx, 7); // arroz ya cosechado (fuera de ciclo) con el agua recurrente real de la parcela 5
+$ea = entrada($parcelas, $fx, 5); // arroz ya cosechado (siembra anterior, fuera de ciclo) con el agua recurrente real de la parcela 5
+$ea['parcela']['fecha_siembra'] = '2026-06-01';
 $ea["dswx"] = $fx["5"]["dswx"];
 chk(RotacionService::estadoHidrico($ea)["alerta_encharcamiento"] !== null, "bandera de encharcamiento recurrente visible (arroz fuera de ciclo con agua en las últimas pasadas)");
 chk(RotacionService::estadoHidrico(entrada($parcelas, $fx, 5))["alerta_encharcamiento"] === null, "dentro del ciclo de arroz no hay bandera (el agua es riego)");
@@ -315,9 +325,9 @@ foreach ($parcelas as $id => $p) {
     $e['climatologia'] = $cl[region($p)];
     $escenarios["parcela $id"] = $e;
 }
-$eh = entrada($parcelas, $fx, 7);
-$eh['dswx'] = $fx['5']['dswx'];
-$eh['climatologia'] = $cl['laguna-salada'];
+$eh = entrada($parcelas, $fx, 5);
+$eh['parcela']['fecha_siembra'] = '2026-06-01'; // arroz fuera de ciclo con el agua recurrente real de la parcela 5
+$eh['climatologia'] = $cl['esperanza'];
 $escenarios['humedo con plan'] = $eh;
 $eh2 = $eh;
 $eh2['pronostico16d'] = ['semanas' => [['mm' => 90.0, 'prob' => 100], ['mm' => 60.0, 'prob' => 90]], 'regla_esperar' => true];

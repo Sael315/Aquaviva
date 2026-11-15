@@ -38,9 +38,9 @@ ksort($parcelas);
 
 function escenarioHumedo(array $parcelas, array $fx): array
 {
-    // Parcela 7 (arroz ya cosechado, fuera de ciclo) con el DSWx real de la parcela 5: agua recurrente reciente
-    $e = entrada($parcelas, $fx, 7);
-    $e["dswx"] = $fx["5"]["dswx"];
+    // Parcela 5 (arroz) con su siembra anterior ya cosechada (fuera de ciclo) y su DSWx real: agua recurrente reciente
+    $e = entrada($parcelas, $fx, 5);
+    $e["parcela"]["fecha_siembra"] = "2026-06-01";
     return $e;
 }
 
@@ -92,7 +92,7 @@ foreach ($parcelas as $id => $p) {
 }
 $a5 = RotacionService::analizar(escenarioHumedo($parcelas, $fx), "es");
 $pl = $a5['plan_preparacion'];
-chk($pl !== null, 'escenario húmedo (parcela 7 fuera de ciclo con agua recurrente): hay plan');
+chk($pl !== null, 'escenario húmedo (parcela 5 fuera de ciclo con agua recurrente): hay plan');
 chk($pl !== null && in_array($pl['nivel_atencion'], ['normal', 'atencion', 'prepararse'], true) && $pl['generado_por'] === 'plantilla', 'forma: nivel_atencion y generado_por');
 foreach (['nivel_atencion', 'nivel_texto', 'icono', 'antes', 'durante', 'despues', 'reglas_fijas', 'aviso', 'generado_por'] as $k) {
     chk($pl !== null && array_key_exists($k, $pl), "plan: campo $k");
@@ -123,7 +123,7 @@ $res = array_values(array_filter($pc['despues'], static fn($x) => $x['id'] === '
 chk($res !== null && str_contains($res['accion'], 'calendario') && preg_match('/hacia el \d+ de \w+/u', $res['accion']) === 1, 'resiembra con la fecha del calendario: ' . ($res['accion'] ?? ''));
 
 // Lluvia fuerte pronosticada: prepararse, posponer siembra; parcela óptima también muestra plan
-$e = entrada($parcelas, $fx, 2);
+$e = entrada($parcelas, $fx, 8);
 $e['pronostico'] = ['lluvia_7d' => 120.0, 'prob_max_7d' => 100, 'regla_esperar' => true, 'max_3d_mm' => 75.0, 'pct_miembros_gt50' => 70, 'fecha_corrida' => '2026-11-14'];
 $pe = RotacionService::analizar($e, 'es')['plan_preparacion'];
 chk($pe !== null && $pe['nivel_atencion'] === 'prepararse', 'regla_esperar: plan con nivel prepararse');
@@ -132,7 +132,7 @@ chk(in_array('a_perenne_drenaje', $ide, true) && in_array('p_perenne_revisar', $
 chk(sinEntrarAlAgua($pe), 'perenne: sin entrar al agua');
 
 // Arroz en etapa de cosecha + lluvia fuerte: adelantar la cosecha con prioridad 1
-$e = entrada($parcelas, $fx, 3);
+$e = entrada($parcelas, $fx, 5);
 $e['parcela']['fecha_siembra'] = '2026-07-31'; // día 107 de 120: cosecha
 $e['pronostico']['regla_esperar'] = true;
 $pa = RotacionService::analizar($e, 'es')['plan_preparacion'];
