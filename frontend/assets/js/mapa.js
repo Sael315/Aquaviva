@@ -202,15 +202,7 @@
           + '</defs>';
         if (rend._container) { rend._container.insertAdjacentHTML('afterbegin', defs); }
         map.on('moveend', function () { self.alMover(); });
-        map.on('click', function (ev) {
-          /* clic en vacío: no deselecciona (evita perder el panel en móvil). Se usa para dibujar o marcar un punto. */
-          if (self.marcando && self._marcarCb) {
-            self._marcarCb(ev.latlng.lat, ev.latlng.lng); self._marcarCb = null; self.marcando = false;
-            if (!self.escritorio) { self.hoja = 'full'; }
-            return;
-          }
-          if (self.dibujo.on) { self.dibujo.pts.push([ev.latlng.lat, ev.latlng.lng]); self.pintarBorrador(); }
-        });
+        map.on('click', function (ev) { self.clicMapa(ev.latlng); });
         fetch(cfg.rios).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
           if (j && gRios) {
             L.geoJSON(j, { pane: 'rios', interactive: false, style: { color: '#024B75', weight: 1.5, opacity: .4 } }).addTo(gRios);
@@ -327,13 +319,13 @@
         L.geoJSON(d.regiones, {
           pane: 'regiones', interactive: this.vista === 'regiones',
           style: function (f) {
-            var pr = self.capa === 'inundacion' && self.vista === 'regiones' ? self.probDiv('regiones', f.properties.slug) : null;
+            var pr = self.vista === 'regiones' ? self.probDiv('regiones', f.properties.slug) : null;
             return { color: '#024B75', weight: self.vista === 'regiones' ? 3 : 1.500, dashArray: '6 6',
               fillColor: pr && pr.pct !== null ? tramoProb(pr.pct)[1] : '#024B75', fillOpacity: self.vista === 'regiones' ? (pr && pr.pct !== null ? 0.55 : 0.12) : 0 };
           },
           onEachFeature: function (f, l) {
             if (self.vista !== 'regiones') { return; }
-            if (self.capa === 'inundacion') { self.etiquetaDiv('regiones', f, l); return; }
+            self.etiquetaDiv('regiones', f, l); return;
             var n = self.parcelas.filter(function (p) { return p.region === f.properties.slug; }).length;
             l.bindTooltip('<strong>' + esc(f.properties.nombre) + '</strong><br>' + esc(t('mapa.tt_region', { n: n })) + '<br><em>' + esc(t('mapa.aprox')) + '</em>', { sticky: true });
             l.on('click', function () { self.setVista('sectores'); map.fitBounds(l.getBounds(), { padding: [30, 30] }); });
@@ -344,14 +336,14 @@
         L.geoJSON(d.sectores, {
           pane: 'sectores', interactive: this.vista === 'sectores',
           style: function (f) {
-            var pr = self.capa === 'inundacion' && self.vista === 'sectores' ? self.probDiv('sectores', f.properties.slug) : null;
+            var pr = self.vista === 'sectores' ? self.probDiv('sectores', f.properties.slug) : null;
             return { color: '#113348', weight: self.vista === 'sectores' ? 2.500 : 1, dashArray: '4 5',
               fillColor: pr && pr.pct !== null ? tramoProb(pr.pct)[1] : '#657046', fillOpacity: self.vista === 'sectores' ? (pr && pr.pct !== null ? 0.55 : 0.14) : 0,
               opacity: self.vista === 'regiones' ? 0 : 0.7 };
           },
           onEachFeature: function (f, l) {
             if (self.vista !== 'sectores') { return; }
-            if (self.capa === 'inundacion') { self.etiquetaDiv('sectores', f, l); return; }
+            self.etiquetaDiv('sectores', f, l); return;
             var n = self.parcelas.filter(function (p) { return p.sector === f.properties.slug; }).length;
             l.bindTooltip('<strong>' + esc(f.properties.nombre) + '</strong><br>' + esc(t('mapa.tt_sector', { n: n })) + '<br><em>' + esc(t('mapa.aprox')) + '</em>', { sticky: true });
             l.on('click', function () { self.setVista('parcelas'); map.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 15 }); });
@@ -438,16 +430,18 @@
         var op = this.opaca(p);
         var pat = this.patron(p);
         var poly = L.geoJSON({ type: 'Feature', geometry: p._g }, {
-          pane: 'parcelas', renderer: rend, interactive: false,
+          pane: 'parcelas', renderer: rend, interactive: true, bubblingMouseEvents: false,
           style: { color: '#113348', weight: 1.500, fillColor: this.colorParcela(p), fillOpacity: op ? 0.75 : 0.12, opacity: op ? 0.9 : 0.3, className: pat }
         }).addTo(gPar);
+        poly.on('click', function (ev) { if (self.clicMapa(ev.latlng)) { return; } self.seleccionar(p.id, false); });
         polis[p.id] = poly;
         if (!p._c) { return; }
         var sel = this.selId === p.id;
         var q = this.capa === 'inundacion' ? this.probParcela(p.id) : null;
         var html = q
           ? '<div class="m-pct' + (sel ? ' m-pin-sel' : '') + '" style="background:' + tramoProb(q.pct)[1] + ';color:' + tramoProb(q.pct)[2] + '">' + q.pct + '%</div>'
-          : '<div class="m-pin' + (sel ? ' m-pin-sel' : '') + (op ? '' : ' m-pin-tenue') + '" style="background:' + this.colorParcela(p) + '">' + svg(this.glifoParcela(p)) + '</div>';
+          : '<div class="m-pin' + (sel ? ' m-pin-sel' : '') + (op ? '' : ' m-pin-tenue') + '" style="background:' + this.colorParcela(p) + '">' + svg(this.glifoParcela(p)) + '</div>'
+            + (this.probParcela(p.id) ? '<span class="m-pin-pct">' + this.probParcela(p.id).pct + ' %</span>' : '');
         var m = L.marker(p._c, {
           pane: 'parcelas', zIndexOffset: sel ? 500 : 0, keyboard: true, riseOnHover: true,
           title: p.nombre + ': ' + this.etiquetaParcela(p),
@@ -775,7 +769,7 @@
           j.regiones.forEach(function (x) { idx.regiones[x.slug] = x; });
           j.idx = idx;
           self.prob = j; self.probCargando = false;
-          if (self.capa === 'inundacion') { self.dibujar(); }
+          self.dibujar();
         }).catch(function () { self.probCargando = false; self.probError = true; });
       },
       get selProb() { return this.selId ? this.probParcela(this.selId) : null; },
@@ -785,12 +779,12 @@
       /* Etiqueta con el % en el centro de la división y clic → su desglose en el panel */
       etiquetaDiv: function (tipo, f, l) {
         var self = this, pr = this.probDiv(tipo, f.properties.slug);
-        var txt = pr && pr.pct !== null ? pr.pct + '%' : t('pi.sin_datos_corto');
+        var txt = f.properties.nombre + ' ' + (pr && pr.pct !== null ? pr.pct + ' %' : t('pi.sin_datos_corto'));
         l.bindTooltip('<strong>' + esc(f.properties.nombre) + '</strong><br>' + esc(pr && pr.pct !== null ? t('pi.etq', { p: pr.pct }) : t('pi.sin_datos')), { sticky: true });
-        l.on('click', function () { self.seleccionarDiv(tipo, f.properties.slug, l.getBounds()); });
+        l.on('click', function (ev) { if (self.clicMapa(ev.latlng)) { return; } self.seleccionarDiv(tipo, f.properties.slug, l.getBounds()); });
         var c = l.getBounds().getCenter(), tr = pr && pr.pct !== null ? tramoProb(pr.pct) : ['', '#5C6B73', '#F6F1E4'];
         L.marker(c, { pane: 'proto', interactive: false, keyboard: false,
-          icon: L.divIcon({ className: '', html: '<div class="m-pct m-pct-div" style="background:' + tr[1] + ';color:' + tr[2] + '">' + esc(txt) + '</div>', iconSize: [64, 32], iconAnchor: [32, 16] })
+          icon: L.divIcon({ className: '', html: '<div class="m-pct m-pct-div" style="background:' + tr[1] + ';color:' + tr[2] + '">' + esc(txt) + '</div>', iconSize: [0, 0], iconAnchor: [0, 0] })
         }).addTo(tipo === 'regiones' ? gReg : gSec);
       },
       seleccionarDiv: function (tipo, slug, limites) {
@@ -818,6 +812,17 @@
         if (f.es_base) { return f.puntos + ' %'; }
         if (f.incluido) { return t('pi.incluido'); }
         return (f.puntos > 0 ? '+' : '') + f.puntos + ' ' + t('pi.puntos');
+      },
+
+      /* Clic en el mapa (o en un polígono): dibujar o marcar un punto. Devuelve true si lo usó. */
+      clicMapa: function (ll) {
+        if (this.marcando && this._marcarCb) {
+          this._marcarCb(ll.lat, ll.lng); this._marcarCb = null; this.marcando = false;
+          if (!this.escritorio) { this.hoja = 'full'; }
+          return true;
+        }
+        if (this.dibujo.on) { this.dibujo.pts.push([ll.lat, ll.lng]); this.pintarBorrador(); return true; }
+        return false;
       },
 
       /* ---------- agregar / editar parcela ---------- */

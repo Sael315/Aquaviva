@@ -151,8 +151,13 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-ctl { position:absolute; z-index:800; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; pointer-events:none; }
   .mp-ctl > * { pointer-events:auto; }
   .mp-izq, .mp-der { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
-  .mp-izq { max-width:calc(100% - 420px); }
-  .mp-der { justify-content:flex-end; max-width:420px; }
+  /* «Capas ▾» agrupa capas, fondo, reportes y escala en un desplegable (escritorio y móvil): como máximo 2 filas de controles */
+  .mp-izq { display:none; position:absolute; top:58px; left:0; flex-direction:column; align-items:flex-start; width:max-content; max-width:min(560px, calc(100% - 24px));
+    max-height:calc(100vh - 240px); overflow-y:auto; overscroll-behavior:contain; padding:2px; }
+  .mp-ctl.abierto .mp-izq { display:flex; }
+  .mp-izq .mp-glass { flex-wrap:wrap; border-radius:24px; }
+  .mp-grupo-t { font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; padding:0 8px; color:#ECE2CC; }
+  .mp-der { justify-content:flex-end; max-width:min(440px, 60%); }
   .mp-glass { display:flex; align-items:center; gap:6px; padding:6px; border-radius:999px; background:rgba(17,51,72,.9); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(236,226,204,.35); color:#ECE2CC; box-shadow:0 8px 24px -10px rgba(17,51,72,.7); }
   .mp-tog { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; padding:0 14px; border-radius:999px; border:2px solid #ECE2CC; background:transparent; color:#ECE2CC; font-size:.875rem; font-weight:600; white-space:nowrap; cursor:pointer; }
   .mp-tog:hover { background:rgba(236,226,204,.16); }
@@ -163,7 +168,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-ico { display:inline-grid; place-items:center; width:44px; height:44px; border-radius:999px; border:2px solid #ECE2CC; color:#ECE2CC; background:transparent; cursor:pointer; }
   .mp-ico:hover { background:rgba(236,226,204,.16); }
   .mp-ico[aria-pressed="true"] { background:#ECE2CC; color:#113348; }
-  .mp-ctl-btn { display:none; align-items:center; gap:.5rem; min-height:48px; padding:0 18px 0 14px; border-radius:999px; background:rgba(17,51,72,.92); border:2px solid #ECE2CC; color:#ECE2CC; font-weight:600; font-size:1rem; box-shadow:0 8px 24px -10px rgba(17,51,72,.7); }
+  .mp-ctl-btn { display:inline-flex; align-items:center; gap:.5rem; min-height:48px; padding:0 18px 0 14px; border-radius:999px; background:rgba(17,51,72,.92); border:2px solid #ECE2CC; color:#ECE2CC; font-weight:600; font-size:1rem; box-shadow:0 8px 24px -10px rgba(17,51,72,.7); }
   .mp-ctl-btn[aria-expanded="true"] { background:#ECE2CC; color:#113348; }
   .mp-ctl-btn:focus-visible { outline:3px solid #A9B67F; outline-offset:2px; }
 
@@ -184,7 +189,9 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-dato { padding:12px 14px; border-radius:20px; }
   .m-pct { display:inline-grid; place-items:center; min-width:46px; height:30px; padding:0 8px; border-radius:999px; font-weight:700; font-size:.875rem;
     border:2px solid #F6F1E4; box-shadow:0 2px 6px rgba(17,51,72,.45); white-space:nowrap; }
-  .m-pct-div { min-width:60px; height:32px; font-size:.9375rem; }
+  .m-pct-div { min-width:60px; height:32px; font-size:.9375rem; transform:translate(-50%, -50%); }
+  .m-pin-pct { position:absolute; left:50%; top:30px; transform:translateX(-50%); padding:0 6px; border-radius:999px; background:#113348; color:#F6F1E4;
+    font-size:.75rem; font-weight:700; line-height:18px; white-space:nowrap; border:1.5px solid #F6F1E4; pointer-events:none; }
   .m-pct-grande { min-width:72px; height:44px; font-size:1.25rem; font-family:Manrope, system-ui, sans-serif; }
   .mp-dibujo { position:absolute; left:50%; bottom:88px; transform:translateX(-50%); z-index:700; width:min(92vw, 440px); padding:14px 16px; border-radius:24px;
     background:rgba(17,51,72,.92); color:#ECE2CC; border:1px solid rgba(236,226,204,.35); box-shadow:0 10px 30px -8px rgba(0,0,0,.5); }
@@ -213,8 +220,14 @@ require AV_RAIZ . '/frontend/partials/header.php';
     .mp-ctl { flex-direction:column; align-items:stretch; gap:8px; }
     /* Móvil/tableta: un botón «Capas y escenario» abre los grupos, que se ajustan en filas (nada se sale de la pantalla) */
     .mp-ctl-btn { display:inline-flex; align-self:flex-start; }
-    .mp-izq, .mp-der { display:none; flex-wrap:wrap; max-width:none; justify-content:flex-start; }
-    .mp-ctl.abierto .mp-izq, .mp-ctl.abierto .mp-der { display:flex; }
+    .mp-izq, .mp-der { display:none; flex-wrap:wrap; max-width:none; justify-content:flex-start; position:static; max-height:none; overflow:visible; width:auto; }
+    .mp-ctl.abierto .mp-izq { display:flex; }
+    /* Móvil: «Reportar» y «Agregar parcela» siempre a la vista (2.ª fila); el escenario va dentro de «Capas ▾» */
+    .mp-der { display:flex; order:-1; }
+    .mp-der .mp-esc, .mp-der .esc-franja { display:none; }
+    .mp-ctl.abierto .mp-der .mp-esc { display:flex; }
+    .mp-ctl.abierto .mp-der .esc-franja[style*="display: none"] { display:none; }
+    .mp-ctl.abierto .mp-der { order:2; }
     .mp-ctl.abierto { max-height:calc(100% - 7.5rem); overflow-y:auto; overscroll-behavior:contain; }
     .mp-glass { flex-wrap:wrap; border-radius:24px; max-width:100%; }
     .mp-panel { position:fixed; left:0; right:0; bottom:0; z-index:60; border-radius:28px 28px 0 0; box-shadow:0 -12px 36px -10px rgba(0,0,0,.6); border-top:1px solid rgba(236,226,204,.35); padding-bottom:env(safe-area-inset-bottom); transition:height .22s ease; }
@@ -241,7 +254,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <div id="mapa-el" role="application" aria-label="<?= e(t('mapa.mapa_aria')) ?>"></div>
 
       <!-- Controles flotantes -->
-      <div class="mp-ctl" :class="ctlAbierto ? 'abierto' : ''">
+      <div class="mp-ctl" :class="ctlAbierto ? 'abierto' : ''" @click.outside="if (escritorio) { ctlAbierto = false; }" @keydown.escape="ctlAbierto = false">
         <button type="button" class="mp-ctl-btn" @click="ctlAbierto = !ctlAbierto; if (ctlAbierto && !escritorio) { hoja = 'min'; }" :aria-expanded="ctlAbierto ? 'true' : 'false'" aria-controls="mp-opciones">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg>
           <span><?= t('mapa.opciones') ?>:</span> <span class="font-normal" x-text="t('mapa.capa_' + capa)"></span>
@@ -257,6 +270,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <div class="mp-glass" role="group" aria-label="<?= e(t('mapa.fondo')) ?>">
             <button type="button" class="mp-tog" :aria-pressed="base === 'satelite'" @click="setBase(base === 'satelite' ? 'gris' : 'satelite')"><?= $ck ?><?= t('mapa.satelite') ?></button>
             <button type="button" class="mp-tog" x-show="aguaDisp" x-cloak :aria-pressed="agua" @click="setAgua(!agua)"><?= $ck ?><?= t('mapa.agua_radar_corto') ?></button>
+          </div>
+          <div class="mp-glass" role="group" aria-label="<?= e(t('rep.capa')) ?>">
             <button type="button" class="mp-tog" :aria-pressed="verReportes" @click="alternarReportes()"><?= $ck ?><?= t('rep.capa') ?></button>
             <button type="button" class="mp-tog" :aria-pressed="calor" @click="alternarCalor()"><?= $ck ?><?= t('rep.calor') ?></button>
           </div>
@@ -278,18 +293,16 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>
             <span><?= t('esc.franja') ?></span>
           </div>
-          <div class="mp-glass" role="group" aria-label="<?= e(t('esc.titulo')) ?>">
+          <div class="mp-glass mp-esc" role="group" aria-label="<?= e(t('esc.titulo')) ?>">
             <?php foreach (['actual', 'lluvias', 'crecida'] as $k): ?>
               <button type="button" class="mp-tog" :aria-pressed="esc === '<?= $k ?>'" @click="poner('<?= $k ?>')"><?= $ck ?><?= t('esc.' . $k) ?></button>
             <?php endforeach; ?>
           </div>
-          <div class="mp-glass">
+          <div class="mp-glass mp-acc">
             <button type="button" class="mp-tog mp-reportar" @click="abrirReporte(null)" :aria-pressed="!!repForm">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><path d="M12 7v4M12 13.5h.01"/></svg><?= t('rep.reportar') ?></button>
             <button type="button" class="mp-tog mp-agregar" @click="abrirForm(null)" :aria-pressed="!!form && !form.id">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('pp.agregar') ?></button>
-          </div>
-          <div class="mp-glass">
             <button type="button" class="mp-ico" x-show="escritorio" :aria-pressed="panelAbierto" @click="plegarPanel()" aria-label="<?= e(t('mapa.panel_alternar')) ?>" title="<?= e(t('mapa.panel_alternar')) ?>">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
             <button type="button" class="mp-ico" :aria-pressed="pantalla || simulada" @click="alternarPantalla()" :aria-label="(pantalla || simulada) ? '<?= e(t('mapa.pantalla_salir')) ?>' : '<?= e(t('mapa.pantalla')) ?>'" :title="(pantalla || simulada) ? '<?= e(t('mapa.pantalla_salir')) ?>' : '<?= e(t('mapa.pantalla')) ?>'">
