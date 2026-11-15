@@ -7,7 +7,8 @@ $pagina = 'rotacion';
 $titulo = t('rot.titulo_pagina');
 $descripcion = t('rot.intro');
 $bodyClass = 'vista-app';
-$headExtra = '<script defer src="' . e(asset('js/rotacion.js')) . '"></script>';
+$headExtra = '<script defer src="' . e(asset('js/gestion.js')) . '"></script>'
+    . '<script defer src="' . e(asset('js/rotacion.js')) . '"></script>';
 
 $recorrido = [
     ['[data-recorrido="1"]', 'rot.rec.1.t', 'rot.rec.1.x'],
@@ -49,6 +50,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .rot-pt-claro[aria-pressed="true"] { background:#113348; color:#ECE2CC; }
   body.vista-app main section.rot-sec { margin-top:64px !important; padding:24px !important; }
   @media (min-width:640px) { body.vista-app main section.rot-sec { padding:40px !important; margin-top:80px !important; } }
+  .cul-rot { display:inline-block; padding:1px 10px; border-radius:999px; border:1.5px solid #113348; font-size:.8125rem; font-weight:600; }
+  .cul-rot-sin { border-style:dashed; color:#6B4C37; border-color:#6B4C37; }
   details.rot-mas > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:.5rem; min-height:44px; font-weight:500; }
   details.rot-mas > summary::-webkit-details-marker { display:none; }
   details.rot-mas[open] .rot-chev { transform:rotate(180deg); }
@@ -273,6 +276,131 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <?php endforeach; ?>
       </div>
       <p class="mt-4 max-w-[65ch] text-sm leading-normal"><?= t('rot.suelo.fuente') ?></p>
+    </section>
+
+    <!-- Cultivos: tabla de base + los agregados por el equipo (entran en el motor sin tocar código) -->
+    <section class="rot-sec" aria-labelledby="rot-cult" id="cultivos" x-data="avCultivos()">
+      <h2 id="rot-cult" class="font-display text-3xl font-light sm:text-4xl"><?= t('cul.h') ?></h2>
+      <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('cul.frase') ?></p>
+      <p class="mt-4 rounded-2xl bg-oliva-700 px-4 py-3 text-sm text-arena" x-show="cfOk" x-text="cfOk" role="status"></p>
+      <p class="mt-4 rounded-2xl bg-tierra-700 px-4 py-3 text-sm text-arena" x-show="cfError && !cf" x-text="cfError" role="alert"></p>
+
+      <details class="rot-mas mt-6">
+      <summary class="font-display text-lg" x-text="t('cul.ver_tabla', {n: lista().length})"></summary>
+      <ul class="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3" role="list">
+        <template x-for="c in lista()" :key="c.slug">
+          <li class="tarjeta flex flex-col bg-arena-50 p-6">
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="font-display text-xl font-medium" x-text="c.nombre"></p>
+              <span class="cul-rot" x-show="c.personalizado"><?= t('cul.del_equipo') ?></span>
+              <span class="cul-rot cul-rot-sin" x-show="sinFuente(c)"><?= t('cul.sin_fuente') ?></span>
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+              <dt><?= t('cul.agua') ?></dt><dd class="font-medium" x-text="c.agua_necesaria + '/5'"></dd>
+              <dt><?= t('cul.encharcamiento') ?></dt><dd class="font-medium" x-text="c.tolera_encharcamiento + '/5'"></dd>
+              <dt><?= t('cul.sequia') ?></dt><dd class="font-medium" x-text="c.tolera_sequia + '/5'"></dd>
+              <dt><?= t('cul.fija_n') ?></dt><dd class="font-medium" x-text="c.fija_nitrogeno ? t('pp.si') : t('pp.no')"></dd>
+              <dt><?= t('cul.raiz') ?></dt><dd class="font-medium" x-text="t('cul.raiz_' + c.raiz)"></dd>
+              <dt><?= t('cul.ciclo') ?></dt><dd class="font-medium" x-text="c.ciclo_dias + ' ' + t('cul.dias')"></dd>
+            </dl>
+            <p class="mt-3 text-sm leading-snug" x-text="c.fuente ? t('cul.fuente') + ': ' + c.fuente : t('cul.sin_fuente_t')"></p>
+            <p class="mt-1 text-sm" x-show="c.personalizado && (c.sin_fuente || []).length" x-text="t('cul.campos_sin_fuente', {c: (c.sin_fuente || []).map(function (k) { return t('cul.k.' + k); }).join(', ')})"></p>
+            <p class="mt-1 text-sm" x-show="c.personalizado && (c.por_defecto || []).length" x-text="t('cul.por_defecto', {c: (c.por_defecto || []).map(function (k) { return t('cul.k.' + k); }).join(', ')})"></p>
+            <div class="mt-auto flex flex-wrap gap-x-6 pt-3" x-show="c.personalizado && avGestion.equipo()">
+              <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="editar(c)"><?= t('pp.editar') ?></button>
+              <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="borrarCultivo(c)"><?= t('pp.borrar') ?></button>
+            </div>
+          </li>
+        </template>
+      </ul>
+      </details>
+
+      <div class="mt-8">
+        <template x-if="!avGestion.equipo()">
+          <p class="text-base"><a class="underline underline-offset-4" :href="avGestion.raiz('login') + '?sig=rotacion'"><?= t('cul.login') ?></a></p>
+        </template>
+        <button type="button" class="btn-pill" x-show="avGestion.equipo() && !cf" @click="nuevo()"><?= t('cul.agregar') ?> <span aria-hidden="true">+</span></button>
+      </div>
+
+      <!-- Formulario (equipo) -->
+      <template x-if="cf">
+        <form id="cult-form" class="tarjeta mt-8 grid gap-6 bg-arena-50 p-6 sm:p-8" @submit.prevent="guardarCultivo()" novalidate>
+          <h3 class="font-display text-2xl font-medium" x-text="cf.editar ? t('cul.editar_t', {n: cf.nombre}) : t('cul.agregar')"></h3>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="grid gap-1 text-sm font-medium"><?= t('cul.nombre') ?><input class="campo text-base" type="text" maxlength="60" x-model="cf.nombre" required></label>
+            <label class="grid gap-1 text-sm font-medium"><?= t('cul.nombre_en') ?><input class="campo text-base" type="text" maxlength="60" x-model="cf.nombre_en"></label>
+            <label class="grid gap-1 text-sm font-medium"><?= t('cul.tipo') ?>
+              <select class="campo text-base" x-model="cf.tipo">
+                <?php foreach (['cultivo', 'cobertura', 'barbecho'] as $tp): ?><option value="<?= $tp ?>"><?= t('cul.tipo_' . $tp) ?></option><?php endforeach; ?>
+              </select></label>
+            <label class="grid gap-1 text-sm font-medium"><?= t('cul.raiz') ?>
+              <select class="campo text-base" x-model="cf.raiz">
+                <?php foreach (['superficial', 'media', 'profunda'] as $rz): ?><option value="<?= $rz ?>"><?= t('cul.raiz_' . $rz) ?></option><?php endforeach; ?>
+              </select></label>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <?php foreach (['agua' => 'agua_necesaria', 'encharcamiento' => 'tolera_encharcamiento', 'sequia' => 'tolera_sequia'] as $k => $kf): ?>
+              <label class="grid gap-1 text-sm font-medium"><?= t('cul.' . $k) ?> (1–5)
+                <input class="campo text-base" type="number" min="1" max="5" step="1" x-model.number="cf.<?= $k ?>">
+                <input class="campo text-sm" type="text" maxlength="300" x-model="cf.fuentes['<?= $kf ?>']" placeholder="<?= e(t('cul.fuente_dato')) ?>" aria-label="<?= e(t('cul.fuente_dato')) ?>: <?= e(t('cul.' . $k)) ?>"></label>
+            <?php endforeach; ?>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+              <p class="text-sm font-medium"><?= t('cul.fija_n') ?></p>
+              <div class="mt-1 flex gap-2"><button type="button" class="pill-toggle sobre-arena compacto" :aria-pressed="cf.fija_n" @click="cf.fija_n = true"><?= t('pp.si') ?></button>
+                <button type="button" class="pill-toggle sobre-arena compacto" :aria-pressed="!cf.fija_n" @click="cf.fija_n = false"><?= t('pp.no') ?></button></div>
+            </div>
+            <label class="grid gap-1 text-sm font-medium"><?= t('cul.ciclo') ?> (<?= t('cul.dias') ?>)
+              <input class="campo text-base" type="number" min="20" max="730" step="1" x-model.number="cf.ciclo" @change="cambiarCiclo()"></label>
+            <div>
+              <p class="text-sm font-medium"><?= t('cul.perenne') ?></p>
+              <div class="mt-1 flex gap-2"><button type="button" class="pill-toggle sobre-arena compacto" :aria-pressed="cf.perenne" @click="cf.perenne = true"><?= t('pp.si') ?></button>
+                <button type="button" class="pill-toggle sobre-arena compacto" :aria-pressed="!cf.perenne" @click="cf.perenne = false"><?= t('pp.no') ?></button></div>
+            </div>
+          </div>
+
+          <!-- Etapas -->
+          <fieldset>
+            <legend class="font-display text-lg font-medium"><?= t('cul.etapas') ?></legend>
+            <p class="mt-1 text-sm"><?= t('cul.etapas_nota') ?></p>
+            <ol class="mt-3 grid gap-3">
+              <template x-for="(e, i) in cf.etapas" :key="i">
+                <li class="grid gap-2 rounded-2xl border border-azul-900/20 p-3 sm:grid-cols-[1.3fr_.8fr_.8fr_.8fr_1.4fr_auto] sm:items-end">
+                  <label class="grid gap-1 text-sm"><?= t('cul.etapa') ?>
+                    <select class="campo text-base" x-model="e.etapa"><template x-for="k in ETAPAS" :key="k"><option :value="k" :selected="k === e.etapa" x-text="t('cul.et.' + k)"></option></template></select></label>
+                  <label class="grid gap-1 text-sm"><span x-text="t('cul.hasta_dia', {d: e.dias_inicio})"></span>
+                    <input class="campo text-base" type="number" min="1" :max="cf.ciclo" x-model.number="e.dias_fin" :disabled="i === cf.etapas.length - 1" @change="ajustarEtapas()"></label>
+                  <label class="grid gap-1 text-sm"><?= t('cul.sens_exceso') ?><input class="campo text-base" type="number" min="0" max="1" step="0.1" x-model.number="e.sens_exceso"></label>
+                  <label class="grid gap-1 text-sm"><?= t('cul.sens_deficit') ?><input class="campo text-base" type="number" min="0" max="1" step="0.1" x-model.number="e.sens_deficit"></label>
+                  <label class="grid gap-1 text-sm"><?= t('cul.fuente') ?><input class="campo text-base" type="text" maxlength="300" x-model="e.fuente" :placeholder="t('cul.sin_fuente')"></label>
+                  <button type="button" class="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4" x-show="cf.etapas.length > 2" @click="quitarEtapa(i)"><?= t('cul.quitar') ?></button>
+                </li>
+              </template>
+            </ol>
+            <button type="button" class="mt-3 inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" x-show="cf.etapas.length < 8" @click="agregarEtapa()"><?= t('cul.agregar_etapa') ?></button>
+          </fieldset>
+
+          <details class="rot-mas">
+            <summary class="text-base"><?= t('cul.avanzado') ?></summary>
+            <p class="text-sm"><?= t('cul.avanzado_nota') ?></p>
+            <div class="mt-3 grid gap-4 sm:grid-cols-3">
+              <?php foreach (['cobertura', 'forraje', 'materia_organica', 'ruptura', 'ingreso'] as $k): ?>
+                <label class="grid gap-1 text-sm font-medium"><?= t('cul.a.' . $k) ?> (1–5)<input class="campo text-base" type="number" min="1" max="5" step="1" x-model="cf.<?= $k ?>" placeholder="<?= e(t('cul.por_defecto_corto')) ?>"></label>
+              <?php endforeach; ?>
+            </div>
+          </details>
+
+          <label class="grid gap-1 text-sm font-medium"><?= t('cul.fuente_general') ?>
+            <input class="campo text-base" type="text" maxlength="300" x-model="cf.fuente" :placeholder="t('cul.fuente_ej')"></label>
+          <p class="text-sm"><?= t('cul.fuente_nota') ?></p>
+          <p class="rounded-2xl bg-tierra-700 px-4 py-3 text-sm text-arena" x-show="cfError" x-text="cfError" role="alert"></p>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <button type="submit" class="btn-pill" :disabled="cfGuardando" x-text="cfGuardando ? t('ges.guardando') : t('cul.guardar')"></button>
+            <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="cf = null"><?= t('pp.cancelar') ?></button>
+          </div>
+        </form>
+      </template>
     </section>
 
     <!-- Límites -->

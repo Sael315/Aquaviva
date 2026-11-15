@@ -129,3 +129,94 @@
     }
   };
 })();
+
+/* ---------- Cultivos (página de rotación). Ámbito anidado: usa r (api/reglas) y cargar() de rotacionVista ---------- */
+(function () {
+  'use strict';
+  var CAMPOS = ['agua_necesaria', 'tolera_encharcamiento', 'tolera_sequia', 'fija_nitrogeno', 'raiz', 'ciclo_dias'];
+  function slugDe(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+  }
+  function etapasPorDefecto(ciclo) {
+    var c = Math.max(20, parseInt(ciclo, 10) || 90), f = [0.2, 0.5, 0.8, 1], k = ['establecimiento', 'crecimiento', 'floracion_llenado', 'cosecha'], ini = 0;
+    return k.map(function (clave, i) {
+      var fin = i === 3 ? c : Math.max(ini + 1, Math.round(c * f[i]));
+      var e = { etapa: clave, dias_inicio: ini, dias_fin: fin, sens_exceso: 0.5, sens_deficit: 0.5, fuente: '' }; ini = fin; return e;
+    });
+  }
+  window.avCultivos = function () {
+    return {
+      CAMPOS: CAMPOS, ETAPAS: ['establecimiento', 'crecimiento', 'floracion_llenado', 'cosecha'],
+      cf: null, cfError: '', cfOk: '', cfGuardando: false, filtro: '',
+      lista: function () {
+        var C = (this.r && this.r.cultivos) || {}, en = window.AV_LANG === 'en';
+        return Object.keys(C).map(function (k) { var c = C[k]; return Object.assign({ slug: k, nombre: (en ? c.nombre_en : c.nombre_es) || k }, c); })
+          .sort(function (a, b) { return (b.personalizado ? 1 : 0) - (a.personalizado ? 1 : 0) || a.nombre.localeCompare(b.nombre); });
+      },
+      sinFuente: function (c) { return c.personalizado && (!c.fuente || (c.sin_fuente || []).length > 0); },
+      nuevo: function () {
+        this.cfOk = ''; this.cfError = '';
+        this.cf = { editar: false, slug: '', nombre: '', nombre_en: '', tipo: 'cultivo', agua: 3, encharcamiento: 3, sequia: 3, fija_n: false,
+          raiz: 'media', ciclo: 90, perenne: false, cobertura: '', forraje: '', materia_organica: '', ruptura: '', ingreso: '',
+          fuente: '', fuentes: {}, etapas: etapasPorDefecto(90) };
+      },
+      editar: function (c) {
+        this.cfOk = ''; this.cfError = '';
+        var et = ((this.r.etapas || {})[c.slug] || {}).etapas || [];
+        this.cf = { editar: true, slug: c.slug, nombre: c.nombre_es, nombre_en: c.nombre_en === c.nombre_es ? '' : c.nombre_en, tipo: c.tipo,
+          agua: c.agua_necesaria, encharcamiento: c.tolera_encharcamiento, sequia: c.tolera_sequia, fija_n: !!c.fija_nitrogeno, raiz: c.raiz,
+          ciclo: c.ciclo_dias, perenne: !!c.perenne,
+          cobertura: (c.por_defecto || []).indexOf('cobertura_suelo') >= 0 ? '' : c.cobertura_suelo,
+          forraje: (c.por_defecto || []).indexOf('valor_forraje') >= 0 ? '' : c.valor_forraje,
+          materia_organica: (c.por_defecto || []).indexOf('materia_organica') >= 0 ? '' : c.materia_organica,
+          ruptura: (c.por_defecto || []).indexOf('ruptura_plagas_arroz') >= 0 ? '' : c.ruptura_plagas_arroz,
+          ingreso: (c.por_defecto || []).indexOf('ingreso') >= 0 ? '' : c.ingreso,
+          fuente: c.fuente || '', fuentes: Object.assign({}, c.fuentes || {}),
+          etapas: et.map(function (e) { return { etapa: e.clave, dias_inicio: e.dias_inicio - 1, dias_fin: e.dias_fin, sens_exceso: e.sensibilidad_exceso, sens_deficit: e.sensibilidad_deficit, fuente: e.fuente || '' }; }) };
+        var self = this; this.$nextTick(function () { var el = document.getElementById('cult-form'); if (el) { el.scrollIntoView({ block: 'start' }); } });
+      },
+      /* Las etapas son contiguas: cada una empieza donde termina la anterior; la última termina en el ciclo */
+      ajustarEtapas: function () {
+        var ini = 0, n = this.cf.etapas.length, ciclo = parseInt(this.cf.ciclo, 10) || 0;
+        this.cf.etapas.forEach(function (e, i) {
+          e.dias_inicio = ini;
+          if (i === n - 1) { e.dias_fin = ciclo; }
+          e.dias_fin = parseInt(e.dias_fin, 10) || 0; ini = e.dias_fin;
+        });
+      },
+      cambiarCiclo: function () { this.cf.etapas = etapasPorDefecto(this.cf.ciclo).map(function (e, i) { return e; }); },
+      agregarEtapa: function () {
+        if (this.cf.etapas.length >= 8) { return; }
+        var u = this.cf.etapas[this.cf.etapas.length - 1];
+        this.cf.etapas.splice(this.cf.etapas.length - 1, 0, { etapa: 'crecimiento', dias_inicio: 0, dias_fin: Math.max(1, (u ? u.dias_inicio : 0) + 1), sens_exceso: 0.5, sens_deficit: 0.5, fuente: '' });
+        this.ajustarEtapas();
+      },
+      quitarEtapa: function (i) { if (this.cf.etapas.length > 2) { this.cf.etapas.splice(i, 1); this.ajustarEtapas(); } },
+      guardarCultivo: function () {
+        var self = this, cf = this.cf;
+        this.cfError = ''; this.cfOk = '';
+        this.ajustarEtapas();
+        if (!cf.editar) { cf.slug = slugDe(cf.nombre); }
+        if (cf.slug.length < 2) { this.cfError = window.t('cul.err_nombre'); return; }
+        var malas = cf.etapas.some(function (e) { return e.dias_fin <= e.dias_inicio; });
+        if (malas) { this.cfError = window.t('cul.err_etapas'); return; }
+        this.cfGuardando = true;
+        window.avGestion.enviar('api/gestion', Object.assign({ accion: 'cultivo_guardar' }, cf)).then(function (r) {
+          self.cfGuardando = false;
+          if (!r.ok) { self.cfError = window.avGestion.mensajeError(r); return; }
+          self.cfOk = window.t('cul.ok', { n: cf.nombre });
+          self.cf = null;
+          self.cargar();
+        });
+      },
+      borrarCultivo: function (c) {
+        var self = this;
+        if (!window.confirm(window.t('cul.borrar_confirmar', { n: c.nombre }))) { return; }
+        window.avGestion.enviar('api/gestion', { accion: 'cultivo_borrar', slug: c.slug }).then(function (r) {
+          if (!r.ok) { self.cfError = window.avGestion.mensajeError(r); return; }
+          self.cfOk = window.t('cul.borrado', { n: c.nombre }); self.cargar();
+        });
+      }
+    };
+  };
+})();

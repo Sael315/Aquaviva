@@ -42,7 +42,13 @@ def parcelas() -> list[dict]:
     url = env("SUPABASE_URL") + "/rest/v1/parcelas?select=id,nombre,sector_id,cultivo_actual,geojson&order=id"
     r = requests.get(url, headers={"apikey": env("SUPABASE_ANON_KEY"), **UA}, timeout=30)
     r.raise_for_status()
-    return r.json()
+    pars = r.json()
+    # Relleno de parcelas nuevas: AV_SOLO_PARCELAS=3,10 limita el proceso a esas parcelas
+    solo = os.environ.get("AV_SOLO_PARCELAS", "").strip()
+    if solo:
+        ids = {int(x) for x in solo.split(",") if x.strip().isdigit()}
+        pars = [p for p in pars if p["id"] in ids]
+    return pars
 
 
 def entorno_gdal() -> rasterio.Env:

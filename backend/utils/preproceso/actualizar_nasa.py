@@ -5,6 +5,8 @@ Corre, en orden y con reintentos (3 intentos, espera 2 y 5 min) si un servidor d
   2. smap_regiones.py --dias 20   → SMAP L3 por región
   3. dswx_parcelas.py --dias 45   → OPERA DSWx-S1 por parcela (pasadas nuevas)
   4. ndvi_hls.py --meses 2        → HLS NDVI mensual por parcela
+  5. relleno de parcelas NUEVAS (creadas desde la app, sin datos propios): DSWx-S1 de 365 días, NASADEM y NDVI de
+     12 meses, solo para esas parcelas (AV_SOLO_PARCELAS). Mientras tanto la app usa los datos de la zona.
 Solo se escribe si hay datos nuevos o cambiados (upsert con «where valor is distinct from»).
 Al final informa, por producto, el último dato y cuántas filas se escribieron en esta corrida.
 No imprime secretos. Lee EARTHDATA_TOKEN, SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_DB_* del entorno o de .env.
@@ -52,8 +54,23 @@ def estado(desde: datetime | None = None) -> dict[str, tuple]:
         return {p: (f, n, e) for p, f, n, e in cur.fetchall()}
 
 
-def correr(nombre: str, args: list[str], reintentos: bool) -> bool:
-    entorno = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+def parcelas_nuevas() -> list[int]:
+    """Parcelas sin filas de DSWx-S1 o de NASADEM (creadas desde la app desde la última corrida)."""
+    with conexion() as c, c.cursor() as cur:
+        cur.execute("""select p.id from public.parcelas p
+                        where not exists (select 1 from public.datos_nasa d where d.parcela_id = p.id and d.producto = 'DSWX_S1')
+                           or not exists (select 1 from public.datos_nasa d where d.parcela_id = p.id and d.producto = 'NASADEM')
+                        order by p.id""")
+        return [r[0] for r in cur.fetchall()]
+
+
+RELLENO = [("relleno_dswx", ["dswx_parcelas.py", "--dias", "365", "--guardar"]),
+           ("relleno_nasadem", ["nasadem_parcelas.py", "--guardar"]),
+           ("relleno_ndvi", ["ndvi_hls.py", "--meses", "12", "--guardar"])]
+
+
+def correr(nombre: str, args: list[str], reintentos: bool, extra: dict | None = None) -> bool:
+    entorno = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **(extra or {})}
     intentos = 1 + (len(ESPERAS) if reintentos else 0)
     for i in range(intentos):
         print(f"\n=== {nombre}: intento {i + 1}/{intentos} ({' '.join(args)})", flush=True)
@@ -83,6 +100,11 @@ def main() -> int:
     inicio = datetime.now(timezone.utc)
     antes = estado()
     resultados = {t: correr(t, TAREAS[t][0], not a.sin_reintentos) for t in elegidas}
+    nuevas = parcelas_nuevas() if not a.solo else []
+    if nuevas:
+        print(f"\n=== parcelas nuevas sin datos propios: {nuevas}", flush=True)
+        for nombre, args in RELLENO:
+            resultados[nombre] = correr(nombre, args, not a.sin_reintentos, {"AV_SOLO_PARCELAS": ",".join(map(str, nuevas))})
     despues = estado(inicio)
 
     filas = ["| Fuente | Último dato antes | Último dato ahora | Filas escritas | Resultado |", "|---|---|---|---|---|"]
@@ -91,6 +113,8 @@ def main() -> int:
         f0 = antes.get(prod, (None, 0, 0))[0]
         f1, _, esc = despues.get(prod, (None, 0, 0))
         filas.append(f"| {prod} | {f0} | {f1} | {esc} | {'OK' if resultados[t] else 'FALLÓ tras reintentos'} |")
+    for t in [r for r in resultados if r.startswith("relleno_")]:
+        filas.append(f"| {t} ({len(nuevas)} parcelas nuevas) | | | | {'OK' if resultados[t] else 'FALLÓ tras reintentos'} |")
     tabla = "\n".join(filas)
     print("\n" + tabla)
     resumen = os.environ.get("GITHUB_STEP_SUMMARY")

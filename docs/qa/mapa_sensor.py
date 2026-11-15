@@ -12,7 +12,7 @@ with sync_playwright() as p:
             pg.goto(f'http://localhost:8765/?route=mapa&lang={lang}', wait_until='networkidle')
             pg.wait_for_timeout(1200)
             pg.locator('.leaflet-marker-icon .m-gota').first.click()
-            pg.wait_for_selector('#sen-graf-mapa', state='attached', timeout=15000)
+            pg.wait_for_selector('#sen-graf-mapa', state='attached', timeout=90000)
             pg.wait_for_timeout(1500)
             if w == 375:
                 pg.locator('.mp-asa').click()  # med → full

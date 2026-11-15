@@ -38,6 +38,11 @@ comprobar('umbral = la mitad de la altura', abs($cal['umbral_cm'] - $cal['altura
 comprobar('sin eco (999) = nivel 0', SensorEstado::nivel(null, $cal) === 0.0);
 comprobar('nivel = altura − distancia', SensorEstado::nivel(60.0, $cal) === max(0.0, round($cal['altura_cm'] - 60, 1)));
 $rs = Repositorio::sensor(1);
+$reciente = (bool) $db->query("select exists (select 1 from lecturas where prototipo_id = {$proto['id']} and ts > now() - interval '2 hours')")->fetchColumn();
+if (!$reciente) {
+    // Sensor apagado: sin lecturas de < 2 h el motor NO debe usarlo (la parcela queda solo con datos satelitales)
+    comprobar('sensor apagado (> 2 h sin lecturas) → el motor no lo usa', $rs === null);
+} else
 comprobar('el motor recibe el sensor (lecturas de < 2 h)', $rs !== null && $rs['calibracion'] === 'provisional',
     $rs ? "nivel mediana {$rs['nivel_agua_cm']} cm de {$rs['umbral_desborde_cm']} · " . count($rs['lecturas_usadas']) . ' lecturas' : 'null');
 
