@@ -225,7 +225,7 @@ begin
     values (v_id, e->>'etapa', ord, (e->>'dias_inicio')::int, (e->>'dias_fin')::int, (e->>'sens_exceso')::numeric, (e->>'sens_deficit')::numeric,
             nullif(btrim(left(e->>'fuente', 300)), ''));
   end loop;
-  delete from public.recomendaciones;   -- los resúmenes en caché pueden cambiar con un cultivo nuevo
+  delete from public.recomendaciones where true;   -- caché del panel (safeupdate de PostgREST exige WHERE)
   return v_id;
 end $$;
 
@@ -238,7 +238,7 @@ begin
     raise exception 'cultivo en uso en una parcela' using errcode = '23503'; end if;
   delete from public.cultivos where slug = p_slug and personalizado;
   if not found then raise exception 'cultivo no borrable' using errcode = '42501'; end if;
-  delete from public.recomendaciones;
+  delete from public.recomendaciones where true;
   return true;
 end $$;
 
