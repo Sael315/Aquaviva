@@ -10,6 +10,17 @@ $lang = av_lang();
 $titulo = $titulo ?? t('app.nombre');
 $descripcion = $descripcion ?? t('app.lema');
 $bodyClass = $bodyClass ?? '';
+// Sesión del equipo (solo si hay cookie): habilita guardar y calibrar. Ver no la necesita.
+require_once AV_RAIZ . '/backend/utils/sesion.php';
+$avSesion = null;
+if (isset($_COOKIE[AV_COOKIE_AT]) || isset($_COOKIE[AV_COOKIE_RT])) {
+    header('Cache-Control: private, no-store');
+    try {
+        $avSesion = sesionActual();
+    } catch (Throwable) {
+        $avSesion = null;
+    }
+}
 ?><!doctype html>
 <html lang="<?= e($lang) ?>">
 <head>
@@ -46,6 +57,7 @@ $bodyClass = $bodyClass ?? '';
   </script>
   <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
   <?= i18n_js() ?>
+  <script>window.AV_EQUIPO = <?= json_encode($avSesion ? ['correo' => $avSesion['correo']] : null, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.AV_RAIZ = <?= json_encode(url(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;</script>
 
   <script defer src="<?= e(asset('js/app.js')) ?>"></script>
   <?= $headExtra ?? '' ?>

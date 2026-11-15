@@ -36,6 +36,12 @@ $otro = av_lang() === 'es' ? 'en' : 'es';
                class="pill-toggle sobre-arena compacto <?= av_lang() === $cod ? 'is-active' : '' ?>"><?= $et ?></a>
           <?php endforeach; ?>
         </div>
+        <?php if (!empty($avSesion)): ?>
+          <form method="post" action="<?= e(url('login', ['sig' => in_array($pagina, ['mapa', 'dashboard', 'prototipos', 'rotacion'], true) ? $pagina : 'mapa'])) ?>" class="hidden lg:block">
+            <input type="hidden" name="accion" value="salir">
+            <button type="submit" class="pill-toggle sobre-arena compacto" title="<?= e($avSesion['correo']) ?>"><?= t('eq.salir') ?></button>
+          </form>
+        <?php endif; ?>
         <a href="<?= e(url('dashboard')) ?>" class="btn-pill hidden sm:inline-flex"><?= t('nav.cta') ?> <span aria-hidden="true">→</span></a>
 
         <button type="button" class="grid h-11 w-11 place-items-center rounded-full bg-azul-900 text-arena lg:hidden"
@@ -66,6 +72,13 @@ $otro = av_lang() === 'es' ? 'en' : 'es';
         </div>
         <a href="<?= e(url('dashboard')) ?>" class="btn-pill"><?= t('nav.cta') ?> <span aria-hidden="true">→</span></a>
       </div>
+      <?php if (!empty($avSesion)): ?>
+        <form method="post" action="<?= e(url('login', ['sig' => 'mapa'])) ?>" class="mt-3 flex items-center justify-between gap-3 text-sm text-azul-900">
+          <span class="truncate"><?= t('eq.sesion', ['c' => $avSesion['correo']]) ?></span>
+          <input type="hidden" name="accion" value="salir">
+          <button type="submit" class="pill-toggle sobre-arena compacto flex-none"><?= t('eq.salir') ?></button>
+        </form>
+      <?php endif; ?>
     </div>
   </div>
 </header>

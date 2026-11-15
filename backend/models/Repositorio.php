@@ -36,6 +36,7 @@ final class Repositorio
             $f[$c] = is_string($f[$c]) ? json_decode($f[$c], true) : $f[$c];
         }
         $f['prioridades'] = self::arregloPg($f['prioridades'] ?? '{}');
+        $f['meses_inundacion'] = array_map('intval', self::arregloPg((string)($f['meses_inundacion'] ?? '{}')));
         $f['tiene_riego'] = (bool)$f['tiene_riego'];
         $f['es_demo'] = (bool)$f['es_demo'];
         $f['area_ha'] = $f['area_ha'] !== null ? (float)$f['area_ha'] : null;
@@ -95,6 +96,22 @@ final class Repositorio
             $fecha = array_key_first($dem);
             $nasadem = ['elevacion_media_m' => $dem[$fecha]['elevacion_media_m'] ?? null, 'percentil_altura_3km' => $dem[$fecha]['percentil_altura_3km'] ?? null,
                         'pendiente_media_pct' => $dem[$fecha]['pendiente_media_pct'] ?? null, 'fecha_dato' => $fecha];
+        }
+
+        // Parcela nueva (sin datos propios todavía): datos precalculados de la zona (parcelas vecinas), rotulados
+        $zona = null;
+        if ((!$dswx || $nasadem === null) && !empty($p['geojson'])) {
+            $zona = self::datosZona($p['geojson'], (int)$p['id']);
+            if ($zona) {
+                $zona['usa_dswx'] = !$dswx && $zona['dswx'];
+                $zona['usa_nasadem'] = $nasadem === null && $zona['nasadem'];
+                if ($zona['usa_dswx']) {
+                    $dswx = $zona['dswx'];
+                }
+                if ($zona['usa_nasadem']) {
+                    $nasadem = $zona['nasadem'];
+                }
+            }
         }
 
         $region = resolverRegion((string)$p['region']);
@@ -159,9 +176,84 @@ final class Repositorio
             'power' => $power,
             'lluvia' => $lluvia,
             'pronostico' => $pronostico,
-            'sensor' => self::sensor((int)$p['id']),
-            'restriccion' => self::restriccion((int)$p['id']),
+            'sensor' => (int)$p['id'] > 0 ? self::sensor((int)$p['id']) : null,
+            'datos_zona' => $zona ? ['parcelas' => $zona['parcelas'], 'km' => $zona['km'], 'dswx' => $zona['usa_dswx'], 'nasadem' => $zona['usa_nasadem']] : null,
+            'restriccion' => (int)$p['id'] > 0 ? self::restriccion((int)$p['id']) : null,
         ];
+    }
+
+    /**
+     * Datos «de zona» para una parcela sin datos propios: promedio de las (hasta) 3 parcelas más cercanas con datos
+     * NASA ya procesados (≤ 10 km). DSWx-S1: % de agua por pasada (mismas fechas); NASADEM: mediana. Rápido: solo SELECT.
+     * Se completa con datos propios en la próxima actualización diaria de datos NASA.
+     */
+    public static function datosZona(array $geojson, int $excluir = 0): ?array
+    {
+        require_once AV_RAIZ . '/backend/models/Geo.php';
+        static $base = null;
+        if ($base === null) {
+            $base = [];
+            foreach (pdo()->query("select p.id, p.nombre, p.geojson from public.parcelas p
+                                    where exists (select 1 from public.datos_nasa d where d.parcela_id = p.id and d.producto = 'DSWX_S1')")->fetchAll() as $f) {
+                $g = is_string($f['geojson']) ? json_decode($f['geojson'], true) : $f['geojson'];
+                if (isset($g['coordinates'][0][0])) {
+                    $base[] = ['id' => (int)$f['id'], 'nombre' => $f['nombre'], 'c' => Geo::centro($g)];
+                }
+            }
+        }
+        if (!isset($geojson['coordinates'][0][1])) {
+            return null;
+        }
+        [$lat, $lon] = Geo::centro($geojson);
+        $cand = [];
+        foreach ($base as $b) {
+            if ($b['id'] === $excluir) {
+                continue;
+            }
+            $km = sqrt((($b['c'][0] - $lat) * 110.574) ** 2 + (($b['c'][1] - $lon) * 111.32 * cos(deg2rad($lat))) ** 2);
+            if ($km <= 10) {
+                $cand[] = $b + ['km' => $km];
+            }
+        }
+        if (!$cand) {
+            return null;
+        }
+        usort($cand, fn($a, $b) => $a['km'] <=> $b['km']);
+        $cand = array_slice($cand, 0, 3);
+        $porFecha = [];
+        $dem = [];
+        foreach ($cand as $c) {
+            foreach (self::serieNasa($c['id'], 'DSWX_S1') as $fecha => $v) {
+                if (isset($v['pct_agua'])) {
+                    $porFecha[$fecha][] = [(float)$v['pct_agua'], (int)($v['pixeles_validos'] ?? 0)];
+                }
+            }
+            foreach (self::serieNasa($c['id'], 'NASADEM') as $v) {
+                foreach (['elevacion_media_m', 'percentil_altura_3km', 'pendiente_media_pct'] as $k) {
+                    if (isset($v[$k])) {
+                        $dem[$k][] = (float)$v[$k];
+                    }
+                }
+            }
+        }
+        ksort($porFecha);
+        $dswx = [];
+        foreach ($porFecha as $fecha => $vals) {
+            $dswx[] = ['fecha' => $fecha, 'pct_agua' => round(array_sum(array_column($vals, 0)) / count($vals), 2),
+                       'validos' => (int)round(array_sum(array_column($vals, 1)) / count($vals)), 'granulo' => 'zona'];
+        }
+        $med = function (array $v): ?float {
+            if (!$v) {
+                return null;
+            }
+            sort($v);
+            $n = count($v);
+            return $n % 2 ? $v[intdiv($n, 2)] : ($v[$n / 2 - 1] + $v[$n / 2]) / 2;
+        };
+        $nasadem = $dem ? ['elevacion_media_m' => $med($dem['elevacion_media_m'] ?? []), 'percentil_altura_3km' => $med($dem['percentil_altura_3km'] ?? []),
+                           'pendiente_media_pct' => $med($dem['pendiente_media_pct'] ?? []), 'fecha_dato' => '2000-02-11'] : null;
+        return ['dswx' => $dswx, 'nasadem' => $nasadem, 'parcelas' => array_column($cand, 'nombre'),
+                'km' => round(max(array_column($cand, 'km')), 1)];
     }
 
     /**

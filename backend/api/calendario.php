@@ -20,8 +20,9 @@ $escenario = avEscenario();
 if (!in_array($escenario, ['actual', 'lluvias', 'crecida'], true)) {
     $escenario = 'actual';
 }
-$cultivosCfg = require AV_RAIZ . '/backend/config/cultivos.php';
-$etapas = require AV_RAIZ . '/backend/config/etapas.php';
+// Configuración fusionada: cultivos de base + los agregados por el equipo (tabla cultivos)
+$cultivosCfg = RotacionService::config('cultivos');
+$etapas = RotacionService::config('etapas');
 $elegibles = array_values(array_filter(array_keys($cultivosCfg), fn($c) => $c !== 'barbecho'));
 
 try {

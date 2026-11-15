@@ -8,8 +8,11 @@ declare(strict_types=1);
 exigirMetodo('GET');
 $idioma = ($_GET['lang'] ?? 'es') === 'en' ? 'en' : 'es';
 $reglas = require AV_RAIZ . '/backend/config/reglas.php';
-$cultivos = require AV_RAIZ . '/backend/config/cultivos.php';
-$etapas = require AV_RAIZ . '/backend/config/etapas.php';
+require_once AV_RAIZ . '/backend/config/database.php';
+require_once AV_RAIZ . '/backend/services/RotacionService.php';
+// Cultivos de base + los agregados por el equipo (con «sin fuente» / «valor por defecto» marcados)
+$cultivos = RotacionService::config('cultivos');
+$etapas = RotacionService::config('etapas');
 $en = $idioma === 'en';
 
 responderJson([

@@ -30,8 +30,39 @@ final class RotacionService
                 'textos'   => require $dir . 'textos_motor.php',
                 'plan'     => require $dir . 'plan_preparacion.php',
             ];
+            self::fusionarCultivosBd();
         }
         return self::$cfg;
+    }
+
+    /**
+     * Cultivos agregados por el equipo (tabla cultivos, personalizado) → se suman a los de base sin sobrescribirlos.
+     * Solo si hay conexión a la base (en las pruebas sin base, el motor usa solo los de base).
+     */
+    private static function fusionarCultivosBd(): void
+    {
+        if (!function_exists('pdo') || !is_file(__DIR__ . '/../models/CultivosBd.php')) {
+            return;
+        }
+        try {
+            require_once __DIR__ . '/../models/CultivosBd.php';
+            $bd = CultivosBd::leer(pdo());
+        } catch (Throwable $e) {
+            error_log('[AquaViva] cultivos de la base no disponibles: ' . get_class($e));
+            return;
+        }
+        foreach ($bd['cultivos'] as $slug => $c) {
+            if (!isset(self::$cfg['cultivos'][$slug]) && isset($bd['etapas'][$slug])) {
+                self::$cfg['cultivos'][$slug] = $c;
+                self::$cfg['etapas']['cultivos'][$slug] = $bd['etapas'][$slug];
+            }
+        }
+    }
+
+    /** Vuelve a leer la configuración (tras guardar o borrar un cultivo en la misma petición). */
+    public static function recargar(): void
+    {
+        self::$cfg = null;
     }
 
     /** Suma de la lluvia climatológica (columna dada) de los N días que terminan en $fin, repartiendo cada semana en 7 días. */

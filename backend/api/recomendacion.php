@@ -28,7 +28,7 @@ if (!$p) {
 }
 
 // Simulación «¿y si…?» (no se guarda): solo campos y valores de la lista blanca.
-$cultivos = array_keys(require AV_RAIZ . '/backend/config/cultivos.php');
+$cultivos = array_keys(RotacionService::config('cultivos'));
 if (isset($_GET['cultivo_actual']) && in_array($_GET['cultivo_actual'], $cultivos, true)) {
     $p['cultivo_actual'] = $_GET['cultivo_actual'];
 }
