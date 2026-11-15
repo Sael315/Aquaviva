@@ -282,3 +282,34 @@ El equipo desconectó el sensor hasta mañana. **No se pasó nada a producción*
 - Datos: `api/recomendacion` de la parcela vinculada (bloque `sensor`); `api/mapa` añade `parcela_id` y `en_linea` (la gota y su etiqueta ya no dicen «con conexión» si el sensor lleva > 5 min sin lecturas).
 - **Satélite + sensor (confianza cruzada): aún no implementada**, se añade al panel con la fusión de mañana.
 - QA: `docs/qa/mapa_sensor.py` (ES/EN, 1366 y 375 px, sin errores de consola, sin desborde) y `mapa_int.py` sin errores. Capturas `docs/capturas/mapa_sensor_*`.
+
+## Gestión desde la app: parcelas, cultivos y calibración (2026-11-15) — en `dev`, NO en producción
+
+**Acceso.** Ver sigue siendo público y sin login. «Probar mi parcela» es público: calcula con datos reales (api/probar, sin guardar nada, sin Gemini) y la parcela vive solo en el navegador (localStorage), rotulada «Parcela de prueba, solo en este dispositivo». Guardar parcelas y cultivos y calibrar el sensor exige **sesión del equipo** (Supabase Auth, `login.php`; `registro.php` = registro cerrado).
+
+**Seguridad (decisiones).**
+- La conexión PDO del servidor es privilegiada (rol `postgres`, salta la RLS): por eso **ninguna escritura de usuario pasa por PDO**. `api/gestion` (PHP) llama a `/rest/v1/rpc/<fn>` con la clave pública y el **JWT del usuario**; la base verifica la firma y cada RPC comprueba `es_equipo()` primero.
+- «Con sesión» no basta: hace falta estar en `public.equipo` (sin grants). Las RPC son `security definer`, `search_path = ''`, EXECUTE revocado a `public`/`anon`. Las tablas siguen sin INSERT/UPDATE/DELETE para `anon`/`authenticated`.
+- Cookies HttpOnly + SameSite=Lax (+ Secure en HTTPS); escrituras solo POST + JSON + mismo origen (CSRF); páginas con sesión `Cache-Control: private, no-store`.
+- Migración **solo aditiva** (`database/migraciones/gestion_equipo.sql`, aplicada): `equipo`, `es_equipo()`, columnas nuevas en parcelas/cultivos/prototipos, `calibraciones` (historial, sin acceso directo), RPC `guardar_parcela`, `borrar_parcela`, `guardar_cultivo`, `borrar_cultivo`, `calibrar_prototipo`.
+- Pruebas: `backend/tests/seguridad_gestion_test.php` **31/31** (en una transacción que se deshace: visitante, sesión fuera del equipo y equipo; 0 filas de prueba) y `backend/tests/gestion_http_test.py` **18/18** (visitante → 401 en las 5 acciones; JWT inventado → 401; sin Origin o sin JSON → 403; probar no guarda).
+
+**1. Parcelas** (botón «Agregar parcela» en el mapa y en el Panel). Dibujo en el mapa o GPS + radio; área calculada (misma fórmula en el navegador y el servidor); región y sector por ubicación (`backend/models/Geo.php`, sin PostGIS). Formulario completo (cultivo actual desde la tabla fusionada, fecha, 3 ciclos previos, riego, meses de inundación, prioridad, maquinaria, dónde vende). Al guardar calcula al momento (`ParcelaNueva`, un solo camino para guardada y de prueba).
+- **Cálculo rápido:** lo regional (IMERG, SMAP, POWER, GFS, climatología) es inmediato; lo de la parcela (DSWx-S1 por pasada, NASADEM) se toma de **las 3 parcelas vecinas con datos (≤ 10 km)** mientras tanto, rotulado «calculando… datos de la zona». No es una rejilla: es el promedio de vecinas (decisión por tiempo; la rejilla por píxel queda como mejora).
+- **Se completa después:** `actualizar_nasa.py` ahora detecta parcelas sin datos propios y les corre DSWx 365 d, NASADEM y NDVI 12 m (`AV_SOLO_PARCELAS`). No se probó en local (falta `rasterio`); corre en GitHub Actions cuando estén los secretos.
+- Editar y borrar solo las del equipo; las de ejemplo no se editan y siguen rotuladas «Ejemplo».
+
+**2. Cultivos** (sección «Cultivos» en Rotación). Los de base siguen en `backend/config/cultivos.php` (con su fuente; reservados); los del equipo van a la tabla `cultivos` y `RotacionService` los fusiona al cargar (si la base falla, solo los de base). Etapas contiguas validadas en la base. «sin fuente» por dato; los valores no pedidos usan un valor por defecto rotulado. Prueba `cultivo_nuevo_test.php` **8/8**: un cultivo nuevo entra en el motor, las estrategias y el calendario sin tocar código.
+
+**3. Calibración** (Prototipos y desglose del mapa). Tipos: provisional automática / **maqueta de prueba** / real. **Maqueta = las medidas puestas, pero como la provisional: no sube la confianza ni las zonas de restricción** (solo «real» lo hace). «Usar la lectura actual como altura» toma en la base la mediana de las lecturas guardadas con eco de los últimos 10 min (≥ 3), nunca el valor MQTT del navegador (el broker es público). Recalcula el nivel guardado, invalida la caché y devuelve **antes y después** (índice, estado, recomendación, plan). Historial con fecha (sin el autor). Sensor 17/17 (incluye maqueta).
+- Con el sensor apagado solo se pudo probar el camino de error de «usar la lectura actual» (P0002, mensaje claro).
+
+**QA de interfaz** (ES/EN, 375 y 1366, sin errores de consola, sin desborde): `docs/qa/gestion_ui.py`, `docs/qa/cultivos_ui.py`, `mapa_sensor.py`, `mapa_int.py`. El equipo se simuló en la interfaz (sin sesión real): guardar responde «sesión caducada» como debe. **El guardado real con login no se probó: falta una cuenta del equipo (TU TURNO).**
+
+⚠️ **Antes de pasar a producción:** `main` comparte la base. Si el equipo crea parcelas con un cultivo nuevo antes de fusionar, el código viejo de `main` no conoce ese cultivo (podría fallar la ficha de esa parcela). Crear parcelas y cultivos reales solo después de pasar `dev` a `main`.
+
+### 🧑 TU TURNO (gestión)
+1. Supabase → Authentication → **Sign In / Providers → desactivar «Allow new users to sign up»** (hoy está activado; `GET /auth/v1/settings` da `disable_signup: false`). Aunque quede abierto, nadie fuera de `equipo` puede escribir.
+2. Authentication → Users → **Add user** (correo y contraseña, «Auto confirm») para cada miembro. Luego, en el SQL Editor:
+   `insert into public.equipo (user_id, nombre) select id, 'Nombre' from auth.users where email = '<correo>';`
+3. Entrar en `?route=login` y probar: guardar una parcela, un cultivo y una calibración de maqueta (y borrarlos si eran de prueba).
