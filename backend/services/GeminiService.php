@@ -166,9 +166,12 @@ final class GeminiService
                 'responseSchema' => self::esquema(),
                 'temperature' => 0.3,
                 'maxOutputTokens' => 2048,
-                'thinkingConfig' => ['thinkingBudget' => 0],
             ],
         ];
+        // Sin razonamiento (más rápido). Los modelos -lite no aceptan thinkingBudget = 0 (responden 400).
+        if (!str_contains($modelo, '-lite')) {
+            $cuerpo['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
+        }
         $ch = curl_init(sprintf(self::URL, $modelo));
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
