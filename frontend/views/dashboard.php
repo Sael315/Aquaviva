@@ -7,7 +7,7 @@ $pagina = 'dashboard';
 $bodyClass = 'vista-app';
 $titulo = t('dash.titulo_pagina');
 $descripcion = t('dash.sub');
-$headExtra = '<script defer src="' . e(asset('js/gestion.js')) . '"></script><script defer src="' . e(asset('js/dashboard.js')) . '"></script>'
+$headExtra = '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script defer src="' . e(asset('js/gestion.js')) . '"></script><script defer src="' . e(asset('js/dashboard.js')) . '"></script>'
     . '<style>'
     . '.dchip{display:inline-flex;align-items:center;gap:.375rem;min-height:32px;padding:4px 12px;border-radius:999px;font-size:.875rem;line-height:1.25;border:1.5px solid transparent;color:#ECE2CC}'
     . '.dchip-seco{background:#6B4C37}.dchip-optimo{background:#4F5936}.dchip-humedo{background:#024B75}'
@@ -170,25 +170,61 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <h2 id="dash-proto" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('dash.proto') ?></h2>
         <p class="mt-2 max-w-[65ch] text-base leading-normal"><?= t('dash.proto_intro') ?></p>
         <ul class="tarjeta mt-6 divide-y divide-azul-900/15 bg-arena-50 px-6">
-          <template x-for="x in prototipos()" :key="x.codigo">
-            <li class="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div>
-                <p class="text-base"><strong class="font-display text-lg font-medium" x-text="x.codigo"></strong> · <span x-text="x.nombre"></span></p>
-                <p class="mt-1 text-sm leading-normal"><?= t('dash.p.ultima') ?>: <span x-text="lecturaProto(x)"></span>
-                  <span x-show="nivelProto(x)"> · <span x-text="nivelProto(x)"></span></span>
-                  · <span x-text="x.ubicacion_verificada ? '<?= e(t('dash.p.ubic_si')) ?>' : '<?= e(t('dash.p.ubic_no')) ?>'"></span></p>
-                <!-- Transparencia: ¿llega el dato y se usa? -->
-                <div class="mt-3" x-show="x.estado_sensor">
-                  <?php $sensorExpr = 'x.estado_sensor'; $serieExpr = ''; $compacto = true;
-                  require AV_RAIZ . '/frontend/partials/sensor_estado.php'; ?>
+          <template x-for="x in prototipos().filter(function (q) { return q.activo; })" :key="x.codigo">
+            <li class="py-4" x-data="{
+                abierto: false, vivo: { distancia: undefined, temperatura: null, humedad: null }, hora: null, mq: 'apagado', cerrar: null,
+                alternar() {
+                  this.abierto = !this.abierto;
+                  if (this.abierto && !this.cerrar) {
+                    this.cerrar = avVivo.conectar((k, v) => { this.vivo[k] = v; this.hora = new Date(); }, (e) => { this.mq = e; });
+                    this.$nextTick(() => { if (window.avSensor && x.serie_24h) { avSensor.dibujar('dash-graf-' + x.codigo, x.serie_24h, x.estado_sensor); } });
+                  }
+                },
+                get hayVivo() { return !!this.hora && (Date.now() - this.hora.getTime()) < 120000; },
+                nivelVivo() { const c = x.estado_sensor && x.estado_sensor.calibracion; if (this.vivo.distancia === undefined || !c || c.altura_cm == null) return null;
+                  return this.vivo.distancia === null ? 0 : Math.max(0, Math.round((c.altura_cm - this.vivo.distancia) * 10) / 10); }
+              }">
+              <button type="button" class="flex w-full min-h-[44px] items-center justify-between gap-4 text-left" @click="alternar()" :aria-expanded="abierto">
+                <span><span class="mr-2 inline-block w-4" aria-hidden="true" x-text="abierto ? '▾' : '▸'"></span><strong class="font-display text-lg font-medium" x-text="x.codigo"></strong> · <span x-text="x.nombre"></span>
+                  <span class="block pl-6 text-sm" x-text="'<?= e(t('dash.p.ultima')) ?>: ' + lecturaProto(x)"></span></span>
+                <span class="dchip w-fit flex-none" :class="'dchip-' + claveProto(x)"><span x-text="nProto(x)"></span></span>
+              </button>
+              <div x-show="abierto" x-cloak class="mt-4 grid gap-5 pl-0 sm:pl-6">
+                <!-- EN VIVO -->
+                <div>
+                  <p class="flex items-center gap-2 text-sm font-medium"><span class="dp-punto" :class="hayVivo ? 'dp-punto-on' : ''" aria-hidden="true"></span>
+                    <span x-text="hayVivo ? t('dp.vivo', { h: hora.toLocaleTimeString(lang === 'en' ? 'en-US' : 'es-DO') }) : t('dp.sin_vivo', { h: lecturaProto(x) })"></span></p>
+                  <dl class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" x-show="hayVivo">
+                    <div class="dp-dato"><dt><?= t('mapa.sen_v_distancia') ?></dt><dd x-text="vivo.distancia === undefined ? '—' : (vivo.distancia === null ? t('sen.sin_eco_corto') : vivo.distancia + ' cm')"></dd></div>
+                    <div class="dp-dato"><dt><?= t('mapa.sen_v_nivel') ?></dt><dd x-text="nivelVivo() === null ? '—' : nivelVivo() + ' cm'"></dd></div>
+                    <div class="dp-dato"><dt><?= t('mapa.sen_v_temperatura') ?></dt><dd x-text="vivo.temperatura === null ? '—' : vivo.temperatura + ' °C'"></dd></div>
+                    <div class="dp-dato"><dt><?= t('mapa.sen_v_humedad') ?></dt><dd x-text="vivo.humedad === null ? '—' : vivo.humedad + ' %'"></dd></div>
+                  </dl>
+                </div>
+                <!-- ÚLTIMA LECTURA GUARDADA -->
+                <template x-if="x.estado_sensor && x.estado_sensor.ultima">
+                  <div>
+                    <p class="text-sm font-medium" x-text="t('dp.guardada', { f: fechaExacta(x.estado_sensor.ultima.ts) })"></p>
+                    <dl class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div class="dp-dato"><dt><?= t('mapa.sen_v_distancia') ?></dt><dd x-text="x.estado_sensor.ultima.distancia_cm === null ? t('sen.sin_eco_corto') : x.estado_sensor.ultima.distancia_cm + ' cm'"></dd></div>
+                      <div class="dp-dato"><dt><?= t('mapa.sen_v_nivel') ?></dt><dd x-text="x.estado_sensor.ultima.nivel_agua_cm == null ? '—' : x.estado_sensor.ultima.nivel_agua_cm + ' cm'"></dd></div>
+                      <div class="dp-dato"><dt><?= t('mapa.sen_v_temperatura') ?></dt><dd x-text="x.estado_sensor.ultima.temperatura_c == null ? '—' : x.estado_sensor.ultima.temperatura_c + ' °C'"></dd></div>
+                      <div class="dp-dato"><dt><?= t('mapa.sen_v_humedad') ?></dt><dd x-text="x.estado_sensor.ultima.humedad_rel == null ? '—' : x.estado_sensor.ultima.humedad_rel + ' %'"></dd></div>
+                    </dl>
+                    <p class="mt-2 text-sm" x-text="x.estado_sensor.en_calculo ? t('dp.usada_si') : t('dp.usada_no')"></p>
+                  </div>
+                </template>
+                <p class="text-sm" x-show="x.estado_sensor"><span class="font-medium"><?= t('mapa.sen_calibracion') ?>:</span> <span x-text="x.estado_sensor ? avSensor.calibracion(x.estado_sensor) || t('mapa.sen_cal_sin_datos') : ''"></span></p>
+                <p class="text-sm" x-show="x.parcela_id"><span class="font-medium"><?= t('mapa.sen_parcela') ?>:</span> <span x-text="parcelaDe(x.parcela_id)"></span></p>
+                <div x-show="(x.serie_24h || []).length">
+                  <p class="text-sm font-medium"><?= t('sen.grafica_t') ?></p>
+                  <div class="relative mt-2 h-40"><canvas :id="'dash-graf-' + x.codigo" role="img" aria-label="<?= e(t('sen.grafica_aria')) ?>"></canvas></div>
+                </div>
+                <div class="flex flex-wrap gap-x-6 gap-y-2">
+                  <a class="btn-pill" x-show="x.parcela_id" :href="urlFicha(x.parcela_id)"><?= t('dp.ver_ficha') ?> <span aria-hidden="true">→</span></a>
+                  <a class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" :href="raiz + '?route=mapa&lang=' + lang"><?= t('dp.ver_mapa') ?></a>
                 </div>
               </div>
-              <span class="dchip w-fit" :class="'dchip-' + claveProto(x)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path x-show="claveProto(x) === 'on'" d="M5 13l4 4L19 7"/>
-                  <path x-show="claveProto(x) === 'down'" d="M3 3l18 18M8.500 8.500a5 5 0 0 0 0 7M5 5a9 9 0 0 0 0 14"/>
-                  <path x-show="claveProto(x) === 'off'" d="M6 12h12"/></svg>
-                <span x-text="nProto(x)"></span></span>
             </li>
           </template>
         </ul>

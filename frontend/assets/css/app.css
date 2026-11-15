@@ -283,3 +283,12 @@ body .text-xs { font-size:.875rem; line-height:1.5; }
 .sen-chip-sin_eco { background:#7F5D45; color:#F6F1E4; }
 .sen-chip-sin_conexion { background:#4A5358; color:#F6F1E4; }
 .sen-prov { display:inline-block; margin-right:.35rem; padding:1px 8px; border-radius:999px; border:1.5px dashed currentColor; font-weight:600; }
+
+/* Panel: prototipo desplegado (en vivo) */
+.dp-dato { border-radius:16px; background:#ECE2CC; padding:10px 12px; }
+.dp-dato dt { font-size:.8125rem; }
+.dp-dato dd { font-family:Manrope, system-ui, sans-serif; font-size:1.25rem; font-weight:500; }
+.dp-punto { width:10px; height:10px; border-radius:999px; background:#6B7378; flex:none; }
+.dp-punto-on { background:#2E8B57; box-shadow:0 0 0 3px rgba(46,139,87,.3); }
+@media (prefers-reduced-motion: no-preference) { .dp-punto-on { animation: dp-parpadeo 1.2s ease-in-out infinite; } }
+@keyframes dp-parpadeo { 50% { opacity:.35; } }

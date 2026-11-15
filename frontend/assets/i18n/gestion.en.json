@@ -327,5 +327,12 @@
  "pap.demo": "Restore demo data",
  "pap.demo_nota": "Puts back the 9 example plots, the base crops and the calibration as they were. Anything added goes to the trash.",
  "pap.demo_confirmar": "Restore the demo data? Added plots and crops will go to the trash (30 days).",
- "pap.demo_ok": "Demo data restored."
+ "pap.demo_ok": "Demo data restored.",
+ "dp.vivo": "Live · {h}",
+ "dp.sin_vivo": "No live data since {h}",
+ "dp.guardada": "Last saved reading: {f}",
+ "dp.usada_si": "✓ Used in its plot's index calculation.",
+ "dp.usada_no": "Not used in the calculation (no readings for over 2 hours or no calibration).",
+ "dp.ver_ficha": "View the plot page",
+ "dp.ver_mapa": "View on the map"
 }

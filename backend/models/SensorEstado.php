@@ -47,9 +47,14 @@ final class SensorEstado
             return ['modo' => $tipo, 'altura_cm' => (float) $proto['altura_montaje_cm'], 'umbral_cm' => (float) $proto['umbral_desborde_cm']];
         }
         $st = $db->prepare("select max(distancia_cm) as maximo, count(distancia_cm) as n from public.lecturas
-                             where prototipo_id = :i and ts > now() - interval '24 hours'");
-        $st->execute([':i' => $proto['id']]);
+                             where prototipo_id = :i and ts > now() - make_interval(hours => :h)");
+        $st->execute([':i' => $proto['id'], ':h' => 24]);
         $f = $st->fetch();
+        // Sin distancias válidas en 24 h (p. ej. solo lecturas sin eco): se mantiene la provisional con la máxima de 30 días
+        if (!$f || $f['maximo'] === null) {
+            $st->execute([':i' => $proto['id'], ':h' => 24 * 30]);
+            $f = $st->fetch();
+        }
         if (!$f || $f['maximo'] === null) {
             return ['modo' => 'sin_datos', 'altura_cm' => null, 'umbral_cm' => null, 'lecturas_24h' => 0];
         }

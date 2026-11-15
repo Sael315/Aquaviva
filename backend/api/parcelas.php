@@ -31,6 +31,7 @@ try {
         $pr['activo'] = (bool)$pr['activo'];
         $pr['ubicacion_verificada'] = (bool)$pr['ubicacion_verificada'];
         $pr['estado_sensor'] = $pr['activo'] ? SensorEstado::deProto($db, $pr) : null;
+        $pr['serie_24h'] = $pr['activo'] ? SensorEstado::serie24h($db, $pr) : [];
         // Nivel = el que usa el motor (calibración real o provisional automática; sin eco = 0)
         $pr['nivel_agua_cm'] = $pr['estado_sensor']['nivel_usado_cm'] ?? null;
         $pr['calibracion'] = $pr['estado_sensor']['calibracion']['modo'] ?? null;

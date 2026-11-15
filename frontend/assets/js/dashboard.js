@@ -138,6 +138,10 @@
         return f ? this.fechaHora(f) : tt('dash.p.sin_lectura');
       },
       nivelProto: function (x) { if (x.nivel_agua_cm === null || x.nivel_agua_cm === undefined) return null; return t('sen.nivel') + ' ' + x.nivel_agua_cm + ' cm' + (x.calibracion === 'provisional' ? ' (' + t('sen.prov_corto') + ')' : ''); },
+      fechaExacta: function (s) {
+        var d = s ? new Date(String(s).replace(' ', 'T').replace(/\+00$/, '+00:00')) : null;
+        return d && !isNaN(d) ? d.toLocaleString(this.lang === 'en' ? 'en-US' : 'es-DO', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : (s || '—');
+      },
       parcelaDe: function (id) {
         var p = this.parcelas().filter(function (q) { return q.id === id; })[0];
         return p ? this.nombreCorto(p) : '';

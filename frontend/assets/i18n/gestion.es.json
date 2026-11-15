@@ -327,5 +327,12 @@
  "pap.demo": "Restaurar datos de demo",
  "pap.demo_nota": "Deja las 9 parcelas de ejemplo, los cultivos base y la calibración como estaban. Lo agregado va a la papelera.",
  "pap.demo_confirmar": "¿Restaurar los datos de demo? Las parcelas y cultivos agregados irán a la papelera (30 días).",
- "pap.demo_ok": "Datos de demo restaurados."
+ "pap.demo_ok": "Datos de demo restaurados.",
+ "dp.vivo": "En vivo · {h}",
+ "dp.sin_vivo": "Sin datos en vivo desde {h}",
+ "dp.guardada": "Última lectura guardada: {f}",
+ "dp.usada_si": "✓ Usada en el cálculo del índice de su parcela.",
+ "dp.usada_no": "No se usa en el cálculo (más de 2 horas sin lecturas o sin calibración).",
+ "dp.ver_ficha": "Ver la ficha",
+ "dp.ver_mapa": "Ver en el mapa"
 }

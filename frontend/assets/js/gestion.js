@@ -262,3 +262,36 @@
     COLOR: { inundado: '#113348', encharcado: '#024B75', humedo: '#8FB8D1', seco: '#7F5D45' },
     foto: function (id, t) { return window.avGestion.raiz('api/foto') + '?id=' + encodeURIComponent(id) + '&t=' + (t || 'mini'); } };
 })();
+
+/* ---------- En vivo por MQTT (solo se muestra; no se guarda). Carga mqtt.js al usarlo. ---------- */
+(function () {
+  'use strict';
+  var BROKER = 'wss://broker.hivemq.com:8884/mqtt', JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+  var TEMAS = { 'aquaviva/Humedad': 'humedad', 'aquaviva/Temperatura': 'temperatura', 'aquaviva/Distancia': 'distancia' };
+  var RANGO = { humedad: [0, 100], temperatura: [-20, 60], distancia: [2, 400] };
+  window.avVivo = {
+    /* onMsg(clave, valor|null(sin eco)) · onEstado('conectando'|'conectado'|'error'). Devuelve una función para cerrar. */
+    conectar: function (onMsg, onEstado) {
+      var cliente = null, cerrado = false;
+      onEstado('conectando');
+      var arrancar = function () {
+        if (cerrado) { return; }
+        if (!window.mqtt) { onEstado('error'); return; }
+        try { cliente = window.mqtt.connect(BROKER, { reconnectPeriod: 5000, connectTimeout: 10000, clientId: 'aquaviva_panel_' + Math.random().toString(16).slice(2, 10) }); }
+        catch (e) { onEstado('error'); return; }
+        cliente.on('connect', function () { onEstado('conectado'); cliente.subscribe(Object.keys(TEMAS)); });
+        cliente.on('message', function (topic, msg) {
+          var k = TEMAS[topic], n = parseFloat(String(msg).trim());
+          if (!k || !isFinite(n)) { return; }
+          if (k === 'distancia') { onMsg(k, n >= RANGO.distancia[0] && n <= RANGO.distancia[1] ? n : null); }
+          else if (n >= RANGO[k][0] && n <= RANGO[k][1]) { onMsg(k, n); }
+        });
+      };
+      if (window.mqtt) { arrancar(); } else {
+        var sc = document.createElement('script'); sc.src = JS; sc.async = true; sc.onload = arrancar; sc.onerror = function () { onEstado('error'); };
+        document.head.appendChild(sc);
+      }
+      return function () { cerrado = true; if (cliente) { try { cliente.end(true); } catch (e) { /* ya cerrado */ } } };
+    }
+  };
+})();
