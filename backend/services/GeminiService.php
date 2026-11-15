@@ -27,7 +27,7 @@ final class GeminiService
         if (!$permitirIa) {
             return ['fuente' => 'plantilla', 'modelo' => null, 'generado_en' => gmdate('c'), 'cache' => false, 'analisis' => $respaldo];
         }
-        $hash = hash('sha256', json_encode($entrada, JSON_UNESCAPED_UNICODE));
+        $hash = hash('sha256', json_encode(self::huella($entrada), JSON_UNESCAPED_UNICODE));
 
         $db = function_exists('pdoOpcional') ? pdoOpcional() : null;
         if ($db) {
@@ -74,6 +74,27 @@ final class GeminiService
             }
         }
         return ['fuente' => 'plantilla', 'modelo' => null, 'generado_en' => gmdate('c'), 'cache' => false, 'analisis' => $respaldo, 'error' => $error];
+    }
+
+    /**
+     * Huella gruesa de la entrada para la caché: el sensor mueve el índice cada minuto y la ficha recarga cada 30 s;
+     * el texto solo se regenera si cambia algo que lo haría distinto (índice en tramos de 10, estado, cultivo,
+     * acciones del plan...). Sin cifras sueltas en las razones y sin los indicadores del sensor y del aire.
+     */
+    private static function huella(array $e): array
+    {
+        $sinCifras = fn($s) => is_string($s) ? preg_replace('/\d+([.,]\d+)?/u', '#', $s) : $s;
+        $h = $e;
+        if (isset($h['estado_hidrico']['indice']) && is_numeric($h['estado_hidrico']['indice'])) {
+            $h['estado_hidrico']['indice'] = (int) round((float) $h['estado_hidrico']['indice'] / 10) * 10;
+        }
+        $h['estado_hidrico']['indicadores'] = array_values(array_filter(
+            $h['estado_hidrico']['indicadores'] ?? [], fn($x) => !in_array($x['clave'] ?? '', ['sensor_nivel', 'aire'], true)));
+        $h['recomendacion']['razones'] = array_map($sinCifras, $h['recomendacion']['razones'] ?? []);
+        if (is_array($h['plan_preparacion_motor'] ?? null)) {
+            $h['plan_preparacion_motor']['motivos'] = array_map($sinCifras, $h['plan_preparacion_motor']['motivos'] ?? []);
+        }
+        return $h;
     }
 
     /** Datos que ve Gemini: solo lo que la ficha muestra, sin marcas de tiempo de cálculo (para que el hash sea estable). */

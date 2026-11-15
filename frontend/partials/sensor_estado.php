@@ -26,6 +26,18 @@ $S = $sensorExpr;
     </div>
     <p class="mt-2 text-sm leading-normal" x-text="avSensor.detalle(<?= $S ?>)"></p>
     <p class="mt-1 text-sm leading-normal" x-show="<?= $S ?>.ultima" x-text="avSensor.ultima(<?= $S ?>)"></p>
+    <p class="mt-1 text-sm leading-normal" x-show="avSensor.calibracion(<?= $S ?>)">
+      <span class="sen-prov" x-show="<?= $S ?>.calibracion && <?= $S ?>.calibracion.modo === 'provisional'" x-text="t('sen.prov_etq')"></span>
+      <span x-text="avSensor.calibracion(<?= $S ?>)"></span></p>
+    <p class="mt-1 text-sm font-medium" x-show="<?= $S ?>.indice_sin_sensor !== undefined && <?= $S ?>.indice_sin_sensor !== null"
+       x-text="t('sen.sin_sensor', {i: <?= $S ?>.indice_sin_sensor})"></p>
+    <?php if (!$compacto): ?>
+    <details class="mt-2 text-sm" x-show="(<?= $S ?>.lecturas_usadas || []).length">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-medium" x-text="t('sen.usadas_t', {n: (<?= $S ?>.lecturas_usadas || []).length})"></summary>
+      <ul class="grid gap-1"><template x-for="l in (<?= $S ?>.lecturas_usadas || [])" :key="l.ts"><li x-text="avSensor.lectura(l)"></li></template></ul>
+      <p class="mt-1" x-text="t('sen.usadas_nota')"></p>
+    </details>
+    <?php endif; ?>
     <?php if (!$compacto && $serieExpr !== ''): ?>
       <div class="mt-4" x-show="(<?= $serieExpr ?> || []).length" x-init="$nextTick(() => avSensor.dibujar(<?= $canvasId ?>, <?= $serieExpr ?>, <?= $S ?>))">
         <p class="text-sm font-medium" x-text="t('sen.grafica_t')"></p>

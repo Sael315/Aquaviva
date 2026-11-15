@@ -137,7 +137,7 @@
         var f = x.ts || x.ultima_conexion;
         return f ? this.fechaHora(f) : tt('dash.p.sin_lectura');
       },
-      nivelProto: function (x) { if (!x.ubicacion_verificada) return t('dash.p.calibracion'); return x.nivel_agua_cm === null || x.nivel_agua_cm === undefined ? null : (x.nivel_agua_cm + ' cm'); },
+      nivelProto: function (x) { if (x.nivel_agua_cm === null || x.nivel_agua_cm === undefined) return null; return t('sen.nivel') + ' ' + x.nivel_agua_cm + ' cm' + (x.calibracion === 'provisional' ? ' (' + t('sen.prov_corto') + ')' : ''); },
       parcelaDe: function (id) {
         var p = this.parcelas().filter(function (q) { return q.id === id; })[0];
         return p ? this.nombreCorto(p) : '';

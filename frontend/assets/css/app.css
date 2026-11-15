@@ -282,3 +282,4 @@ body .text-xs { font-size:.875rem; line-height:1.5; }
 .sen-chip-calibracion_pendiente { background:transparent; color:#113348; border:2px dashed #113348; }
 .sen-chip-sin_eco { background:#7F5D45; color:#F6F1E4; }
 .sen-chip-sin_conexion { background:#4A5358; color:#F6F1E4; }
+.sen-prov { display:inline-block; margin-right:.35rem; padding:1px 8px; border-radius:999px; border:1.5px dashed currentColor; font-weight:600; }

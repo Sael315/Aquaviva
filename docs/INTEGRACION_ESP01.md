@@ -79,36 +79,50 @@ C:/xampp/php/php.exe -d extension=pdo_pgsql database/calibrar_prototipo.php AR-0
 
 Si lo que muestra es correcto, repetir con `--aplicar`. Valida rangos (altura 10–400 cm, umbral > 0 y < altura, GPS dentro de RD), marca `ubicacion_verificada = true` y recalcula `nivel_agua_cm` de las lecturas con distancia. Desde ese momento la app muestra el nivel de agua y el motor lo usa (lecturas de menos de 2 h).
 
-## 4b. Transparencia: ¿llega el dato y se usa?
+## 4b. Cómo usa el motor el sensor (calibración provisional automática)
 
-En la **ficha de la parcela 1** (la de AR-001), en el **panel** y en **Prototipos** hay un indicador con 4 estados (lógica única en `backend/models/SensorEstado.php`):
+**Decisión del equipo (2026-11-15):** el sensor se usa **ya**, sin esperar las medidas del sitio.
 
-| Estado | Cuándo | ¿Entra en el índice? |
-|---|---|---|
-| ✅ Usado en el cálculo | calibrado, última lectura con distancia y de menos de 2 h | Sí: muestra su peso (20 %; renormalizado con los datos disponibles) y cuántos puntos aporta |
-| ✏️ Llega, pero no se usa: calibración pendiente | hay lecturas, pero no se han cargado altura, umbral y GPS | No |
-| 〰️ Llega, pero no se usa: sin eco (999) | la última lectura no tiene distancia | No |
-| 📡 Sin conexión | más de 5 min sin lecturas | No (o «aún cuenta» si su última lectura válida tiene < 2 h) |
+- **Calibración provisional automática** (mientras `ubicacion_verificada = false`): altura = **distancia máxima válida de las últimas 24 h**; umbral de inundación = **la mitad**. Se recalcula sola con cada lectura. Se rotula «Calibración provisional automática» en la ficha, el panel y Prototipos.
+- **Nivel de agua** = altura − distancia; **sin eco (999) = nivel 0**. El motor usa la **mediana de las últimas 5 lecturas** (≤ 2 h) para que una lectura sin eco suelta no haga saltar el índice.
+- **En el índice:** nivel del sensor (peso 20 %) y **aire** (temperatura y humedad del sensor junto a NASA POWER T2M_MAX, peso 5 %: aire húmedo y fresco = el suelo se seca más despacio). Afecta el estado, la recomendación, el nivel de atención y el plan de preparación.
+- **Velocidad de subida** (distancia ahora vs. hace ~30 min, solo lecturas con eco): **≥ 10 cm/h** → plan de preparación activado («prepararse») con su motivo. Nivel sobre el umbral → también.
+- La calibración provisional **no sube la confianza** del índice y **no cambia las zonas de restricción** (son de largo plazo; solo la calibración real puede subirlas).
+- Parámetros editables sin tocar el motor: `backend/config/reglas.php` → `pesos.sensor`, `pesos.aire`, `sensor_prototipo` (mediana, ventana, umbral de subida) y `aire`.
 
-Siempre muestra la hora de la última lectura y su **fuente**: `mqtt_nube` = puente en la nube, `mqtt` = puente local (laptop). En «¿Por qué?» de la ficha hay una línea del sensor con su valor, hora, fuente y si entró o no en el cálculo; debajo del índice, una gráfica de las **últimas 24 h** (promedio cada 15 min; triángulos = bloques con lecturas sin eco).
+| Estado | Cuándo |
+|---|---|
+| ✅ Sensor AR-001 usado en el cálculo | lecturas de < 2 h y calibración (provisional o real). Muestra nivel usado, peso, puntos que aporta (nivel + aire) e índice sin el sensor |
+| ✏️ Calibración pendiente | no hay ninguna distancia válida en 24 h para la calibración provisional |
+| 📡 Sin conexión | más de 5 min sin lecturas (si la última tiene < 2 h, aún cuenta y se avisa) |
+
+Siempre con la hora de la última lectura y su fuente (`mqtt_nube` = puente en la nube; `mqtt` = laptop), las 5 lecturas usadas y la gráfica de 24 h (nivel con la calibración vigente; triángulos = sin eco).
+
+### Pasar de la calibración provisional a la real (sin tocar código)
+
+```
+C:/xampp/php/php.exe -d extension=pdo_pgsql database/calibrar_prototipo.php AR-001 --altura=<cm> --umbral=<cm> --lat=<grados> --lon=<grados>
+```
+
+Primero en simulación; luego con `--aplicar`. Marca `ubicacion_verificada = true`: desde ese momento el motor usa la altura y el umbral medidos (rótulo «Calibración medida en el sitio») y el sensor también puede subir las zonas de restricción. Para volver a la provisional: `update prototipos set ubicacion_verificada = false where codigo = 'AR-001';` en el SQL Editor.
 
 ## 4c. Prueba de punta a punta (para el video)
 
-**Requisito:** AR-001 calibrado (§ «Cómo cargar la calibración»). Antes de eso el indicador dice «calibración pendiente» y el índice no cambia, como debe ser.
+**Requisito:** sensor encendido. Funciona con la calibración provisional automática (no hace falta medir). Ojo: el objeto no debe quedar más lejos que la distancia máxima de 24 h, o pasará a ser la nueva «altura».
 
 1. Abre la ficha de la parcela 1: `https://aquaviva-agro-byte.vercel.app/?route=parcela&id=1`. Anota el **índice** (bloque «¿Por qué?») y comprueba que el indicador dice **«Usado en el cálculo»** con la hora de la última lectura y «puente en la nube».
 2. Graba la pantalla. Pon un objeto plano (una tabla o una caja) **debajo del sensor**, a una distancia menor que la habitual (por ejemplo, a 30 cm del sensor), y déjalo quieto.
 3. **En menos de 2 minutos** (el puente lee el broker cada minuto y la ficha se actualiza sola cada 30 s):
-   - la línea del sensor en «¿Por qué?» muestra la nueva distancia y el nuevo **nivel** (nivel = altura de montaje − distancia), con la hora nueva;
+   - la línea del sensor en «¿Por qué?» muestra el nuevo **nivel** (nivel = altura − distancia; mediana de las últimas 5 lecturas, así que el cambio completo se ve tras ~3 lecturas), con la hora nueva;
    - el **índice de la parcela sube** y el indicador muestra cuántos puntos aporta el sensor;
    - si el nivel pasa el umbral de desborde, aparece la bandera «Sensor sobre el umbral»;
    - la gráfica de 24 h muestra el salto.
 4. Quita el objeto: en el siguiente minuto la distancia vuelve y el índice baja.
 5. En Prototipos se ve lo mismo en la tarjeta de AR-001 (estado, última lectura y gráfica).
 
-Tiempos: cron cada minuto + hasta 20 s de lectura del broker (dato guardado en ≤ 80 s) + recarga de la ficha cada 30 s → **≤ 110 s**. El panel también recalcula al momento las parcelas con sensor calibrado (sin caché), pero se renueva cada 60 s (peor caso ≈ 140 s); para el video, usa la ficha.
+Tiempos: cron cada minuto + hasta 20 s de lectura del broker (dato guardado en ≤ 80 s) + recarga de la ficha cada 30 s → **≤ 110 s** para la primera lectura; con la mediana de 5, el nivel completo se ve en ~3 minutos. El panel también recalcula al momento las parcelas con sensor calibrado (sin caché), pero se renueva cada 60 s (peor caso ≈ 140 s); para el video, usa la ficha.
 
-**Comprobado en código** (`php backend/tests/sensor_indice_test.php`, con los datos reales de la parcela 1 y un sensor calibrado de prueba en memoria, sin escribir en la base): distancia 190 cm → índice 38.3; distancia 90 cm (nivel sobre el umbral) → índice 61.3 y bandera «Sensor sobre el umbral»; sin calibrar → el sensor no pesa (45.4, igual que sin sensor).
+**Comprobado en código** (`php backend/tests/sensor_indice_test.php`, 15/15, datos reales de la parcela 1 y sensores de prueba en memoria, sin escribir en la base): sin sensor 45.4 · nivel 0 → 37.3 · nivel 60 (sobre el umbral 54) → 61.1, «Sensor sobre el umbral» y plan «prepararse»; subida de 15 cm/h → plan «prepararse»; la calibración provisional no sube la confianza.
 
 ## 5. Límites conocidos
 

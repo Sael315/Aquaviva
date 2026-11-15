@@ -28,12 +28,13 @@
   var graficas = {};
   window.avSensor = {
     icono: function (e) { return SEN_ICO[e] || SEN_ICO.sin_conexion; },
-    titulo: function (s) { return window.t('sen.e.' + s.estado); },
+    titulo: function (s) { return window.t('sen.e.' + s.estado, { c: s.codigo }); },
     detalle: function (s) {
       if (s.estado === 'usado') {
+        var n = s.nivel_usado_cm === null || s.nivel_usado_cm === undefined ? '—' : s.nivel_usado_cm;
         return s.aporte_puntos !== undefined
-          ? window.t('sen.d.usado', { p: s.peso_pct, pe: s.peso_efectivo_pct, a: s.aporte_puntos })
-          : window.t('sen.d.usado_corto', { p: s.peso_pct });
+          ? window.t('sen.d.usado', { n: n, p: s.peso_pct, pe: s.peso_efectivo_pct, a: s.aporte_puntos, an: s.aporte_nivel, aa: s.aporte_aire })
+          : window.t('sen.d.usado_corto', { n: n, p: s.peso_pct });
       }
       if (s.estado === 'sin_conexion') return window.t(s.en_calculo ? 'sen.d.sin_conexion_calc' : 'sen.d.sin_conexion');
       return window.t('sen.d.' + s.estado);
@@ -45,6 +46,17 @@
       return window.t('sen.ultima', { h: senHora(u.ts), v: v, f: window.t('sen.f.' + u.fuente) });
     },
     hora: senHora,
+    calibracion: function (s) {
+      var c = s.calibracion || {};
+      if (c.modo === 'provisional') return window.t('sen.calib_prov', { a: c.altura_cm, u: c.umbral_cm });
+      if (c.modo === 'real') return window.t('sen.calib_real', { a: c.altura_cm, u: c.umbral_cm });
+      return '';
+    },
+    lectura: function (l) {
+      return senHora(l.ts) + ' · ' + (l.distancia_cm === null ? window.t('sen.sin_eco_corto') + ' (999)' : l.distancia_cm + ' cm')
+        + ' → ' + window.t('sen.nivel') + ' ' + l.nivel_agua_cm + ' cm'
+        + (l.temperatura_c !== null ? ' · ' + l.temperatura_c + ' °C' : '') + (l.humedad_rel !== null ? ' · ' + l.humedad_rel + ' %' : '');
+    },
     /* Últimas 24 h (bloques de 15 min): nivel de agua si está calibrado; si no, distancia. Bloques con lecturas sin eco marcados. */
     dibujar: function (id, serie, s) {
       var el = document.getElementById(id);

@@ -1,9 +1,7 @@
 <?php
 /**
- * Prueba del tramo «nivel del sensor → índice» del motor con los datos reales de la parcela 1 (lee la BD, no escribe).
- * Inyecta en memoria un sensor CALIBRADO de prueba (altura 200 cm, umbral 100 cm) y simula que se pone un objeto
- * debajo: la distancia baja, el nivel sube y el índice debe subir. También comprueba las reglas de exclusión:
- * sin calibrar, sin eco o con lectura de más de 2 h, el sensor no entra en el cálculo.
+ * Sensor → índice con la «calibración provisional automática» (decisión del equipo, 2026-11-15).
+ * Lee la BD (no escribe). Usa los datos reales de la parcela 1 e inyecta sensores de prueba en memoria.
  * Uso: C:/xampp/php/php.exe -d extension=pdo_pgsql backend/tests/sensor_indice_test.php
  */
 declare(strict_types=1);
@@ -14,6 +12,7 @@ require AV_RAIZ . '/backend/config/constants.php';
 require AV_RAIZ . '/backend/config/database.php';
 require AV_RAIZ . '/backend/models/Repositorio.php';
 require AV_RAIZ . '/backend/services/RotacionService.php';
+require AV_RAIZ . '/backend/models/SensorEstado.php';
 
 $ok = 0;
 $fallos = 0;
@@ -24,39 +23,55 @@ function comprobar(string $nombre, bool $c, string $detalle = ''): void
     echo ($c ? '  ✓ ' : '  ✗ ') . $nombre . ($detalle ? "  ($detalle)" : '') . "\n";
 }
 
+$db = pdo();
 $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Santo_Domingo')))->format('Y-m-d');
 $p = Repositorio::parcela(1);
 $base = Repositorio::entradaMotor($p, $hoy);
-$ahora = gmdate('c');
 
-$con = function (?array $sensor) use ($base): array {
+echo "1. Calibración provisional automática de AR-001 (BD)\n";
+$proto = SensorEstado::protoDeParcela($db, 1);
+$cal = SensorEstado::calibracion($db, $proto);
+$max = $db->query("select max(distancia_cm) from lecturas where prototipo_id = {$proto['id']} and ts > now() - interval '24 hours'")->fetchColumn();
+comprobar('modo provisional mientras la ubicación no esté verificada', $cal['modo'] === 'provisional');
+comprobar('altura = distancia máxima válida de 24 h', (float) $cal['altura_cm'] === (float) $max, "altura {$cal['altura_cm']} · máx. $max");
+comprobar('umbral = la mitad de la altura', abs($cal['umbral_cm'] - $cal['altura_cm'] / 2) < 0.06, "umbral {$cal['umbral_cm']}");
+comprobar('sin eco (999) = nivel 0', SensorEstado::nivel(null, $cal) === 0.0);
+comprobar('nivel = altura − distancia', SensorEstado::nivel(60.0, $cal) === max(0.0, round($cal['altura_cm'] - 60, 1)));
+$rs = Repositorio::sensor(1);
+comprobar('el motor recibe el sensor (lecturas de < 2 h)', $rs !== null && $rs['calibracion'] === 'provisional',
+    $rs ? "nivel mediana {$rs['nivel_agua_cm']} cm de {$rs['umbral_desborde_cm']} · " . count($rs['lecturas_usadas']) . ' lecturas' : 'null');
+
+echo "\n2. Motor con un sensor provisional de prueba (altura 108, umbral 54) en la parcela 1\n";
+$con = function (?array $s) use ($base): array {
     $e = $base;
-    $e['sensor'] = $sensor;
-    $a = RotacionService::analizar($e, 'es');
-    $s = null;
-    foreach ($a['estado_hidrico']['indicadores'] as $i) {
-        if ($i['clave'] === 'sensor_nivel') { $s = $i; }
-    }
-    return [$a['estado_hidrico']['indice'], $s, $a['estado_hidrico']];
+    $e['sensor'] = $s;
+    return RotacionService::analizar($e, 'es');
 };
-// Sensor calibrado de prueba: altura 200, umbral 100. nivel = 200 − distancia.
-$sensor = fn(float $dist, bool $verif = true) => ['codigo' => 'PRUEBA', 'nivel_agua_cm' => max(0, 200 - $dist),
-    'umbral_desborde_cm' => 100.0, 'ts' => gmdate('c'), 'fuente' => 'mqtt_nube', 'ubicacion_verificada' => $verif];
-
-echo "Parcela 1 · índice sin sensor y con sensor calibrado de prueba (altura 200 cm, umbral 100 cm)\n";
-[$i0] = $con(null);
-[$iLejos, $sLejos] = $con($sensor(190));   // suelo seco: nivel 10 cm
-[$iCerca, $sCerca, $ehCerca] = $con($sensor(90));    // objeto debajo: nivel 110 cm (supera el umbral)
-echo "  sin sensor: $i0 · distancia 190 cm (nivel 10): $iLejos · distancia 90 cm (nivel 110): $iCerca\n";
-comprobar('el sensor calibrado entra en el cálculo', $sLejos !== null && $sLejos['peso'] > 0, 'peso ' . ($sLejos['peso'] ?? 'null'));
-comprobar('al bajar la distancia, el nivel sube y el índice sube', $iCerca > $iLejos, "$iLejos → $iCerca");
-comprobar('nivel sobre el umbral → sensor_supera_umbral', !empty($ehCerca['sensor_supera_umbral']));
-
-[$iNoVerif, $sNoVerif] = $con($sensor(90, false));
-comprobar('sin calibrar no pesa en el índice', ($sNoVerif['peso'] ?? 0) == 0 && $iNoVerif == $i0, "índice $iNoVerif");
-
-// Regla real de Repositorio::sensor sobre la BD: AR-001 sin calibrar → el motor no recibe sensor
-comprobar('BD: AR-001 sin calibrar → Repositorio::sensor(1) devuelve null', Repositorio::sensor(1) === null);
+$sensor = fn(float $nivel, ?float $subida = null) => ['codigo' => 'PRUEBA', 'nivel_agua_cm' => $nivel, 'umbral_desborde_cm' => 54.0,
+    'altura_cm' => 108.0, 'calibracion' => 'provisional', 'ubicacion_verificada' => false, 'subida_cm_h' => $subida,
+    'temperatura_c' => 32.0, 'humedad_rel' => 77.0, 'ts' => gmdate('c'), 'fuente' => 'mqtt_nube'];
+$sin = $con(null);
+$seco = $con($sensor(0.0));
+$alto = $con($sensor(60.0));
+$sube = $con($sensor(20.0, 15.0));
+$i0 = $sin['estado_hidrico']['indice'];
+echo "  índice sin sensor $i0 · nivel 0 → {$seco['estado_hidrico']['indice']} · nivel 60 (sobre el umbral) → {$alto['estado_hidrico']['indice']}\n";
+$ind = array_column($seco['estado_hidrico']['indicadores'], null, 'clave');
+comprobar('la calibración provisional pesa en el índice (20 %)', ($ind['sensor_nivel']['peso'] ?? 0) == 0.2);
+comprobar('temperatura y humedad entran como indicador «aire» (peso 5 %)', ($ind['aire']['peso'] ?? 0) == 0.05, $ind['aire']['valor'] ?? '');
+comprobar('al subir el nivel, el índice sube', $alto['estado_hidrico']['indice'] > $seco['estado_hidrico']['indice']);
+comprobar('sobre el umbral → sensor_supera_umbral y plan «prepararse»', !empty($alto['estado_hidrico']['sensor_supera_umbral'])
+    && ($alto['plan_preparacion']['nivel_atencion'] ?? '') === 'prepararse');
+comprobar('subida rápida (15 cm/h ≥ 10) → plan «prepararse» con su motivo', !empty($sube['estado_hidrico']['sensor_subida_rapida'])
+    && ($sube['plan_preparacion']['nivel_atencion'] ?? '') === 'prepararse'
+    && (bool) array_filter($sube['plan_preparacion']['motivos'] ?? [], fn($m) => str_contains($m, 'sube rápido')));
+comprobar('la calibración provisional no sube la confianza', $seco['estado_hidrico']['confianza'] === $sin['estado_hidrico']['confianza'],
+    "{$sin['estado_hidrico']['confianza']} → {$seco['estado_hidrico']['confianza']}");
+comprobar('cobertura mostrada ≤ 100 %', $seco['estado_hidrico']['cobertura'] <= 1.0);
+$real = $con(array_merge($sensor(60.0), ['calibracion' => 'real', 'ubicacion_verificada' => true]));
+comprobar('con calibración real se comporta igual (sobre el umbral → prepararse)', ($real['plan_preparacion']['nivel_atencion'] ?? '') === 'prepararse');
+$noCal = $con(array_merge($sensor(60.0), ['calibracion' => null]));
+comprobar('sin calibración (ni real ni provisional) no pesa', ($noCal['estado_hidrico']['indice'] ?? null) == $i0);
 
 echo "\nRESULTADO: " . ($fallos ? "FALLA ($fallos)" : 'OK') . " — $ok comprobaciones\n";
 exit($fallos ? 1 : 0);

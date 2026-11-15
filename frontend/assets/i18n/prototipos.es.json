@@ -25,7 +25,7 @@
  "proto.graf_aria": "Gráfico de las lecturas guardadas de {c}",
  "proto.distancia": "Distancia",
  "proto.nivel": "Nivel de agua",
- "proto.nivel_oculto": "El nivel de agua no se muestra porque la ubicación no está verificada: la altura de montaje y el umbral aún no están medidos. Solo se grafica la distancia.",
+ "proto.nivel_oculto": "La gráfica de abajo muestra la distancia guardada. El nivel de agua con la calibración vigente está en el indicador de arriba.",
  "proto.nivel_aviso": "Nivel de agua = altura de montaje menos distancia. Solo se muestra cuando la ubicación del prototipo está verificada.",
  "proto.tabla": "Ver las últimas lecturas como lista",
  "proto.vivo_t": "En vivo por MQTT",

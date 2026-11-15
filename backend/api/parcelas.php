@@ -21,7 +21,7 @@ try {
     unset($x);
     $db = pdo();
     $prototipos = $db->query(
-        "select p.id, p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.parcela_id, s.slug as sector,
+        "select p.id, p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.altura_montaje_cm, p.parcela_id, s.slug as sector,
                 v.nivel_agua_cm, v.umbral_desborde_cm, v.ts, v.fuente
            from public.prototipos p left join public.sectores s on s.id = p.sector_id
            left join public.v_ultima_lectura v on v.prototipo_id = p.id order by p.codigo"
@@ -30,8 +30,10 @@ try {
     foreach ($prototipos as &$pr) {
         $pr['activo'] = (bool)$pr['activo'];
         $pr['ubicacion_verificada'] = (bool)$pr['ubicacion_verificada'];
-        if (!$pr['ubicacion_verificada']) { $pr['nivel_agua_cm'] = null; } // calibración pendiente
-        $pr['estado_sensor'] = $pr['activo'] ? SensorEstado::deProto($db, $pr) : null;
+        $pr['estado_sensor'] = $pr['activo'] ? SensorEstado::deProto($db, $pr + ['altura_montaje_cm' => null]) : null;
+        // Nivel = el que usa el motor (calibración real o provisional automática; sin eco = 0)
+        $pr['nivel_agua_cm'] = $pr['estado_sensor']['nivel_usado_cm'] ?? null;
+        $pr['calibracion'] = $pr['estado_sensor']['calibracion']['modo'] ?? null;
         unset($pr['id']);
         $pr['en_linea'] = $pr['ultima_conexion'] !== null && strtotime((string)$pr['ultima_conexion']) > time() - $minSin * 60;
     }

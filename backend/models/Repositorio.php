@@ -59,22 +59,17 @@ final class Repositorio
         return $serie;
     }
 
+    /**
+     * Sensor del prototipo de la parcela para el motor: calibración real o provisional automática, nivel = mediana de
+     * las últimas 5 lecturas (sin eco = 0), velocidad de subida y aire. null si no hay lecturas de < 2 h.
+     */
     public static function sensor(int $parcelaId): ?array
     {
-        $st = pdo()->prepare(
-            'select p.codigo, l.nivel_agua_cm, p.umbral_desborde_cm, l.ts, l.fuente, p.ubicacion_verificada, p.activo
-               from public.lecturas l join public.prototipos p on p.id = l.prototipo_id
-              where p.parcela_id = :p and p.activo and p.ubicacion_verificada
-                and l.ts > now() - make_interval(hours => 2) order by l.ts desc limit 1'
-        );
-        $st->execute([':p' => $parcelaId]);
-        $f = $st->fetch();
-        // Misma regla que SensorEstado: calibrado y ÚLTIMA lectura con nivel y de menos de 2 h (sin eco → no se usa)
-        if (!$f || $f['nivel_agua_cm'] === null) {
-            return null;
-        }
-        return ['codigo' => $f['codigo'], 'nivel_agua_cm' => (float)$f['nivel_agua_cm'], 'umbral_desborde_cm' => (float)$f['umbral_desborde_cm'],
-                'ts' => $f['ts'], 'fuente' => $f['fuente'], 'ubicacion_verificada' => (bool)$f['ubicacion_verificada']];
+        require_once AV_RAIZ . '/backend/services/RotacionService.php';
+        require_once AV_RAIZ . '/backend/models/SensorEstado.php';
+        $db = pdo();
+        $proto = SensorEstado::protoDeParcela($db, $parcelaId);
+        return $proto ? SensorEstado::valores($db, $proto) : null;
     }
 
     public static function restriccion(int $parcelaId): ?array
@@ -189,7 +184,7 @@ final class Repositorio
         // Parcelas con sensor calibrado y lecturas recientes: se recalculan siempre (el índice debe reflejar el
         // nivel de agua en < 2 min) y no se guardan en caché (evita una fila por minuto).
         $conSensor = array_map('intval', $db->query("select distinct p.parcela_id from public.prototipos p
-                where p.activo and p.ubicacion_verificada and p.parcela_id is not null
+                where p.activo and p.parcela_id is not null
                   and p.ultima_conexion > now() - make_interval(hours => 2)")->fetchAll(PDO::FETCH_COLUMN));
         foreach ($conSensor as $sid) {
             unset($cache[$sid]);

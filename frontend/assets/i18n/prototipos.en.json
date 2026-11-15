@@ -25,7 +25,7 @@
  "proto.graf_aria": "Chart of the saved readings of {c}",
  "proto.distancia": "Distance",
  "proto.nivel": "Water level",
- "proto.nivel_oculto": "Water level is not shown because the location is not verified: mounting height and threshold are not measured yet. Only distance is plotted.",
+ "proto.nivel_oculto": "The chart below shows the saved distance. The water level with the current calibration is in the indicator above.",
  "proto.nivel_aviso": "Water level = mounting height minus distance. It is only shown when the prototype location is verified.",
  "proto.tabla": "Show the latest readings as a list",
  "proto.vivo_t": "Live over MQTT",

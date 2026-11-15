@@ -144,7 +144,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <div><dt><?= t('proto.temperatura') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).temperatura_c === null ? '—' : ultima(p).temperatura_c + ' °C'"></dd></div>
                 <div><dt><?= t('proto.humedad') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).humedad_rel === null ? '—' : ultima(p).humedad_rel + ' %'"></dd></div>
               </dl>
-              <p class="mt-2 text-sm" x-show="!p.ubicacion_verificada"><strong class="font-medium"><?= t('proto.nivel') ?>:</strong> <?= t('proto.calibracion') ?></p>
+              <p class="mt-2 text-sm" x-show="p.estado_sensor && p.estado_sensor.nivel_usado_cm !== null"><strong class="font-medium"><?= t('proto.nivel') ?>:</strong>
+                <span x-text="p.estado_sensor ? p.estado_sensor.nivel_usado_cm + ' cm · ' + avSensor.calibracion(p.estado_sensor) : ''"></span></p>
             </div>
           </template>
 

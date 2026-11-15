@@ -21,7 +21,19 @@ return [
         'gwetroot'          => 0.15,
         'zona_baja'         => 0.10,
         'pronostico'        => 0.10,
+        // Temperatura y humedad del aire del sensor (junto a NASA POWER T2M_MAX). Peso bajo: indicador indirecto.
+        'aire'              => 0.05,
     ],
+
+    // Sensor del prototipo (decisión del equipo, 2026-11-15): se usa también con «calibración provisional automática».
+    'sensor_prototipo' => [
+        'mediana_n' => 5,              // nivel = mediana de las últimas 5 lecturas (≤ 2 h); sin eco = nivel 0
+        'ventana_subida_min' => 30,    // velocidad de subida: distancia ahora vs. hace ~30 min
+        'subida_rapida_cm_h' => 10,    // ≥ 10 cm/h → subida rápida → se activa el plan de preparación
+        'provisional_cuenta_confianza' => false, // la calibración provisional no sube la confianza
+    ],
+    // Aire (sensor): subíndice de humedad 0-1 = 0.7·HR + 0.3·frescor. HR 40 % → 0, 90 % → 1; 35 °C → 0, 20 °C → 1.
+    'aire' => ['hr_seca' => 40, 'hr_humeda' => 90, 't_caliente' => 35, 't_fresca' => 20, 'peso_hr' => 0.7],
 
     // Límite superior (exclusivo) de cada estado sobre el índice 0-100. Propuesta inicial, calibrar.
     'estados' => ['seco' => 25, 'optimo' => 55, 'humedo' => 75], // >= 75: saturado

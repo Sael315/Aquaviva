@@ -24,6 +24,10 @@ return [
 
     // Valores de indicadores
     'valor_n_de' => '{n} de {m}', 'valor_cm' => '{v} cm de {u} cm',
+    'valor_subida' => 'subida {v} cm/h', 'valor_aire' => 'aire {h} % de humedad, {t} °C', 'valor_aire_power' => 'POWER máx. {t} °C',
+    'nota_sensor_provisional' => 'Calibración provisional automática: altura = distancia máxima de las últimas 24 h; umbral = la mitad.',
+    'nota_sensor_subida' => 'El nivel sube rápido: se activa el plan de preparación.',
+    'nota_aire' => 'Aire húmedo y fresco = el suelo se seca más despacio. Estimación del equipo, peso bajo.',
     'valor_lluvia' => '{l7} mm en 7 días · {l30} mm en 30 días', 'valor_gwet' => '{v} (0 = seco, 1 = saturado)',
     'valor_percentil' => 'percentil {v} de la zona', 'valor_pron' => '{l7} mm en 7 días (prob. máx. {p} %)',
 
@@ -229,6 +233,10 @@ return [
     'tipo_dem' => 'observed (satellite, static data)', 'tipo_estimacion' => 'team estimate',
 
     'valor_n_de' => '{n} of {m}', 'valor_cm' => '{v} cm of {u} cm',
+    'valor_subida' => 'rising {v} cm/h', 'valor_aire' => 'air {h} % humidity, {t} °C', 'valor_aire_power' => 'POWER max. {t} °C',
+    'nota_sensor_provisional' => 'Automatic provisional calibration: height = maximum distance over the last 24 h; threshold = half of it.',
+    'nota_sensor_subida' => 'The level is rising fast: the preparedness plan is activated.',
+    'nota_aire' => 'Humid, cool air = the soil dries more slowly. Team estimate, low weight.',
     'valor_lluvia' => '{l7} mm in 7 days · {l30} mm in 30 days', 'valor_gwet' => '{v} (0 = dry, 1 = saturated)',
     'valor_percentil' => 'percentile {v} of the area', 'valor_pron' => '{l7} mm in 7 days (max. prob. {p} %)',
 

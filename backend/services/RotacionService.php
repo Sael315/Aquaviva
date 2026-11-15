@@ -260,7 +260,11 @@ final class RotacionService
         $sNivel = $sensor ? self::num($sensor['nivel_agua_cm'] ?? null) : null;
         $sUmbral = $sensor ? self::num($sensor['umbral_desborde_cm'] ?? null) : null;
         $sOk = $sNivel !== null && $sUmbral !== null && $sUmbral > 0;
-        $sVerif = $sOk && !empty($sensor['ubicacion_verificada']);
+        $sProvisional = $sOk && ($sensor['calibracion'] ?? '') === 'provisional';
+        $sVerif = $sOk && (!empty($sensor['ubicacion_verificada']) || $sProvisional);
+        $SP = $R['sensor_prototipo'] ?? ['subida_rapida_cm_h' => 10, 'provisional_cuenta_confianza' => false];
+        $sSubida = $sensor ? self::num($sensor['subida_cm_h'] ?? null) : null;
+        $sSubidaRapida = $sVerif && $sSubida !== null && $sSubida >= (float) $SP['subida_rapida_cm_h'];
         $sSupera = $sVerif && $sNivel >= $sUmbral;
         $lluvia = is_array($entrada['lluvia'] ?? null) ? $entrada['lluvia'] : null;
         $pron = is_array($entrada['pronostico'] ?? null) ? $entrada['pronostico'] : null;
@@ -275,6 +279,7 @@ final class RotacionService
         $ind = [];
         $sim = [];
         $cobertura = 0.0;
+        $sinConfianza = 0.0; // peso que suma al índice pero no a la confianza (sensor provisional, aire)
         $suma = 0.0;
         $fechas = [];
         $dswxN = null;
@@ -324,15 +329,23 @@ final class RotacionService
             $sub = self::clamp($sNivel / $sUmbral);
             $sim['sensor_nivel'] = !empty($sensor['simulado']);
             $ind[] = [
-                'clave' => 'sensor_nivel', 'valor' => $t('valor_cm', ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)]),
+                'clave' => 'sensor_nivel', 'valor' => $t('valor_cm', ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)])
+                    . ($sSubida !== null ? ' · ' . $t('valor_subida', ['v' => $sSubida]) : ''),
                 'subindice' => round($sub, 2), 'peso' => $sVerif ? $W['sensor'] : 0.0,
                 'fuente' => $t('fuente_sensor'), 'fecha' => (string) ($sensor['ts'] ?? ''), 'tipo' => $t('tipo_prototipo'),
                 'enlace' => null, 'raw' => ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)],
-                'nota' => $sVerif ? ($sSupera ? $t('nota_sensor_supera') : null) : $t('nota_sensor_no_verificado'),
+                'nota' => $sVerif
+                    ? trim(($sProvisional ? $t('nota_sensor_provisional') . ' ' : '') . ($sSupera ? $t('nota_sensor_supera') . ' ' : '')
+                        . ($sSubidaRapida ? $t('nota_sensor_subida') : '')) ?: null
+                    : $t('nota_sensor_no_verificado'),
+                'calibracion' => $sProvisional ? 'provisional' : ($sVerif ? 'real' : null),
             ];
             if ($sVerif) {
                 $cobertura += $W['sensor'];
                 $suma += $W['sensor'] * $sub;
+                if ($sProvisional && empty($SP['provisional_cuenta_confianza'])) {
+                    $sinConfianza += $W['sensor'];
+                }
             }
         }
 
@@ -404,6 +417,27 @@ final class RotacionService
             $suma += $W['gwetroot'] * $sub;
         }
 
+        // Aire: temperatura y humedad del sensor (más húmedo y fresco = el suelo se seca más despacio), junto a POWER T2M_MAX
+        $sT = $sensor && $sVerif ? self::num($sensor['temperatura_c'] ?? null) : null;
+        $sH = $sensor && $sVerif ? self::num($sensor['humedad_rel'] ?? null) : null;
+        if ($sH !== null && isset($W['aire'])) {
+            $A = $R['aire'];
+            $subH = self::clamp(($sH - $A['hr_seca']) / ($A['hr_humeda'] - $A['hr_seca']));
+            $subT = $sT === null ? $subH : self::clamp(($A['t_caliente'] - $sT) / ($A['t_caliente'] - $A['t_fresca']));
+            $sub = $A['peso_hr'] * $subH + (1 - $A['peso_hr']) * $subT;
+            $tPower = $pw ? self::num($pw['t2m_max'] ?? null) : null;
+            $ind[] = [
+                'clave' => 'aire', 'valor' => $t('valor_aire', ['h' => round($sH), 't' => $sT === null ? '—' : round($sT, 1)])
+                    . ($tPower !== null ? ' · ' . $t('valor_aire_power', ['t' => round($tPower, 1)]) : ''),
+                'subindice' => round($sub, 2), 'peso' => $W['aire'],
+                'fuente' => $t('fuente_sensor') . ($tPower !== null ? ' + ' . $t('fuente_power') : ''), 'fecha' => (string) ($sensor['ts'] ?? ''),
+                'tipo' => $t('tipo_prototipo'), 'enlace' => null, 'nota' => $t('nota_aire'),
+            ];
+            $cobertura += $W['aire'];
+            $suma += $W['aire'] * $sub;
+            $sinConfianza += $W['aire'];
+        }
+
         // Zona baja (NASADEM)
         $nd = is_array($entrada['nasadem'] ?? null) ? $entrada['nasadem'] : null;
         $pct = $nd ? self::num($nd['percentil_altura_3km'] ?? null) : null;
@@ -467,8 +501,9 @@ final class RotacionService
             $indice = round(100 * $suma / $cobertura, 1);
             $E = $R['estados'];
             $estado = $indice < $E['seco'] ? 'seco' : ($indice < $E['optimo'] ? 'optimo' : ($indice < $E['humedo'] ? 'humedo' : 'saturado'));
-            $conf = ($cobertura >= $R['confianza']['alta_cobertura'] && $fresco) ? 'alta'
-                : ($cobertura >= $R['confianza']['media_cobertura'] ? 'media' : 'baja');
+            $cobConf = $cobertura - $sinConfianza;
+            $conf = ($cobConf >= $R['confianza']['alta_cobertura'] && $fresco) ? 'alta'
+                : ($cobConf >= $R['confianza']['media_cobertura'] ? 'media' : 'baja');
         }
         if ($sSupera) {
             $recurrente = true;
@@ -483,7 +518,7 @@ final class RotacionService
             'indice' => $indice,
             'confianza' => $conf,
             'confianza_etiqueta' => $t('conf_' . $conf),
-            'cobertura' => round($cobertura, 2),
+            'cobertura' => round(min(1.0, $cobertura), 2),
             'indicadores' => $ind,
             'simulado' => in_array(true, $sim, true),
             'arroz_en_ciclo' => $enCiclo,
@@ -495,6 +530,9 @@ final class RotacionService
             'persistencia' => $dswxN === null ? null : ['n' => $dswxN, 'm' => $dswxM],
             'lluvia_fuente' => $lluvia ? $fuenteLluvia : null,
             'sensor_supera_umbral' => $sSupera,
+            'sensor_subida_rapida' => $sSubidaRapida,
+            'sensor_subida_cm_h' => $sSubida,
+            'sensor_calibracion' => $sProvisional ? 'provisional' : ($sVerif ? 'real' : null),
             'lluvia_extrema' => $lExtrema,
             'alerta_encharcamiento' => ($dswxN !== null && !$arrozRiego && !$perenneDswx && $dswxN >= (int) $R['dswx']['recurrente_min'])
                 ? $t('alerta_recurrente', ['n' => $dswxN, 'm' => $dswxM]) : null,
@@ -1356,13 +1394,19 @@ final class RotacionService
         if ($lluviaFuerte) {
             $motivos[] = $M['pronostico'];
         }
+        if (!empty($estado['sensor_supera_umbral'])) {
+            $motivos[] = $M['sensor'];
+        }
+        if (!empty($estado['sensor_subida_rapida'])) {
+            $motivos[] = str_replace('{v}', (string) $estado['sensor_subida_cm_h'], $M['subida']);
+        }
         if ($motivos === []) {
             return null;
         }
 
         $fuerteR = in_array($nivelR, ['restringida', 'no_sembrar'], true);
         $saturado = $estado['estado'] === 'saturado' || !empty($estado['sensor_supera_umbral']) || $fuerteR;
-        $nivel = ($saturado || $lluviaFuerte) ? 'prepararse' : 'atencion';
+        $nivel = ($saturado || $lluviaFuerte || !empty($estado['sensor_subida_rapida'])) ? 'prepararse' : 'atencion';
 
         // Cultivo y etapa actual (desde fecha_siembra y etapas.php)
         $actual = (string) ($p['cultivo_actual'] ?? '');

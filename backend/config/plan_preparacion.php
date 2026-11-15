@@ -34,12 +34,16 @@ return [
             'recurrente' => 'El radar detectó agua recurrente fuera del ciclo de arroz.',
             'restriccion' => 'La parcela está en zona de {nivel} por inundación y hay agua reciente.',
             'pronostico' => 'Se pronostica lluvia fuerte en los próximos días.',
+            'sensor' => 'El sensor de la parcela marca agua por encima del umbral de desborde.',
+            'subida' => 'El nivel de agua del sensor sube rápido ({v} cm por hora).',
         ],
         'en' => [
             'estado' => 'The water state of the plot is {estado}.',
             'recurrente' => 'The radar detected recurrent water outside the rice cycle.',
             'restriccion' => 'The plot is in a {nivel} flood zone and there is recent water.',
             'pronostico' => 'Heavy rain is forecast for the coming days.',
+            'sensor' => 'The plot sensor shows water above the overflow threshold.',
+            'subida' => 'The sensor water level is rising fast ({v} cm per hour).',
         ],
     ],
     'resiembra' => [

@@ -72,16 +72,30 @@ try {
     error_log('[AquaViva] estado del sensor: ' . get_class($ex));
 }
 if ($sen !== null) {
-    $ind = null;
+    // Peso total de los indicadores (sin tope) para repartir el índice: aporte = 100 · peso · subíndice / Σpesos
+    $porClave = [];
+    $sumaPesos = 0.0;
     foreach ($salida['estado_hidrico']['indicadores'] ?? [] as $x) {
-        if (($x['clave'] ?? '') === 'sensor_nivel') { $ind = $x; }
+        $porClave[$x['clave'] ?? ''] = $x;
+        $sumaPesos += (float)($x['peso'] ?? 0);
     }
-    $cob = (float)($salida['estado_hidrico']['cobertura'] ?? 0);
-    $usado = $ind !== null && (float)$ind['peso'] > 0 && $cob > 0 && empty($ind['simulado']);
+    $ind = $porClave['sensor_nivel'] ?? null;
+    $aire = $porClave['aire'] ?? null;
+    $usado = $ind !== null && (float)$ind['peso'] > 0 && $sumaPesos > 0 && empty($ind['simulado']);
+    $ap = fn($i) => $i ? round(100 * (float)$i['peso'] * (float)$i['subindice'] / $sumaPesos, 1) : 0.0;
     $sen['en_calculo'] = $usado;
-    $sen['peso_efectivo_pct'] = $usado ? round(100 * (float)$ind['peso'] / $cob, 1) : 0.0;
-    $sen['aporte_puntos'] = $usado ? round(100 * (float)$ind['peso'] * (float)$ind['subindice'] / $cob, 1) : 0.0;
+    $sen['peso_efectivo_pct'] = $usado ? round(100 * ((float)$ind['peso'] + (float)($aire['peso'] ?? 0)) / $sumaPesos, 1) : 0.0;
+    $sen['aporte_nivel'] = $usado ? $ap($ind) : 0.0;
+    $sen['aporte_aire'] = $usado ? $ap($aire) : 0.0;
+    $sen['aporte_puntos'] = round($sen['aporte_nivel'] + $sen['aporte_aire'], 1);
     $sen['valor_en_calculo'] = $usado ? $ind['valor'] : null;
+    $sen['aire_en_calculo'] = $aire['valor'] ?? null;
+    // Índice sin el sensor (mismos datos, sin nivel ni aire), para comparar
+    if ($usado && !$simulado) {
+        $sinSensor = $entrada;
+        $sinSensor['sensor'] = null;
+        $sen['indice_sin_sensor'] = RotacionService::analizar($sinSensor, $idioma)['estado_hidrico']['indice'] ?? null;
+    }
     $salida['sensor'] = $sen;
 }
 

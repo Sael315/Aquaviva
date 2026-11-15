@@ -308,7 +308,7 @@
           });
           var tt = '<strong>' + esc(pr.codigo) + ' · ' + esc(pr.nombre) + '</strong><br>'
             + esc(activo ? t('mapa.proto_on') : t('mapa.proto_off')) + '<br>'
-            + esc(t('mapa.proto_nivel')) + ': ' + (!pr.ubicacion_verificada ? esc(t('mapa.proto_calibracion')) : (pr.nivel_agua_cm != null ? esc(pr.nivel_agua_cm) + ' cm' : esc(t('mapa.sin_info'))))
+            + esc(t('mapa.proto_nivel')) + ': ' + (pr.nivel_agua_cm != null ? esc(pr.nivel_agua_cm) + ' cm' + (pr.ubicacion_verificada ? '' : ' (' + esc(t('sen.prov_corto')) + ')') : esc(t('mapa.sin_info')))
             + (pr.ubicacion_verificada ? '' : '<br><em>' + esc(t('mapa.proto_sinverif')) + '</em>');
           m.bindTooltip(tt);
           m.addTo(gProto);

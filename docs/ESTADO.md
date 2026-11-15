@@ -249,3 +249,12 @@ Al responder, marcar la casilla y anotar la decisión.
 - Fuente nueva `mqtt_nube` (Edge Function v4) para distinguir el puente en la nube del `.bat` (`mqtt`).
 - UI: indicador en la ficha (debajo del índice, con gráfica de 24 h), línea del sensor en «¿Por qué?», panel (compacto) y Prototipos (con gráfica). La ficha de una parcela con sensor se actualiza sola cada 30 s; el panel recalcula sin caché las parcelas con sensor calibrado; la IA ya no se regenera por el valor del sensor.
 - Prueba: `backend/tests/sensor_indice_test.php` (5/5). Prueba de punta a punta documentada en `docs/INTEGRACION_ESP01.md` §4c (requiere calibrar AR-001; ≤ 110 s en la ficha).
+
+## Sensor en el cálculo con calibración provisional (2026-11-15, decisión del equipo)
+
+- AR-001 entra en el índice **sin esperar medidas**: altura = distancia máxima válida de 24 h, umbral = la mitad, recalculadas solas (rótulo «Calibración provisional automática»). Nivel = mediana de las últimas 5 lecturas (sin eco = 0). Velocidad de subida ≥ 10 cm/h → plan «prepararse». Aire (temperatura y humedad) como indicador de 5 % junto a POWER T2M_MAX. La provisional no sube la confianza ni las zonas de restricción.
+- Lógica en `backend/models/SensorEstado.php` y `RotacionService`; parámetros en `reglas.php` (`sensor_prototipo`, `aire`, `pesos.aire`). Caché de IA con huella gruesa (no se regenera por el sensor; comprobado: 2 llamadas a 1 min → caché). Panel sin caché para parcelas con sensor.
+- Prueba: `sensor_indice_test.php` 15/15. Parcela 1 hoy: **sin sensor 45.4 · con sensor 37.3** (nivel 0: las lecturas recientes son sin eco); calibración provisional altura 108 cm, umbral 54 cm.
+- ⚠️ El sensor dejó de publicar en el broker a la 1:22 (verificado escuchando `aquaviva/#`): la app lo muestra «Sin conexión». El puente en la nube sigue corriendo.
+- Pasar a calibración real: `database/calibrar_prototipo.php` (sin tocar código), ver `INTEGRACION_ESP01.md` §4b.
+- En `dev`; producción pendiente de confirmación.
