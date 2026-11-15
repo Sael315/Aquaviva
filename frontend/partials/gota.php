@@ -55,6 +55,7 @@ $gSvg = '<svg viewBox="0 0 100 112" width="100%" height="100%" aria-hidden="true
 </section>
 <script>
 (function () {
+  if (/\/mapa\/?$/.test(location.pathname) && innerWidth < 640) { document.getElementById('gota-fab').style.bottom = '112px'; }
   var fab = document.getElementById('gota-fab'), pan = document.getElementById('gota-panel'), log = document.getElementById('gota-log'),
       inp = document.getElementById('gota-in'), TX = <?= json_encode(['pen' => $gTx['pen'], 'err' => $gTx['err']], JSON_UNESCAPED_UNICODE) ?>,
       LANG = <?= json_encode($gEn ? 'en' : 'es') ?>, ocupado = false, dev;
