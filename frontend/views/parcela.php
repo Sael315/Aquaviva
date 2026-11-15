@@ -7,6 +7,13 @@ $pagina = 'dashboard';
 $idParcela = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $idParcela = $idParcela === false || $idParcela === null ? 0 : (int)$idParcela;
 $titulo = t('parcela.titulo_pagina');
+$bodyClass = 'vista-app';
+$recorrido = [
+    ['[data-recorrido="1"]', 'rec.parcela.1.t', 'rec.parcela.1.x'],
+    ['[data-recorrido="2"]', 'rec.parcela.2.t', 'rec.parcela.2.x'],
+    ['[data-recorrido="3"]', 'rec.parcela.3.t', 'rec.parcela.3.x'],
+    ['[data-recorrido="4"]', 'rec.parcela.4.t', 'rec.parcela.4.x'],
+];
 $descripcion = t('parcela.rec_para');
 $headExtra = '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
     . '<script defer src="' . e(asset('js/parcela.js')) . '"></script>';
@@ -39,8 +46,9 @@ $estados = ['seco', 'optimo', 'humedo', 'saturado', 'insuficiente'];
 require AV_RAIZ . '/frontend/partials/head.php';
 require AV_RAIZ . '/frontend/partials/header.php';
 ?>
-<main id="contenido" class="contenedor pb-16 pt-28 sm:pt-32"
+<main id="contenido" class="contenedor pb-24 pt-28 sm:pt-32"
       x-data="parcelaVista({id: <?= $idParcela ?>, lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>', region: '<?= e($regionParcela) ?>'})">
+  <?php require AV_RAIZ . '/frontend/partials/escenario.php'; ?>
 
   <!-- Estado de carga / error -->
   <div x-show="cargando" class="tarjeta bg-arena-50 p-8 text-center ring-1 ring-azul-900/10" role="status">
@@ -72,7 +80,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </div>
 
       <!-- 1. RESUMEN EN 5 SEGUNDOS -->
-      <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-10" aria-labelledby="rec-titulo">
+      <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-10" aria-labelledby="rec-titulo" data-recorrido="1">
         <div class="flex flex-wrap items-center gap-2">
           <span x-show="d.parcela.es_demo" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-arena px-3 text-sm font-medium text-azul-900">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10zM9 20v-6h6v6"/></svg>
@@ -129,7 +137,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <div class="mt-8 flex flex-wrap items-center gap-3">
           <a :href="urlWhatsapp()" target="_blank" rel="noopener noreferrer" class="btn-pill btn-pill-claro">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.200 18.800L4 20Z"/></svg>
-            <?= t('parcela.whatsapp') ?></a>
+            <?= t('parcela.whatsapp') ?><span x-show="esSim()" x-cloak> · <?= t('p2.sim_corto') ?></span></a>
           <p class="max-w-sm text-sm text-arena/90"><?= t('parcela.whatsapp_nota') ?></p>
         </div>
       </section>
@@ -180,14 +188,14 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </section>
 
       <!-- 2. ¿POR QUÉ? -->
-      <section class="mt-14" aria-labelledby="porque-t">
+      <section class="mt-14" aria-labelledby="porque-t" data-recorrido="2">
         <h2 id="porque-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.porque') ?></h2>
         <p class="mt-2 max-w-2xl"><?= t('parcela.porque_intro') ?></p>
 
         <div class="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
           <ol class="grid gap-3">
             <template x-for="(r, i) in d.recomendacion.razones" :key="i">
-              <li class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10">
+              <li class="tarjeta tarjeta-oscura p-5">
                 <p class="font-medium leading-snug" x-text="r.texto"></p>
                 <p class="mt-2 text-sm leading-relaxed text-azul-900/90">
                   <template x-if="r.enlace"><a :href="r.enlace" target="_blank" rel="noopener noreferrer" class="enlace" x-text="r.fuente"></a></template>
@@ -236,8 +244,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
 
 
       <!-- RADAR DSWx-S1: protagonista -->
-      <section class="mt-14 overflow-hidden rounded-[28px] ring-1 ring-azul-900/15 sm:rounded-[32px]" aria-labelledby="radar-t">
-        <div class="on-dark bg-azul-900 p-6 text-arena sm:p-10">
+      <section class="mt-14" aria-labelledby="radar-t" data-recorrido="3">
+        <div class="pb-5">
           <h2 id="radar-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light leading-tight"><?= t('p2.radar_titulo') ?> <?= info('sar') ?></h2>
           <p class="mt-2 max-w-2xl text-arena/90"><?= t('p2.radar_intro') ?></p>
           <template x-if="resumenRadar()">
@@ -251,7 +259,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
             </div>
           </template>
         </div>
-        <div class="bg-arena-50 p-4 sm:p-8">
+        <div class="tarjeta bg-arena-50 p-4 sm:p-8">
           <p x-show="!ser && !errSer" class="p-6 text-center" role="status"><?= t('parcela.cargando') ?></p>
           <p x-show="errSer" x-cloak class="p-6 font-medium"><?= t('parcela.sin_info') ?>. <span class="font-normal"><?= t('p2.serie_error') ?></span></p>
           <template x-if="ser">
@@ -262,7 +270,9 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <li class="inline-flex items-center gap-2"><span class="inline-block h-3.5 w-3.5 rounded border border-azul-900 bg-azul-300" aria-hidden="true"></span><?= t('p2.radar_sin') ?></li>
                 <li class="inline-flex items-center gap-2"><span class="inline-block h-0 w-6 border-t-2 border-dashed border-azul-900" aria-hidden="true"></span><?= t('p2.radar_umbral') ?></li>
                 <li class="inline-flex items-center gap-2" x-show="resumenRadar() && resumenRadar().banda"><span class="inline-block h-3.5 w-5 rounded leyenda-lamina" aria-hidden="true"></span><?= t('p2.radar_lamina') ?>: <?= t('p2.radar_lamina_t') ?></li>
+                <li class="inline-flex items-center gap-2" x-show="gapsRadar().length"><span class="inline-block h-3.5 w-5 rounded leyenda-gap" aria-hidden="true"></span><?= t('p2.radar_gap_leg') ?></li>
               </ul>
+              <p class="mt-3 text-sm font-medium" x-show="resumenRadar() && resumenRadar().banda && d.parcela.es_demo"><?= t('p2.radar_siembra') ?></p>
               <p class="mt-3 text-sm" x-show="d.parcela.cultivo_actual !== 'arroz'"><?= t('p2.radar_noarroz') ?></p>
               <p class="mt-3 text-sm italic" x-text="ser.dswx.nota"></p>
               <p class="mt-3 text-sm">
@@ -279,7 +289,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <!-- ZONA DE RESTRICCIÓN -->
       <template x-if="d.restriccion">
         <section class="mt-10" aria-labelledby="restr-t">
-          <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8">
+          <div class="tarjeta tarjeta-oscura p-6 sm:p-8">
             <h2 id="restr-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('p2.restr_titulo') ?></h2>
             <div class="mt-4 flex flex-wrap items-center gap-3">
               <span class="chip" :class="'nivel-' + d.restriccion.nivel">
@@ -316,7 +326,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <!-- PLAN DE PREPARACIÓN (solo si la API lo trae) -->
       <template x-if="d.plan_preparacion">
         <section class="mt-10" aria-labelledby="plan-t">
-          <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8">
+          <div class="tarjeta tarjeta-oscura p-6 sm:p-8">
             <h2 id="plan-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('p2.plan_titulo') ?></h2>
             <p class="mt-4"><span class="chip" :class="'atencion-' + d.plan_preparacion.nivel_atencion">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
@@ -345,13 +355,13 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </template>
 
       <!-- 3. ESTRATEGIAS -->
-      <section class="mt-14" aria-labelledby="est-t">
+      <section class="mt-14" aria-labelledby="est-t" data-recorrido="4">
         <h2 id="est-t" class="font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light"><?= t('parcela.estrategias') ?></h2>
         <p class="mt-2 max-w-2xl"><?= t('parcela.estrategias_intro') ?></p>
 
         <div class="mt-6 grid gap-4 lg:grid-cols-2">
           <template x-for="(e, i) in d.estrategias" :key="i">
-            <article class="tarjeta flex flex-col bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-6" :class="e.mejor_encaje ? 'ring-2 ring-oliva-700' : ''">
+            <article class="tarjeta tarjeta-oscura flex flex-col p-5 sm:p-6" :class="e.mejor_encaje ? 'ring-2 ring-oliva-300' : ''">
               <header>
                 <p class="flex flex-wrap items-center gap-2 text-sm">
                   <span class="inline-block h-3.5 w-3.5 rounded" :style="'background:' + colorEst(e)" aria-hidden="true"></span>
@@ -624,7 +634,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <h2 id="gl-t" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('gl.titulo') ?></h2>
         <dl class="mt-5 grid gap-3 md:grid-cols-2">
           <?php foreach (['sar', 'ndvi', 'raiz', 'nitrogeno', 'cobertura', 'balance', 'et', 'helada'] as $g): ?>
-            <div class="tarjeta bg-arena-50 p-5 ring-1 ring-azul-900/10">
+            <div class="tarjeta tarjeta-oscura p-5">
               <dt class="font-medium"><?= t('gl.' . $g) ?></dt>
               <dd class="mt-1 text-sm leading-relaxed"><?= t('gl.' . $g . '_t') ?></dd>
             </div>

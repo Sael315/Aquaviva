@@ -116,3 +116,85 @@ h1, h2, h3, .font-display { font-family: 'Manrope', system-ui, sans-serif; }
 
 .on-dark .info-btn { color: #ECE2CC; }
 .on-dark .info-btn:hover { background: rgba(236,226,204,.18); }
+
+/* =====================================================================
+   TEMA «VISTA-APP» (60-30-10 para vistas internas)
+   Cómo usarlo en una vista: $bodyClass = 'vista-app'; antes de incluir head.php.
+   - Fondo de página: azul-900 (#113348). El texto suelto es arena (10.26:1).
+   - Banda de sección: <section class="seccion-azul"> (azul-700 #024B75, texto arena 7.20:1).
+     Automático: toda <section aria-labelledby> hija de <main> que no sea .on-dark ni .tarjeta.
+   - Tarjeta de lectura: class="tarjeta bg-arena-50" (texto azul-900 sobre arena claro).
+     Todo elemento con bg-arena o bg-arena-50 dentro del tema usa texto azul-900.
+   - Encabezado destacado: <section class="on-dark bg-azul-900 ...">; recibe un filo arena.
+   - Acento (oliva/tierra, <= 10 %): solo botones .btn-pill, chips de estado y barras.
+   - Enlaces: sobre azul van en arena subrayado; dentro de tarjetas en azul-700 (7.20:1 sobre arena).
+   - Proporción medida en la ficha: ver informe de la Fase 5 (azul >= 50 %, arena 30-45 %, acento <= 10 %).
+   ===================================================================== */
+body.vista-app { background: #113348; color: #ECE2CC; }
+body.vista-app .on-dark.bg-azul-900 { box-shadow: inset 0 0 0 1px rgba(236,226,204,.3); }
+.seccion-azul,
+body.vista-app main section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section) {
+  background: #024B75; color: #ECE2CC; border-radius: 28px; padding: 20px; margin-top: 24px;
+}
+@media (min-width: 640px) {
+  .seccion-azul,
+  body.vista-app main section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section) { padding: 32px; border-radius: 32px; }
+}
+body.vista-app .text-azul-900 { color: #ECE2CC; }
+body.vista-app .tarjeta, body.vista-app .bg-arena, body.vista-app .bg-arena-50, body.vista-app .bg-arena-300 { color: #113348; }
+body.vista-app .tarjeta .text-azul-900, body.vista-app .bg-arena .text-azul-900, body.vista-app .bg-arena-50 .text-azul-900 { color: #113348; }
+body.vista-app .enlace { color: #ECE2CC; }
+body.vista-app .tarjeta .enlace, body.vista-app .bg-arena .enlace, body.vista-app .bg-arena-50 .enlace { color: #024B75; }
+body.vista-app .info-btn { color: #ECE2CC; }
+body.vista-app .tarjeta .info-btn, body.vista-app .bg-arena .info-btn, body.vista-app .bg-arena-50 .info-btn { color: #024B75; }
+body.vista-app .ia-etiqueta { background: rgba(236,226,204,.12); color: #ECE2CC; border-color: rgba(236,226,204,.4); }
+body.vista-app .tarjeta .ia-etiqueta { background: rgba(17,51,72,.1); color: #113348; border-color: rgba(17,51,72,.25); }
+body.vista-app .ring-azul-900\/10 { --tw-ring-color: rgba(236,226,204,.0); }
+body.vista-app .prox { border-color: rgba(236,226,204,.55); color: #ECE2CC; }
+body.vista-app .prox-et { color: #ECE2CC; }
+body.vista-app .cal-lab { background: #F6F1E4; color: #113348; }
+body.vista-app .border-azul-900\/15, body.vista-app .border-azul-900\/10 { border-color: rgba(17,51,72,.18); }
+
+/* ---- Escenarios simulados y recorrido guiado ---- */
+.esc-pila { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:0 16px; border-radius:999px;
+  border:1.5px solid rgba(236,226,204,.6); color:#ECE2CC; background:transparent; font-weight:500; font-size:.9375rem; }
+.esc-pila:hover { background: rgba(236,226,204,.12); }
+.esc-pila[aria-pressed="true"] { background:#ECE2CC; color:#113348; border-color:#ECE2CC; }
+.esc-franja { position:fixed; top:0; left:0; right:0; z-index:60; display:flex; align-items:center; justify-content:center; gap:.6rem; padding:10px 16px;
+  background: repeating-linear-gradient(135deg, #6B4C37 0 14px, #5A3F2D 14px 28px); color:#ECE2CC; font-weight:600; text-align:center; border-bottom:3px solid #ECE2CC; }
+.rec-fab { position:fixed; right:16px; bottom:16px; z-index:70; display:inline-flex; align-items:center; gap:.5rem; min-height:48px; padding:0 18px;
+  border-radius:999px; background:#ECE2CC; color:#113348; font-weight:600; box-shadow:0 10px 30px -8px rgba(0,0,0,.5); border:2px solid #113348; }
+.rec-fab:hover { background:#F6F1E4; }
+.rec-velo { position:fixed; inset:0; z-index:80; background: rgba(17,51,72,.55); }
+.rec-resalta { position:relative; z-index:90 !important; outline:4px solid #ECE2CC; outline-offset:4px; box-shadow:0 0 0 8px #113348 !important; border-radius:16px; }
+.rec-caja { position:fixed; z-index:100; left:12px; right:12px; bottom:12px; max-width:28rem; margin-inline:auto; padding:18px; border-radius:24px;
+  background:#ECE2CC; color:#113348; box-shadow:0 20px 50px -10px rgba(0,0,0,.6); }
+@media (min-width: 640px) { .rec-caja { left:auto; right:24px; bottom:24px; margin:0; } }
+body.esc-sim > header { top: 56px; }
+body.esc-sim main { padding-top: 7.5rem; }
+.leyenda-gap { background: repeating-linear-gradient(45deg, rgba(17,51,72,.45) 0 1.5px, rgba(17,51,72,.08) 1.5px 5px); border: 1px solid #113348; }
+
+/* Tarjeta oscura (azul-900 con texto arena 10.26:1) para listas largas dentro de una banda azul-700 */
+.tarjeta-oscura { background:#113348; color:#ECE2CC; box-shadow: inset 0 0 0 1px rgba(236,226,204,.28); }
+body.vista-app .tarjeta.tarjeta-oscura { color:#ECE2CC; }
+.tarjeta-oscura .enlace, body.vista-app .tarjeta.tarjeta-oscura .enlace { color:#ECE2CC; }
+.tarjeta-oscura .info-btn, body.vista-app .tarjeta.tarjeta-oscura .info-btn { color:#ECE2CC; }
+.tarjeta-oscura .info-pop { background:#ECE2CC; color:#113348; }
+.tarjeta-oscura .bg-azul-900\/15 { background: rgba(236,226,204,.28); }
+.tarjeta-oscura .bg-azul-700, .tarjeta-oscura [style*="024B75"] { background:#ECE2CC !important; }
+.tarjeta-oscura .bg-oliva-700 { background:#4F5936; box-shadow: 0 0 0 1px rgba(236,226,204,.5); }
+.tarjeta-oscura .bg-azul-900 { box-shadow: inset 0 0 0 1px rgba(236,226,204,.4); }
+.tarjeta-oscura .chip { border-color: rgba(236,226,204,.7); }
+.tarjeta-oscura .border-azul-900\/40 { border-color: rgba(236,226,204,.55); }
+.tarjeta-oscura .border-oliva-700 { border-color:#A9B67F; }
+.tarjeta-oscura .bg-oliva-700\/10 { background: rgba(169,182,127,.16); }
+.tarjeta-oscura .border-tierra-700 { border-color:#D2B195; }
+.tarjeta { min-width: 0; }
+
+/* Móvil: más aire azul alrededor de las tarjetas (60-30-10 en 375 px) */
+@media (max-width: 639px) {
+  body.vista-app .contenedor { padding-inline: 14px; }
+  .seccion-azul,
+  body.vista-app main section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section) { padding: 28px 22px; margin-top: 32px; }
+}
+.tarjeta-oscura span.h-full.bg-oliva-700 { background:#A9B67F; box-shadow:none; }

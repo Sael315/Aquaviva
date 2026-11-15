@@ -60,5 +60,10 @@
   "p2.cmp_fuera": "Esa fecha queda fuera de las 52 semanas del calendario.",
   "p2.cmp_riesgo": "Riesgo de esa semana",
   "p2.cmp_ya_mejor": "Es la mejor semana en ±4 semanas.",
-  "p2.cmp_mejor_cerca": "Mejor fecha cercana (±4 semanas)"
+  "p2.cmp_mejor_cerca": "Mejor fecha cercana (±4 semanas)",
+  "p2.radar_gap": "Sin pasadas del radar",
+  "p2.radar_gap_leg": "Sin pasadas del radar (no significa «sin agua»)",
+  "p2.radar_siembra": "Fecha de siembra estimada a partir del radar (parcela de ejemplo)",
+  "p2.sim_corto": "ESCENARIO SIMULADO",
+  "p2.wa_sim": "ESCENARIO SIMULADO: no son datos actuales"
 }

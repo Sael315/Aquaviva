@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once AV_RAIZ . '/backend/utils/i18n.php';
 
 $pagina = 'dashboard';
+$bodyClass = 'vista-app';
 $titulo = t('dash.titulo_pagina');
 $descripcion = t('dash.sub');
 $headExtra = '<script defer src="' . e(asset('js/dashboard.js')) . '"></script>'

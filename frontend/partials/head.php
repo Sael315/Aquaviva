@@ -51,5 +51,5 @@ $bodyClass = $bodyClass ?? '';
   <?= $headExtra ?? '' ?>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
-<body class="bg-arena font-sans text-azul-900 antialiased <?= e($bodyClass) ?>">
+<body class="<?= str_contains($bodyClass, 'vista-app') ? '' : 'bg-arena text-azul-900 ' ?>font-sans antialiased <?= e($bodyClass) ?>">
 <a href="#contenido" class="skip-link"><?= t('nav.saltar') ?></a>

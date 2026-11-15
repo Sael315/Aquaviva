@@ -23,7 +23,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
 
   <!-- HERO: foto dentro de marco redondeado. REEMPLAZAR por foto propia de Mao -->
   <!-- REEMPLAZAR por foto propia de Mao (public/images/hero.jpg; créditos en docs/REFERENCIAS.md) -->
-  <section class="hero p-3 sm:p-4">
+  <section class="hero p-3 sm:p-4" data-recorrido="1">
     <div class="relative isolate flex min-h-[calc(100svh-24px)] flex-col justify-between overflow-hidden rounded-[28px] bg-azul-900 text-arena sm:rounded-[32px] lg:min-h-[calc(100svh-32px)]">
       <img src="<?= e(asset('public/images/hero.jpg')) ?>" alt="<?= e(t('hero.foto_alt')) ?>"
            class="absolute inset-0 -z-20 h-full w-full object-cover" width="2000" height="1125" fetchpriority="high">
@@ -45,7 +45,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </div>
         <div class="lg:justify-self-end">
           <p class="max-w-md text-base leading-relaxed text-arena"><?= t('hero.parrafo') ?></p>
-          <a href="<?= e(url('', ['route' => 'dashboard'])) ?>" class="btn-pill mt-4 w-full sm:w-auto"><?= t('hero.cta') ?> <span aria-hidden="true">→</span></a>
+          <a href="<?= e(url('', ['route' => 'dashboard'])) ?>" class="btn-pill mt-4 w-full sm:w-auto" data-recorrido="4"><?= t('hero.cta') ?> <span aria-hidden="true">→</span></a>
         </div>
         <p class="text-xs text-arena/90 lg:col-span-2"><?= t('hero.foto_credito', ['autor' => $fotoAutor]) ?></p>
       </div>

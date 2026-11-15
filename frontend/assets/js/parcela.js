@@ -22,13 +22,17 @@
       cargando: true, error: false, calculando: false, d: null,
       pron: null, errPron: false, nasa: null, errNasa: false,
       f: { cultivo_actual: '', ciclos: '', prioridad: '', riego: '', prioridades: [] },
-      baseF: null, ser: null, errSer: false, det: null, plan: { fecha: '', slug: '' },
+      escenario: (window.avEscenario ? window.avEscenario() : 'actual'), baseF: null, ser: null, errSer: false, det: null, plan: { fecha: '', slug: '' },
       _tk: 0, _deb: null,
       cultivos: ['arroz', 'platano', 'guineo', 'habichuela', 'caupi', 'gandul', 'maiz', 'yuca', 'batata', 'mucuna', 'barbecho'],
       prios: ['estructura_suelo', 'materia_organica', 'nitrogeno', 'agua', 'erosion', 'forraje', 'ingreso', 'mercado'],
 
       init: function () {
         var self = this;
+        window.addEventListener('av:escenario', function (e) {
+          self.escenario = (e.detail && e.detail.escenario) || 'actual';
+          clearTimeout(self._deb); self.cargar();
+        });
         this.cargar().then(function () { self.cargarExtra(); });
       },
       api: function (ruta, extra) {
@@ -58,7 +62,7 @@
       cargar: function () {
         var self = this, tk = ++this._tk;
         if (this.d) this.calculando = true;
-        return fetch(this.api('api/recomendacion', 'id=' + encodeURIComponent(this.id) + (this.qSim() ? '&' + this.qSim() : '')), { headers: { Accept: 'application/json' } })
+        return fetch(this.api('api/recomendacion', 'id=' + encodeURIComponent(this.id) + (this.qSim() ? '&' + this.qSim() : '') + (this.escenario && this.escenario !== 'actual' ? '&escenario=' + encodeURIComponent(this.escenario) : '')), { headers: { Accept: 'application/json' } })
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (x) {
             if (tk !== self._tk) return;
@@ -123,6 +127,7 @@
       },
       srcPower: function (k) { return this.nasa && this.nasa.datos && this.nasa.datos[k] ? this.nasa.datos[k] : null; },
       urlFicha: function () { return location.origin + location.pathname + '?route=parcela&id=' + encodeURIComponent(this.id); },
+      esSim: function () { return !!((this.d && this.d.escenario && this.d.escenario.simulado) || (this.escenario && this.escenario !== 'actual')); },
       urlWhatsapp: function () {
         if (!this.d) return '#';
         var r = this.d.recomendacion || {};
@@ -130,6 +135,7 @@
           parcela: this.d.parcela.nombre, cultivo: r.nombre_sugerido || tt('parcela.sin_info'),
           ventana: (r.ventana && r.ventana.texto) || '', url: this.urlFicha()
         });
+        if (this.esSim()) txt = tt('p2.wa_sim') + String.fromCharCode(10) + txt;
         return 'https://wa.me/?text=' + encodeURIComponent(txt);
       },
       mejor: function () { return ((this.d && this.d.estrategias) || []).filter(function (e) { return e.mejor_encaje; }); },
@@ -197,12 +203,21 @@
         if (b) { S.forEach(function (x) { var m = Date.parse(x.fecha); if (m >= b.ini && m <= b.fin) { dentro++; if (x.pct_agua > 10) dentroCon++; } }); }
         return { n: S.length, con: con, ult: ult, dentro: dentro, dentroCon: dentroCon, banda: !!b, desde: S[0].fecha };
       },
+      gapsRadar: function () {
+        // Huecos de más de 30 días sin pasadas del radar: se rotulan «sin pasadas», no «sin agua».
+        var S = (this.ser && this.ser.dswx && this.ser.dswx.serie) || [], o = [];
+        for (var i = 1; i < S.length; i++) {
+          var a = Date.parse(S[i - 1].fecha), b = Date.parse(S[i].fecha);
+          if (b - a > 30 * 86400000) o.push({ ini: a + 3 * 86400000, fin: b - 3 * 86400000 });
+        }
+        return o;
+      },
       dibujarRadar: function () {
         var cv = document.getElementById('graf-radar');
         this.destruir('radar');
         if (!cv || !window.Chart || !this.ser || !this.ser.dswx || !this.ser.dswx.serie.length) return;
         this.base_();
-        var self = this, S = this.ser.dswx.serie, banda = this.cicloArroz();
+        var self = this, S = this.ser.dswx.serie, banda = this.cicloArroz(), gaps = this.gapsRadar(), demo = !!(this.d && this.d.parcela && this.d.parcela.es_demo);
         var pts = S.map(function (x) { return { x: Date.parse(x.fecha), y: x.pct_agua }; });
         var min = pts[0].x - 6 * 86400000, max = pts[pts.length - 1].x + 6 * 86400000;
         var grueso = window.innerWidth < 640 ? 5 : 9;
@@ -246,7 +261,28 @@
               ctx.save(); ctx.fillStyle = '#4F5936'; ctx.font = '600 12px Inter, sans-serif'; ctx.textBaseline = 'top';
               ctx.beginPath(); ctx.rect(x0, a.top, x1 - x0, 40); ctx.clip();
               ctx.fillText(tt('p2.radar_lamina'), x0 + 8, a.top + 6);
+              if (demo) {
+                ctx.font = 'italic 11px Inter, sans-serif'; ctx.fillStyle = '#113348';
+                var pal = tt('p2.radar_siembra').split(' '), lin = '', y = a.top + 24, ancho = x1 - x0 - 16;
+                if (ancho > 90) { pal.forEach(function (w) { var t2 = lin ? lin + ' ' + w : w; if (ctx.measureText(t2).width > ancho && lin) { ctx.fillText(lin, x0 + 8, y); y += 14; lin = w; } else { lin = t2; } }); ctx.fillText(lin, x0 + 8, y); }
+              }
               ctx.restore();
+            } }, {
+            id: 'sinPasadas', beforeDatasetsDraw: function (ch) {
+              var a = ch.chartArea, x = ch.scales.x, ctx = ch.ctx;
+              gaps.forEach(function (g) {
+                var x0 = x.getPixelForValue(Math.max(g.ini, x.min)), x1 = x.getPixelForValue(Math.min(g.fin, x.max));
+                if (x1 <= x0) return;
+                ctx.save(); ctx.beginPath(); ctx.rect(x0, a.top, x1 - x0, a.bottom - a.top); ctx.clip();
+                ctx.strokeStyle = 'rgba(17,51,72,.22)'; ctx.lineWidth = 1;
+                for (var i = -(a.bottom - a.top); i < x1 - x0; i += 7) { ctx.beginPath(); ctx.moveTo(x0 + i, a.top); ctx.lineTo(x0 + i + (a.bottom - a.top), a.bottom); ctx.stroke(); }
+                ctx.restore();
+                ctx.save(); ctx.fillStyle = '#113348'; ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                var cx = (x0 + x1) / 2, cy = a.top + (a.bottom - a.top) * 0.55;
+                if (x1 - x0 > 150) { ctx.fillText(tt('p2.radar_gap'), cx, cy); }
+                else { ctx.translate(cx, cy); ctx.rotate(-Math.PI / 2); ctx.fillText(tt('p2.radar_gap'), 0, 0); }
+                ctx.restore();
+              });
             } }, {
             id: 'umbral10', afterDatasetsDraw: function (ch) {
               var a = ch.chartArea, y = ch.scales.y.getPixelForValue(10), ctx = ch.ctx;
@@ -361,6 +397,7 @@
         var pl = this.d && this.d.plan_preparacion; if (!pl) return '#';
         function lis(a) { return (a || []).slice(0, 3).map(function (x) { return '- ' + (x.accion || x); }).join('\n'); }
         var txt = tt('p2.wa_plan', { parcela: this.d.parcela.nombre, nivel: pl.nivel_texto || pl.nivel_atencion || '', antes: lis(pl.antes), durante: lis(pl.durante), despues: lis(pl.despues), url: this.urlFicha() });
+        if (this.esSim()) txt = tt('p2.wa_sim') + String.fromCharCode(10) + txt;
         return 'https://wa.me/?text=' + encodeURIComponent(txt);
       },
 

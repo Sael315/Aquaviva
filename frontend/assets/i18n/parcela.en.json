@@ -60,5 +60,10 @@
   "p2.cmp_fuera": "That date is outside the 52 weeks of the calendar.",
   "p2.cmp_riesgo": "Risk of that week",
   "p2.cmp_ya_mejor": "It is the best week within ±4 weeks.",
-  "p2.cmp_mejor_cerca": "Best nearby date (±4 weeks)"
+  "p2.cmp_mejor_cerca": "Best nearby date (±4 weeks)",
+  "p2.radar_gap": "No radar passes",
+  "p2.radar_gap_leg": "No radar passes (this does not mean \"no water\")",
+  "p2.radar_siembra": "Sowing date estimated from the radar (example plot)",
+  "p2.sim_corto": "SIMULATED SCENARIO",
+  "p2.wa_sim": "SIMULATED SCENARIO: not current data"
 }
