@@ -276,6 +276,15 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 </p>
               </li>
             </template>
+            <!-- Línea del sensor: valor, hora, fuente y si entró o no en el cálculo -->
+            <li class="tarjeta tarjeta-oscura p-6" x-show="d.sensor" x-cloak>
+              <p class="font-medium leading-snug">
+                <span x-text="d.sensor ? t('sen.porque', {c: d.sensor.codigo}) : ''"></span>:
+                <span x-text="d.sensor ? (d.sensor.valor_en_calculo || (d.sensor.ultima ? (d.sensor.ultima.distancia_cm === null ? t('sen.sin_eco_corto') : d.sensor.ultima.distancia_cm + ' cm') : '—')) : ''"></span></p>
+              <p class="mt-2 text-sm leading-relaxed">
+                <span x-text="d.sensor && d.sensor.ultima ? avSensor.hora(d.sensor.ultima.ts) + ' · ' + t('sen.f.' + d.sensor.ultima.fuente) : ''"></span>
+                · <strong class="font-medium" x-text="d.sensor ? (d.sensor.en_calculo ? t('sen.porque_si') : t('sen.porque_no') + ': ' + t('sen.e.' + d.sensor.estado).replace(/^.*: /, '')) : ''"></strong></p>
+            </li>
           </ol>
 
           <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-6">
@@ -283,6 +292,11 @@ require AV_RAIZ . '/frontend/partials/header.php';
               <?= info('balance') ?> <?= info('sar') ?></h3>
             <p class="mt-2 flex items-baseline gap-2"><span class="font-display text-5xl font-medium" x-text="d.estado_hidrico.indice"></span><span><?= t('parcela.de100') ?></span></p>
             <p class="mt-1 text-sm"><?= t('parcela.cobertura') ?>: <span x-text="pct(d.estado_hidrico.cobertura) + ' %'"></span></p>
+            <!-- Transparencia del sensor de esta parcela (si tiene prototipo) -->
+            <div class="mt-4" x-show="d.sensor" x-cloak>
+              <?php $sensorExpr = 'd.sensor'; $serieExpr = 'd.sensor ? d.sensor.serie_24h : []'; $canvasId = "'sen-graf-ficha'"; $compacto = false;
+              require AV_RAIZ . '/frontend/partials/sensor_estado.php'; ?>
+            </div>
             <ul class="mt-3 flex flex-wrap gap-2" x-show="banderas().length">
               <template x-for="b in banderas()" :key="b"><li class="rounded-full bg-azul-900 px-3 py-1 text-sm text-arena" x-text="t('bandera.' + b)"></li></template>
             </ul>

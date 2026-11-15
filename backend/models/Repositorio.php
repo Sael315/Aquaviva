@@ -64,12 +64,13 @@ final class Repositorio
         $st = pdo()->prepare(
             'select p.codigo, l.nivel_agua_cm, p.umbral_desborde_cm, l.ts, l.fuente, p.ubicacion_verificada, p.activo
                from public.lecturas l join public.prototipos p on p.id = l.prototipo_id
-              where p.parcela_id = :p and p.ubicacion_verificada and l.nivel_agua_cm is not null
+              where p.parcela_id = :p and p.activo and p.ubicacion_verificada
                 and l.ts > now() - make_interval(hours => 2) order by l.ts desc limit 1'
         );
         $st->execute([':p' => $parcelaId]);
         $f = $st->fetch();
-        if (!$f) {
+        // Misma regla que SensorEstado: calibrado y ÚLTIMA lectura con nivel y de menos de 2 h (sin eco → no se usa)
+        if (!$f || $f['nivel_agua_cm'] === null) {
             return null;
         }
         return ['codigo' => $f['codigo'], 'nivel_agua_cm' => (float)$f['nivel_agua_cm'], 'umbral_desborde_cm' => (float)$f['umbral_desborde_cm'],
@@ -185,6 +186,14 @@ final class Repositorio
         foreach ($escenario === 'actual' ? $st->fetchAll() : [] as $f) {
             $cache[(int)$f['parcela_id']] = json_decode((string)$f['resumen'], true);
         }
+        // Parcelas con sensor calibrado y lecturas recientes: se recalculan siempre (el índice debe reflejar el
+        // nivel de agua en < 2 min) y no se guardan en caché (evita una fila por minuto).
+        $conSensor = array_map('intval', $db->query("select distinct p.parcela_id from public.prototipos p
+                where p.activo and p.ubicacion_verificada and p.parcela_id is not null
+                  and p.ultima_conexion > now() - make_interval(hours => 2)")->fetchAll(PDO::FETCH_COLUMN));
+        foreach ($conSensor as $sid) {
+            unset($cache[$sid]);
+        }
         $out = [];
         $ins = $db->prepare('insert into public.recomendaciones (parcela_id, estado_hidrico, indice, confianza, cultivo_sugerido, alternativas, evitar, ventana, razones, idioma, resumen)
                              values (:p, :e, :i, :c, :s, :a, :v, :w, :r, :l, :res)');
@@ -216,8 +225,10 @@ final class Repositorio
                     'razon' => $a['restriccion']['razones'][0]['texto'] ?? null] : null,
                 'calculado_en' => gmdate('Y-m-d\TH:i:s\Z'),
             ];
-            if ($escenario !== 'actual') {
-                $res['escenario'] = $escenario;
+            if ($escenario !== 'actual' || in_array($id, $conSensor, true)) {
+                if ($escenario !== 'actual') {
+                    $res['escenario'] = $escenario;
+                }
                 $out[] = $res;
                 continue;
             }

@@ -11,6 +11,63 @@
     } catch (e) { return 'actual'; }
   };
 
+
+  /* ---- Transparencia del sensor (ficha, panel y prototipos): textos, íconos y gráfica de 24 h ---- */
+  var SEN_ICO = {
+    usado: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+    calibracion_pendiente: '<path d="M4 17 17 4l3 3L7 20H4z"/><path d="M8 13l1.5 1.5M11 10l1.5 1.5M14 7l1.5 1.5"/>',
+    sin_eco: '<path d="M3 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M4 4l16 16"/>',
+    sin_conexion: '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><path d="M12 19h.01"/><path d="M3 3l18 18"/>'
+  };
+  function senHora(iso) {
+    if (!iso) return '—';
+    var d = new Date(String(iso).replace(' ', 'T').replace(/\+00$/, '+00:00'));
+    if (isNaN(d)) return String(iso);
+    return d.toLocaleString(window.AV_LANG === 'en' ? 'en-US' : 'es-DO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+  var graficas = {};
+  window.avSensor = {
+    icono: function (e) { return SEN_ICO[e] || SEN_ICO.sin_conexion; },
+    titulo: function (s) { return window.t('sen.e.' + s.estado); },
+    detalle: function (s) {
+      if (s.estado === 'usado') {
+        return s.aporte_puntos !== undefined
+          ? window.t('sen.d.usado', { p: s.peso_pct, pe: s.peso_efectivo_pct, a: s.aporte_puntos })
+          : window.t('sen.d.usado_corto', { p: s.peso_pct });
+      }
+      if (s.estado === 'sin_conexion') return window.t(s.en_calculo ? 'sen.d.sin_conexion_calc' : 'sen.d.sin_conexion');
+      return window.t('sen.d.' + s.estado);
+    },
+    ultima: function (s) {
+      var u = s.ultima; if (!u) return '';
+      var v = u.distancia_cm === null ? window.t('sen.sin_eco_corto') : (u.distancia_cm + ' cm');
+      if (u.nivel_agua_cm !== null && u.nivel_agua_cm !== undefined) v += ' · ' + window.t('sen.nivel') + ' ' + u.nivel_agua_cm + ' cm';
+      return window.t('sen.ultima', { h: senHora(u.ts), v: v, f: window.t('sen.f.' + u.fuente) });
+    },
+    hora: senHora,
+    /* Últimas 24 h (bloques de 15 min): nivel de agua si está calibrado; si no, distancia. Bloques con lecturas sin eco marcados. */
+    dibujar: function (id, serie, s) {
+      var el = document.getElementById(id);
+      if (!el || !window.Chart || !serie || !serie.length) return;
+      if (graficas[id]) { graficas[id].destroy(); }
+      var nivel = serie.some(function (x) { return x.nivel_agua_cm !== null; });
+      var etq = serie.map(function (x) { return senHora(x.t); });
+      var val = serie.map(function (x) { return nivel ? x.nivel_agua_cm : x.distancia_cm; });
+      var eco = serie.map(function (x) { return x.sin_eco > 0 ? 0 : null; });
+      graficas[id] = new Chart(el, {
+        type: 'line',
+        data: { labels: etq, datasets: [
+          { label: window.t(nivel ? 'sen.serie_nivel' : 'sen.serie_dist'), data: val, borderColor: '#024B75', backgroundColor: '#024B75', borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: false },
+          { label: window.t('sen.serie_sin_eco'), data: eco, borderColor: '#7F5D45', backgroundColor: '#7F5D45', showLine: false, pointStyle: 'triangle', pointRadius: 6 }
+        ] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { labels: { boxWidth: 12, font: { size: 13 } } },
+            tooltip: { callbacks: { afterBody: function (c) { var x = serie[c[0].dataIndex]; return x ? window.t('sen.tt_bloque', { n: x.n, e: x.sin_eco }) : ''; } } } },
+          scales: { x: { ticks: { maxTicksLimit: 6, font: { size: 12 } } }, y: { beginAtZero: true, title: { display: true, text: 'cm' }, ticks: { font: { size: 12 } } } } }
+      });
+    }
+  };
+
   document.addEventListener('alpine:init', function () {
     try { if (window.AV_LANG) { localStorage.setItem('av_lang', window.AV_LANG); } } catch (e) { /* sin almacenamiento */ }
     if (window.Alpine) {

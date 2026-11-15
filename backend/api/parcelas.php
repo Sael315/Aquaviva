@@ -6,6 +6,8 @@
 declare(strict_types=1);
 
 require_once AV_RAIZ . '/backend/models/Repositorio.php';
+require_once AV_RAIZ . '/backend/services/RotacionService.php';
+require_once AV_RAIZ . '/backend/models/SensorEstado.php';
 
 exigirMetodo('GET');
 $idioma = ($_GET['lang'] ?? 'es') === 'en' ? 'en' : 'es';
@@ -19,7 +21,7 @@ try {
     unset($x);
     $db = pdo();
     $prototipos = $db->query(
-        "select p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.parcela_id, s.slug as sector,
+        "select p.id, p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.parcela_id, s.slug as sector,
                 v.nivel_agua_cm, v.umbral_desborde_cm, v.ts, v.fuente
            from public.prototipos p left join public.sectores s on s.id = p.sector_id
            left join public.v_ultima_lectura v on v.prototipo_id = p.id order by p.codigo"
@@ -29,6 +31,8 @@ try {
         $pr['activo'] = (bool)$pr['activo'];
         $pr['ubicacion_verificada'] = (bool)$pr['ubicacion_verificada'];
         if (!$pr['ubicacion_verificada']) { $pr['nivel_agua_cm'] = null; } // calibración pendiente
+        $pr['estado_sensor'] = $pr['activo'] ? SensorEstado::deProto($db, $pr) : null;
+        unset($pr['id']);
         $pr['en_linea'] = $pr['ultima_conexion'] !== null && strtotime((string)$pr['ultima_conexion']) > time() - $minSin * 60;
     }
     unset($pr);

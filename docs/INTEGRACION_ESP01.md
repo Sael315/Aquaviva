@@ -79,6 +79,37 @@ C:/xampp/php/php.exe -d extension=pdo_pgsql database/calibrar_prototipo.php AR-0
 
 Si lo que muestra es correcto, repetir con `--aplicar`. Valida rangos (altura 10–400 cm, umbral > 0 y < altura, GPS dentro de RD), marca `ubicacion_verificada = true` y recalcula `nivel_agua_cm` de las lecturas con distancia. Desde ese momento la app muestra el nivel de agua y el motor lo usa (lecturas de menos de 2 h).
 
+## 4b. Transparencia: ¿llega el dato y se usa?
+
+En la **ficha de la parcela 1** (la de AR-001), en el **panel** y en **Prototipos** hay un indicador con 4 estados (lógica única en `backend/models/SensorEstado.php`):
+
+| Estado | Cuándo | ¿Entra en el índice? |
+|---|---|---|
+| ✅ Usado en el cálculo | calibrado, última lectura con distancia y de menos de 2 h | Sí: muestra su peso (20 %; renormalizado con los datos disponibles) y cuántos puntos aporta |
+| ✏️ Llega, pero no se usa: calibración pendiente | hay lecturas, pero no se han cargado altura, umbral y GPS | No |
+| 〰️ Llega, pero no se usa: sin eco (999) | la última lectura no tiene distancia | No |
+| 📡 Sin conexión | más de 5 min sin lecturas | No (o «aún cuenta» si su última lectura válida tiene < 2 h) |
+
+Siempre muestra la hora de la última lectura y su **fuente**: `mqtt_nube` = puente en la nube, `mqtt` = puente local (laptop). En «¿Por qué?» de la ficha hay una línea del sensor con su valor, hora, fuente y si entró o no en el cálculo; debajo del índice, una gráfica de las **últimas 24 h** (promedio cada 15 min; triángulos = bloques con lecturas sin eco).
+
+## 4c. Prueba de punta a punta (para el video)
+
+**Requisito:** AR-001 calibrado (§ «Cómo cargar la calibración»). Antes de eso el indicador dice «calibración pendiente» y el índice no cambia, como debe ser.
+
+1. Abre la ficha de la parcela 1: `https://aquaviva-agro-byte.vercel.app/?route=parcela&id=1`. Anota el **índice** (bloque «¿Por qué?») y comprueba que el indicador dice **«Usado en el cálculo»** con la hora de la última lectura y «puente en la nube».
+2. Graba la pantalla. Pon un objeto plano (una tabla o una caja) **debajo del sensor**, a una distancia menor que la habitual (por ejemplo, a 30 cm del sensor), y déjalo quieto.
+3. **En menos de 2 minutos** (el puente lee el broker cada minuto y la ficha se actualiza sola cada 30 s):
+   - la línea del sensor en «¿Por qué?» muestra la nueva distancia y el nuevo **nivel** (nivel = altura de montaje − distancia), con la hora nueva;
+   - el **índice de la parcela sube** y el indicador muestra cuántos puntos aporta el sensor;
+   - si el nivel pasa el umbral de desborde, aparece la bandera «Sensor sobre el umbral»;
+   - la gráfica de 24 h muestra el salto.
+4. Quita el objeto: en el siguiente minuto la distancia vuelve y el índice baja.
+5. En Prototipos se ve lo mismo en la tarjeta de AR-001 (estado, última lectura y gráfica).
+
+Tiempos: cron cada minuto + hasta 20 s de lectura del broker (dato guardado en ≤ 80 s) + recarga de la ficha cada 30 s → **≤ 110 s**. El panel también recalcula al momento las parcelas con sensor calibrado (sin caché), pero se renueva cada 60 s (peor caso ≈ 140 s); para el video, usa la ficha.
+
+**Comprobado en código** (`php backend/tests/sensor_indice_test.php`, con los datos reales de la parcela 1 y un sensor calibrado de prueba en memoria, sin escribir en la base): distancia 190 cm → índice 38.3; distancia 90 cm (nivel sobre el umbral) → índice 61.3 y bandera «Sensor sobre el umbral»; sin calibrar → el sensor no pesa (45.4, igual que sin sensor).
+
 ## 5. Límites conocidos
 
 - **Broker público**: cualquiera puede publicar en `aquaviva/…`; el puente lo guardaría como AR-001. La RPC limita rango y frecuencia, pero no autentica al publicador MQTT. La app rotula las lecturas como «prototipo en prueba».

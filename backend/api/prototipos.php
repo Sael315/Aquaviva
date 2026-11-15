@@ -6,6 +6,8 @@
 declare(strict_types=1);
 
 require_once AV_RAIZ . '/backend/config/database.php';
+require_once AV_RAIZ . '/backend/services/RotacionService.php';
+require_once AV_RAIZ . '/backend/models/SensorEstado.php';
 
 exigirMetodo('GET');
 $en = ($_GET['lang'] ?? 'es') === 'en';
@@ -33,6 +35,9 @@ try {
         $p['en_linea'] = $p['ultima_conexion'] !== null && strtotime((string)$p['ultima_conexion']) > time() - $min * 60;
         $p['altura_montaje_cm'] = (float)$p['altura_montaje_cm'];
         $p['umbral_desborde_cm'] = (float)$p['umbral_desborde_cm'];
+        // Transparencia: estado del sensor (usado / calibración pendiente / sin eco / sin conexión) y últimas 24 h
+        $p['estado_sensor'] = SensorEstado::deProto($db, ['id' => $p['id'], 'codigo' => $p['codigo'], 'ubicacion_verificada' => $p['ubicacion_verificada'], 'umbral_desborde_cm' => $p['umbral_desborde_cm']]);
+        $p['serie_24h'] = SensorEstado::serie24h($db, ['id' => $p['id'], 'ubicacion_verificada' => $p['ubicacion_verificada']]);
         unset($p['id']);
     }
     unset($p);

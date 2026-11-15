@@ -34,6 +34,12 @@
           clearTimeout(self._deb); self.cargar();
         });
         this.cargar().then(function () { self.cargarExtra(); });
+        // Parcela con sensor: se actualiza sola cada 30 s (pestaña visible, sin «¿Y si…?»), para que un cambio
+        // del nivel de agua se vea en el índice en menos de 2 minutos (cron cada minuto + ≤ 20 s del puente).
+        setInterval(function () {
+          if (document.hidden || !self.d || !self.d.sensor || self.d.simulacion || self.calculando) return;
+          self.cargar();
+        }, 30000);
       },
       /* Análisis redactado por Gemini (api/ia). Solo con datos guardados: en «¿Y si…?» no se pide. */
       cargarIa: function () {
@@ -117,6 +123,9 @@
             if (!x.ok || !x.j || !x.j.ok) throw new Error('api');
             self.d = x.j; self.error = false;
             self.cargarIa();
+            if (x.j.sensor && window.avSensor) {
+              self.$nextTick(function () { avSensor.dibujar('sen-graf-ficha', x.j.sensor.serie_24h, x.j.sensor); });
+            }
             if (!x.j.simulacion && x.j.parcela && !self.baseF) {
               self.baseF = self.desdeParcela(x.j.parcela);
               self.f = self.desdeParcela(x.j.parcela);

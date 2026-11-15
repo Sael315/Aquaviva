@@ -173,6 +173,11 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <p class="mt-1 text-sm leading-normal"><?= t('dash.p.ultima') ?>: <span x-text="lecturaProto(x)"></span>
                   <span x-show="nivelProto(x)"> · <span x-text="nivelProto(x)"></span></span>
                   · <span x-text="x.ubicacion_verificada ? '<?= e(t('dash.p.ubic_si')) ?>' : '<?= e(t('dash.p.ubic_no')) ?>'"></span></p>
+                <!-- Transparencia: ¿llega el dato y se usa? -->
+                <div class="mt-3" x-show="x.estado_sensor">
+                  <?php $sensorExpr = 'x.estado_sensor'; $serieExpr = ''; $compacto = true;
+                  require AV_RAIZ . '/frontend/partials/sensor_estado.php'; ?>
+                </div>
               </div>
               <span class="dchip w-fit" :class="'dchip-' + claveProto(x)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 require_once AV_RAIZ . '/backend/models/Repositorio.php';
 require_once AV_RAIZ . '/backend/services/RotacionService.php';
+require_once AV_RAIZ . '/backend/models/SensorEstado.php';
 
 exigirMetodo('GET');
 
@@ -62,5 +63,26 @@ $salida['parcela'] = ($salida['parcela'] ?? []) + [
     'prioridad' => $p['prioridad'], 'prioridades' => $p['prioridades'], 'tiene_riego' => $p['tiene_riego'],
     'fecha_siembra' => $p['fecha_siembra'], 'rotacion_actual' => $p['rotacion_actual'], 'geojson' => $p['geojson'],
 ];
+
+// Transparencia del sensor: estado, últimas 24 h y cuánto aporta al índice (si entró en el cálculo).
+try {
+    $sen = SensorEstado::deParcela((int)$id);
+} catch (Throwable $ex) {
+    $sen = null;
+    error_log('[AquaViva] estado del sensor: ' . get_class($ex));
+}
+if ($sen !== null) {
+    $ind = null;
+    foreach ($salida['estado_hidrico']['indicadores'] ?? [] as $x) {
+        if (($x['clave'] ?? '') === 'sensor_nivel') { $ind = $x; }
+    }
+    $cob = (float)($salida['estado_hidrico']['cobertura'] ?? 0);
+    $usado = $ind !== null && (float)$ind['peso'] > 0 && $cob > 0 && empty($ind['simulado']);
+    $sen['en_calculo'] = $usado;
+    $sen['peso_efectivo_pct'] = $usado ? round(100 * (float)$ind['peso'] / $cob, 1) : 0.0;
+    $sen['aporte_puntos'] = $usado ? round(100 * (float)$ind['peso'] * (float)$ind['subindice'] / $cob, 1) : 0.0;
+    $sen['valor_en_calculo'] = $usado ? $ind['valor'] : null;
+    $salida['sensor'] = $sen;
+}
 
 responderJson(['ok' => true, 'generado_en' => ahoraIso(), 'simulacion' => $simulado] + $salida);

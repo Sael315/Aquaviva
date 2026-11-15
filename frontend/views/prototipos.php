@@ -129,6 +129,12 @@ require AV_RAIZ . '/frontend/partials/header.php';
               <?= t('proto.sin_verificar') ?></span>
           </div>
 
+          <!-- Transparencia del sensor: estado, hora y fuente, últimas 24 h -->
+          <div class="mt-4" x-show="p.estado_sensor">
+            <?php $sensorExpr = 'p.estado_sensor'; $serieExpr = 'p.serie_24h'; $canvasId = "'sen-graf-' + p.codigo"; $compacto = false;
+            require AV_RAIZ . '/frontend/partials/sensor_estado.php'; ?>
+          </div>
+
           <!-- Última lectura guardada -->
           <template x-if="ultima(p)">
             <div class="mt-4 rounded-2xl bg-arena p-4">

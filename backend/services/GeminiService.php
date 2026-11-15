@@ -81,8 +81,10 @@ final class GeminiService
     {
         $eh = $a['estado_hidrico'] ?? [];
         $r = $a['recomendacion'] ?? [];
+        // El sensor cambia cada minuto: para no regenerar el texto (y gastar cuota) solo entra su nota
+        // (p. ej. «supera el umbral»), no el valor ni la hora.
         $ind = array_map(fn($x) => array_intersect_key($x, array_flip(($x['clave'] ?? '') === 'sensor_nivel'
-            ? ['clave', 'valor', 'fuente', 'tipo', 'nota'] : ['clave', 'valor', 'fuente', 'fecha', 'tipo', 'nota'])), $eh['indicadores'] ?? []);
+            ? ['clave', 'fuente', 'tipo', 'nota'] : ['clave', 'valor', 'fuente', 'fecha', 'tipo', 'nota'])), $eh['indicadores'] ?? []);
         $est = array_map(fn($e) => [
             'nombre' => $e['nombre'] ?? '', 'tipo' => $e['tipo'] ?? '',
             'secuencia' => array_map(fn($s) => $s['nombre'] ?? '', $e['secuencia'] ?? []),

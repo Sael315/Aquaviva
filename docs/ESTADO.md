@@ -241,3 +241,11 @@ Al responder, marcar la casilla y anotar la decisión.
 - **Pausa del plan gratuito:** la doc oficial solo dice «actividad de base de datos de usuarios» y «llamadas a la API» (no menciona pg_cron ni Edge Functions). El puente hace 2 llamadas REST por minuto, pero salen de la propia infraestructura de Supabase: no está confirmado que cuenten. Lo que sí cuenta según la doc: el job diario de GitHub Actions (consulta la API REST y escribe en la base desde fuera) y las visitas a la app (Vercel consulta la base). Con el job diario activo queda cubierto.
 - **Calibración:** `database/calibrar_prototipo.php` (simulación por defecto, `--aplicar` para guardar). Mientras tanto: «calibración pendiente».
 - **Producción:** `main` avanzado a `dev` (fast-forward). Verificado en https://aquaviva-agro-byte.vercel.app: 15/15 variables de Production (incluida `GEMINI_MODEL`), BD conectada, 10 rutas sin login (200), IA desde caché, AR-001 «En línea», fechas NASA actuales, y `fase9_ui.py` OK (recorridos, capa de cultivos, textos ES/EN, consola limpia).
+
+## Transparencia del sensor (2026-11-15)
+
+- `backend/models/SensorEstado.php`: 4 estados (usado · calibración pendiente · sin eco · sin conexión), hora y fuente de la última lectura y serie de 24 h (bloques de 15 min). En `api/recomendacion` (`sensor`, con peso efectivo y puntos aportados), `api/parcelas` y `api/prototipos` (`estado_sensor`, `serie_24h`).
+- Motor alineado: usa el sensor solo si está calibrado y su **última** lectura tiene nivel y < 2 h (sin eco → no se usa).
+- Fuente nueva `mqtt_nube` (Edge Function v4) para distinguir el puente en la nube del `.bat` (`mqtt`).
+- UI: indicador en la ficha (debajo del índice, con gráfica de 24 h), línea del sensor en «¿Por qué?», panel (compacto) y Prototipos (con gráfica). La ficha de una parcela con sensor se actualiza sola cada 30 s; el panel recalcula sin caché las parcelas con sensor calibrado; la IA ya no se regenera por el valor del sensor.
+- Prueba: `backend/tests/sensor_indice_test.php` (5/5). Prueba de punta a punta documentada en `docs/INTEGRACION_ESP01.md` §4c (requiere calibrar AR-001; ≤ 110 s en la ficha).

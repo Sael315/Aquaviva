@@ -274,3 +274,11 @@ body .text-xs { font-size:.875rem; line-height:1.5; }
 /* Pie: navegación completa */
 .pie-nav a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-decoration-color:rgba(236,226,204,.4); text-underline-offset:4px; }
 .pie-nav a:hover { text-decoration-color:#ECE2CC; }
+
+/* Transparencia del sensor (frontend/partials/sensor_estado.php) */
+.sen-caja { border-radius:24px; padding:16px 20px; background:#F6F1E4; color:#113348; border:1.5px solid rgba(17,51,72,.18); }
+.sen-chip { display:inline-flex; align-items:center; gap:.45rem; min-height:36px; padding:4px 14px; border-radius:999px; font-weight:600; font-size:.9375rem; }
+.sen-chip-usado { background:#4F5936; color:#F6F1E4; }
+.sen-chip-calibracion_pendiente { background:transparent; color:#113348; border:2px dashed #113348; }
+.sen-chip-sin_eco { background:#7F5D45; color:#F6F1E4; }
+.sen-chip-sin_conexion { background:#4A5358; color:#F6F1E4; }

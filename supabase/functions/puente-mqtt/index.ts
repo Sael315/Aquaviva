@@ -3,7 +3,7 @@
 // 1. Comprueba el secreto con la RPC puente_verificar (solo service_role) y obtiene el token de AR-001 (Vault).
 // 2. Si ya hubo una lectura en los últimos 30 s (p. ej. el .bat de respaldo está corriendo), no hace nada.
 // 3. Se conecta a broker.hivemq.com por wss (8884), espera hasta 15 s a Distancia, Temperatura y Humedad,
-//    llama a registrar_lectura (p_fuente = 'mqtt') y se desconecta.
+//    llama a registrar_lectura (p_fuente = 'mqtt_nube') y se desconecta.
 // Reglas (en la RPC): 999 o fuera de 2–400 cm → distancia vacía; 1 lectura cada 10 s; token sha256.
 import mqtt from "npm:mqtt@5.10.1";
 
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     p_distancia_cm: d.distancia,
     p_temperatura_c: d.temperatura,
     p_humedad_rel: d.humedad,
-    p_fuente: "mqtt",
+    p_fuente: "mqtt_nube",
   }, ANON);
   if (r.estado === 200) {
     return json({ ok: true, guardado: { distancia: d.distancia, temperatura: d.temperatura, humedad: d.humedad }, rpc: r.datos });
