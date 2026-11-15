@@ -218,4 +218,16 @@ Al responder, marcar la casilla y anotar la decisión.
 - [ ] Medidas de AR-001 (altura, umbral, GPS) cuando se instale.
 - [ ] Revisar que el proyecto gratuito de Supabase no se pause por inactividad.
 - [ ] Opcional: tarea diaria que borre `cron.job_run_details` viejos (crece ~1.440 filas/día); mover `pg_net` al esquema `extensions` (rechazado por ahora).
-- [ ] **Confirmar el paso a producción** (`dev` → `main`); después, verificar producción en incógnito.
+- [ ] Confirmar la frase de uso de IA en `ENTREGA_SpaceApps.md` («[TEAM] confirm how the team reviewed and tested it»).
+- [ ] Decidir de dónde salen las imágenes del video (sin metraje propio de Mao: stock con crédito; IA solo con marca de agua).
+- [ ] Antes de hacer público el repo: revisar `git ls-files docs/` (hay documentos internos: `RESUMEN_AquaRescue_Contexto.md`, `Arquitectura_FincaViva.docx`, capturas `antes_*`).
+- [ ] **Confirmar el paso a producción** (`dev` → `main`); después: variables de entorno de Production en Vercel (incluido `GEMINI_MODEL`), acceso en incógnito, bloque de IA y AR-001 «En línea» en producción.
+
+## Firma de la checklist §15 (2026-11-15 00:40)
+
+- Datos NASA al día (producto → último dato): DSWX_S1 2026-11-09, IMERG 2026-11-13, NDVI 2026-11-03, POWER 2026-11-11, SMAP 2026-11-13, NASADEM 2000-02-11 (estático).
+- QA `docs/qa/fase9_ui.py`: recorrido «¿Cómo leer esto?» en las 9 vistas a 375 y 1366 px, ES y EN; capa de cultivos con filtro (arroz); barrido del texto renderizado con «Ver más» abierto → sin español en EN ni claves i18n sueltas; consola limpia. Corregido: el recorrido no resaltaba elementos `position: fixed` (hoja del mapa) y en móvil apuntaba al grupo de capas plegado.
+- Ficha: el recordatorio «apoya, no reemplaza el criterio del agricultor» vuelve a la línea visible.
+- `api/parcelas` y `api/mapa` ya no devuelven el nivel del sensor sin calibrar.
+- IA en el preview: 18/18 con IA (3.5-flash y flash-lite) y 18/18 desde caché en la segunda pasada. La caché se renueva cuando cambia el pronóstico (~1 vez por hora por parcela visitada); si se agota la cuota, sale la plantilla.
+- Nota técnica: `database/schema.sql` no refleja las migraciones de hoy (`lectura_sin_eco`, `puente_nube`); están en `database/migraciones/`.
