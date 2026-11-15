@@ -60,5 +60,7 @@
   "sob.cred.licencia": "Unsplash license",
   "sob.cred.datos": "NASA and NOAA data, with link and date:",
   "sob.cred.ver_fuentes": "sources page",
-  "sob.cred.meteo": "The forecast is NOAA GFS/GEFS and comes through"
+  "sob.cred.meteo": "The forecast is NOAA GFS/GEFS and comes through",
+  "sob.equipo.nombre_apellido": "First and last name",
+  "sob.equipo.rol": "Role"
 }

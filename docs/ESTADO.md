@@ -22,7 +22,7 @@
 | 3 Datos NASA y NOAA | ✅ DSWx-S1, NASADEM, NDVI HLS, IMERG diario, POWER, GFS/GEFS |
 | 4 Motor de rotación | ✅ estado hídrico, recomendación, 3+ estrategias; `api/recomendacion` |
 | 4B Innovación | ✅ calendario 52 semanas, zonas de restricción, plan de preparación, climatología IMERG |
-| 5 Interfaz | 🔄 hechas: landing, ficha, panel, mapa, fuentes · faltan: calendario completo, rotación, prototipos, sobre |
+| 5 Interfaz | 🔄 (preview de dev público desde 2026-11-14 noche)  hechas: landing, ficha, panel, mapa, fuentes · faltan: calendario completo, rotación, prototipos, sobre |
 | 6 Hardware | ⏳ pendiente (temas MQTT del equipo ya anotados) |
 | 7 IA Gemini | ⏳ pendiente (`GEMINI_MODEL=gemini-3.8-flash`) |
 | 8 Extras | recortable |
@@ -146,3 +146,10 @@ Al responder, marcar la casilla y anotar la decisión.
 - Textos por vista: `frontend/assets/i18n/<vista>.<lang>.json` (se fusionan solos).
 - GitHub muy lento hoy: subir capturas en lotes pequeños (`git -c http.version=HTTP/1.1 push`).
 - Pendiente: ruta `calendario` (vista completa), `rotacion`, `prototipos` (temas `aquaviva/Humedad|Temperatura|Distancia`), `sobre`; Fase 6 hardware; Fase 7 Gemini; textos EN de `api/series` (límites aún en ES).
+
+## Pendientes de la Fase 9 (entrega)
+
+- [ ] **Nombres del equipo** en «Sobre»: editar el arreglo `$integrantes` en `paginas_externas/sobre.php` (nombre, apellido y rol de cada integrante; añadir o quitar filas). Mientras esté vacío se ve un marcador con trazo discontinuo.
+- [ ] Foto propia de Mao para el hero (hoy Unsplash, rotulada «imagen ilustrativa, no es de Mao»).
+- [ ] Volver a correr el preproceso (IMERG diario, DSWx, NDVI, SMAP) antes de que los jueces revisen, para que los datos no envejezcan.
+- [ ] Repo público (o confirmar que no hace falta), merge `dev` → `main`, producción verificada en incógnito.

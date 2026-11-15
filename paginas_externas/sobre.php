@@ -122,9 +122,22 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </div>
       <div class="tarjeta bg-arena-50 p-6">
         <h3 class="font-display text-xl font-medium"><?= t('sob.equipo.integrantes') ?></h3>
-        <!-- TODO nombres: sustituir el marcador por la lista real de integrantes del equipo -->
-        <ul class="mt-4 space-y-2" role="list">
-          <li class="rounded-2xl border-2 border-dashed border-tierra-700 px-4 py-3 font-medium text-tierra-700">[<?= t('sob.equipo.pendiente') ?>]</li>
+        <?php
+        // TODO Fase 9 (equipo): rellenar nombre, apellido y rol de cada integrante. Mientras esté vacío se muestra el marcador.
+        $integrantes = [
+            ['nombre' => '', 'apellido' => '', 'rol' => ''],
+            ['nombre' => '', 'apellido' => '', 'rol' => ''],
+            ['nombre' => '', 'apellido' => '', 'rol' => ''],
+            ['nombre' => '', 'apellido' => '', 'rol' => ''],
+        ];
+        ?>
+        <ul class="mt-4 grid gap-2 sm:grid-cols-2" role="list">
+          <?php foreach ($integrantes as $i => $m): $vacio = trim($m['nombre'] . $m['apellido']) === ''; ?>
+            <li class="rounded-2xl px-4 py-3 <?= $vacio ? 'border-2 border-dashed border-tierra-700 text-tierra-700' : 'bg-arena-50 text-azul-900' ?>">
+              <span class="block font-medium"><?= $vacio ? '[' . e(t('sob.equipo.nombre_apellido')) . ' ' . ($i + 1) . ']' : e($m['nombre'] . ' ' . $m['apellido']) ?></span>
+              <span class="block text-sm"><?= $vacio ? '[' . e(t('sob.equipo.rol')) . ']' : e($m['rol']) ?></span>
+            </li>
+          <?php endforeach; ?>
         </ul>
         <p class="mt-3 text-sm"><?= t('sob.equipo.pendiente_t') ?></p>
       </div>
