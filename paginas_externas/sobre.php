@@ -27,7 +27,7 @@ $como = [
 // Uso de IA: [clave, estado, icono]. estado: ok = en uso, pend = en integración, no = no decide.
 $ia = [
     ['codigo', 'ok', 'M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 5l-3 14'],
-    ['gemini', 'pend', 'M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800L12 3Z'],
+    ['gemini', 'ok', 'M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800L12 3Z'],
     ['logo', 'ok', 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5'],
     ['motor', 'no', 'M12 3l8 4v5c0 5-3.500 8-8 9-4.500-1-8-4-8-9V7l8-4Z'],
 ];

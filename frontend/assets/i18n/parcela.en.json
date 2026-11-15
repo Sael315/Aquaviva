@@ -76,14 +76,17 @@
  "parcela.dato_lluvia": "Rainfall: {v}",
  "ver.aviso_corto": "A proposal to validate in the field: it supports, not replaces, the farmer's judgment.",
  "parcela.dato_radar_arroz": " (rice irrigation water)",
- "ia.titulo": "In plain words",
- "ia.sello": "Generated with AI (Gemini)",
+ "ia.titulo": "Gota's analysis",
+ "ia.sello": "Generated with AI",
  "ia.sello_no": "Template without AI",
- "ia.cargando": "Writing the explanation with AI…",
- "ia.error": "The AI explanation is not available right now; the engine's recommendation is still above.",
+ "ia.cargando": "Gota is writing the analysis…",
+ "ia.error": "Gota is not available right now; the engine's recommendation is still above.",
  "ia.prepararse": "To get ready",
  "ia.mas": "window, strategies and data notes",
  "ia.ventana": "Best window",
  "ia.estrategias": "Strategies",
- "ia.advertencias": "Notes about the data"
+ "ia.advertencias": "Notes about the data",
+ "ia.transparencia": "Gota is an AI assistant powered by Google Gemini. It writes from the data shown; review it with a technician.",
+ "ia.no_disponible": "Gota is not available right now: automatic template.",
+ "ia.plan_gota": "Personalized by Gota, your analyst"
 }

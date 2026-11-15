@@ -239,10 +239,11 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <section aria-labelledby="ia-t" x-show="!d.simulacion">
         <div class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="ia-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('ia.titulo') ?></h2>
+            <h2 id="ia-t" class="flex items-center gap-3 font-display text-2xl font-light sm:text-3xl"><img src="<?= e(asset('img/gota.png')) ?>" alt="" width="32" height="32" class="h-8 w-8 flex-none"><?= t('ia.titulo') ?></h2>
             <span class="ia-sello" :class="esIa() ? '' : 'ia-sello-no'" x-show="ia"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>
               <span x-text="esIa() ? t('ia.sello') : t('ia.sello_no')"></span></span>
           </div>
+          <p class="mt-2 text-sm leading-normal"><?= t('ia.transparencia') ?></p>
           <div x-show="iaCargando" role="status" aria-live="polite" class="mt-4">
             <p class="text-base"><?= t('ia.cargando') ?></p>
             <div class="mt-3 grid gap-2" aria-hidden="true"><div class="h-4 w-4/5 animate-pulse rounded bg-azul-900/10 motion-reduce:animate-none"></div><div class="h-4 w-3/5 animate-pulse rounded bg-azul-900/10 motion-reduce:animate-none"></div></div>
@@ -266,6 +267,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 </div>
               </details>
               <p class="mt-4 text-sm leading-normal"><span x-text="ia.etiqueta"></span><span x-show="ia.modelo" x-text="' · ' + ia.modelo"></span></p>
+              <p class="mt-1 text-sm leading-normal" x-show="!esIa()"><?= t('ia.no_disponible') ?></p>
             </div>
           </template>
         </div>
@@ -432,7 +434,9 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <div class="tarjeta tarjeta-oscura p-6 sm:p-8">
             <h2 id="plan-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('p2.plan_titulo') ?></h2>
             <p class="mt-3"><span class="ia-sello" :class="planIa() ? '' : 'ia-sello-no'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>
-              <span x-text="planIa() ? t('ia.sello') : t('ia.sello_no')"></span></span></p>
+              <span x-text="planIa() ? t('ia.sello') : t('ia.sello_no')"></span></span>
+              <span class="ml-2 text-sm" x-show="planIa()"><?= t('ia.plan_gota') ?></span></p>
+            <p class="mt-2 text-sm leading-normal"><?= t('ia.transparencia') ?></p>
             <p class="mt-4"><span class="chip" :class="'atencion-' + d.plan_preparacion.nivel_atencion">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
               <span><?= t('p2.plan_nivel') ?>: <strong class="font-medium" x-text="d.plan_preparacion.nivel_texto || d.plan_preparacion.nivel_atencion"></strong></span></span></p>

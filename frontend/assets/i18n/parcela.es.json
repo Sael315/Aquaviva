@@ -76,14 +76,17 @@
  "parcela.dato_lluvia": "Lluvia: {v}",
  "ver.aviso_corto": "Propuesta a validar en campo: apoya, no reemplaza el criterio del agricultor.",
  "parcela.dato_radar_arroz": " (lámina de riego del arroz)",
- "ia.titulo": "En palabras simples",
- "ia.sello": "Generado con IA (Gemini)",
+ "ia.titulo": "Análisis de Gota",
+ "ia.sello": "Generado con IA",
  "ia.sello_no": "Plantilla sin IA",
- "ia.cargando": "Redactando la explicación con IA…",
- "ia.error": "La explicación con IA no está disponible ahora; la recomendación del motor sigue arriba.",
+ "ia.cargando": "Gota está redactando el análisis…",
+ "ia.error": "Gota no está disponible ahora; la recomendación del motor sigue arriba.",
  "ia.prepararse": "Para prepararse",
  "ia.mas": "ventana, estrategias y avisos de datos",
  "ia.ventana": "Mejor ventana",
  "ia.estrategias": "Estrategias",
- "ia.advertencias": "Avisos sobre los datos"
+ "ia.advertencias": "Avisos sobre los datos",
+ "ia.transparencia": "Gota es un asistente de IA que funciona con Google Gemini. Redacta a partir de los datos mostrados; revísalo con un técnico.",
+ "ia.no_disponible": "Gota no está disponible ahora: plantilla automática.",
+ "ia.plan_gota": "Personalizado por Gota, tu analista"
 }

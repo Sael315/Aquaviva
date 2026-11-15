@@ -38,8 +38,7 @@ $a['parcela'] = ($a['parcela'] ?? []) + ['nombre' => $p['nombre'], 'cultivo_actu
 
 $r = GeminiService::analizar((int)$id, $a, $idioma, $escenario === 'actual');
 $etiqueta = $r['fuente'] === 'ia'
-    ? ($idioma === 'en' ? 'Analysis written with AI (Gemini) from the data shown. Review it with a technician.'
-                        : 'Análisis redactado con IA (Gemini) a partir de los datos mostrados. Revísalo con un técnico.')
-    : ($idioma === 'en' ? 'Template text without AI, from the rule engine.' : 'Texto de plantilla sin IA, a partir del motor de reglas.');
+    ? ($idioma === 'en' ? 'Generated with AI (Gemini)' : 'Generado con IA (Gemini)')
+    : ($idioma === 'en' ? 'Gota is not available right now: automatic template' : 'Gota no está disponible ahora: plantilla automática');
 
 responderJson(['ok' => true, 'escenario' => $escenario, 'etiqueta' => $etiqueta] + $r);

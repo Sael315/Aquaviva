@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 final class GeminiService
 {
+    /** Sube al cambiar el texto del prompt (p. ej. el nombre «Gota»): invalida la caché y cada parcela se regenera al verla. */
+    public const VERSION_PROMPT = 'gota-1';
+
     private const MODELO_RESPALDO = 'gemini-3.5-flash';
     private const MODELO_LIGERO = 'gemini-3.5-flash-lite';   // cuota gratuita aparte: último recurso antes de la plantilla
     private const URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
@@ -27,7 +30,7 @@ final class GeminiService
         if (!$permitirIa) {
             return ['fuente' => 'plantilla', 'modelo' => null, 'generado_en' => gmdate('c'), 'cache' => false, 'analisis' => $respaldo];
         }
-        $hash = hash('sha256', json_encode(self::huella($entrada), JSON_UNESCAPED_UNICODE));
+        $hash = hash('sha256', json_encode(['prompt' => self::VERSION_PROMPT] + self::huella($entrada), JSON_UNESCAPED_UNICODE));
 
         $db = function_exists('pdoOpcional') ? pdoOpcional() : null;
         if ($db) {
@@ -144,7 +147,7 @@ final class GeminiService
     private static function sistema(string $idioma): string
     {
         $len = $idioma === 'en' ? 'English' : 'español';
-        return "Eres un analista agrícola que explica a agricultores de Mao (Valverde, República Dominicana). Responde en {$len}, con frases cortas y lenguaje de agricultor.\n"
+        return "Te llamas Gota, analista agrícola de AquaViva para agricultores de Mao y Valverde (República Dominicana). Explicas a agricultores; responde en {$len}, con frases cortas y lenguaje de agricultor.\n"
             . "Reglas obligatorias:\n"
             . "- Solo usas los datos del JSON de entrada. No inventas cifras, fechas, fuentes ni nombres.\n"
             . "- Si un dato falta, es viejo o tiene baja confianza, lo dices en advertencias_de_datos.\n"
