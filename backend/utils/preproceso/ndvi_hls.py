@@ -25,6 +25,7 @@ CMR = "https://cmr.earthdata.nasa.gov/search/granules.json"
 # Bandas: L30 → rojo B04, NIR B05; S30 → rojo B04, NIR estrecho B8A (guía de usuario HLS v2.0).
 BANDAS = {"HLSL30": ("B04", "B05"), "HLSS30": ("B04", "B8A")}
 # Fmask (bits): 1 nube, 2 adyacente a nube, 3 sombra, 4 nieve/hielo, 5 agua.
+BIT_AGUA = 1 << 5
 BITS_MALOS = (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5)
 
 
@@ -45,11 +46,11 @@ def buscar(bbox, inicio: str, fin: str) -> list[dict]:
     return salida
 
 
-def main(meses: int, guardar: bool) -> None:
+def main(meses: int, guardar: bool, sin_bd: bool = False) -> None:
     pars = comun.parcelas()
     bbox = unary_union([shape(p["geojson"]) for p in pars]).bounds
     hoy = dt.date.today()
-    filas, resumen = [], {}
+    filas, resumen, prueba = [], {}, {}
     with comun.entorno_gdal():
         for m in range(meses, 0, -1):
             k = hoy.year * 12 + hoy.month - 1 - (m - 1)
@@ -70,7 +71,19 @@ def main(meses: int, guardar: bool) -> None:
                             if rojo is None or nir is None or fm is None or rojo.size == 0:
                                 continue
                             esc = r_.scales[0] or 0.0001
-                            ok = ((fm.astype(np.int32) & BITS_MALOS) == 0) & (rojo != r_.nodata) & (nir != n_.nodata)
+                            valido = (rojo != r_.nodata) & (nir != n_.nodata)
+                            ok = ((fm.astype(np.int32) & BITS_MALOS) == 0) & valido
+                            if sin_bd:  # prueba: no excluir el bit de agua (bit 5); sí nube, adyacente, sombra y nieve
+                                ok_sin = ((fm.astype(np.int32) & (BITS_MALOS & ~BIT_AGUA)) == 0) & valido
+                                if ok_sin.mean() < 0.5:
+                                    continue
+                                calc = lambda m: float(np.nanmean(((nir[m] * esc) - (rojo[m] * esc)) / np.maximum((nir[m] * esc) + (rojo[m] * esc), 1e-6)))
+                                prueba.setdefault(p["id"], []).append({
+                                    "mes": f"{ini:%Y-%m}", "fecha": g["fecha"], "ndvi_con_mascara_agua": round(calc(ok), 3) if ok.mean() >= 0.5 else None,
+                                    "ndvi_sin_mascara_agua": round(calc(ok_sin), 3),
+                                    "pct_bit_agua": round(float(((fm & BIT_AGUA) > 0)[valido].mean()) * 100, 1)})
+                                hechas.add(p["id"])
+                                continue
                             if ok.mean() < 0.5:
                                 continue
                             R = rojo[ok] * esc
@@ -86,6 +99,14 @@ def main(meses: int, guardar: bool) -> None:
                 if len(hechas) == len(pars):
                     break
             print(f"{ini:%Y-%m}: {len(grans)} gránulos, {len(hechas)}/{len(pars)} parcelas con dato")
+    if sin_bd:
+        comun.guardar_json("ndvi_sin_bd.json", {str(k): v for k, v in prueba.items()})
+        print("modo prueba --sin-bd: no se guarda nada en Supabase")
+        for pid in sorted(prueba):
+            print("parcela", pid)
+            for r in prueba[pid]:
+                print(f"  {r['mes']} {r['fecha']}  con máscara agua {r['ndvi_con_mascara_agua']}  sin {r['ndvi_sin_mascara_agua']}  bit agua {r['pct_bit_agua']}%")
+        return
     for pid in sorted(resumen):
         print(pid, resumen[pid])
     comun.guardar_json("ndvi_parcelas.json", {str(k): v for k, v in resumen.items()})
@@ -97,5 +118,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--meses", type=int, default=12)
     ap.add_argument("--guardar", action="store_true")
+    ap.add_argument("--sin-bd", action="store_true", help="prueba: NDVI sin excluir el bit de agua; no guarda en BD")
     a = ap.parse_args()
-    main(a.meses, a.guardar)
+    main(a.meses, a.guardar and not a.sin_bd, a.sin_bd)

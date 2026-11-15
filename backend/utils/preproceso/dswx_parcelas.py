@@ -117,13 +117,44 @@ def procesar(dias: int, guardar: bool) -> None:
         print("filas guardadas:", comun.guardar_datos_nasa(filas))
 
 
+def clases(dias: int, ids: list[int]) -> None:
+    """Prueba: reparto de clases WTR (0 sin agua, 1 agua abierta, 3 vegetación inundada, otras) por pasada. No guarda nada."""
+    pars = [p for p in comun.parcelas() if p["id"] in ids]
+    granulos = buscar_granulos(unary_union([shape(p["geojson"]) for p in pars]).bounds, dias)
+    salida = []
+    with comun.entorno_gdal():
+        for g in granulos:
+            try:
+                with rasterio.open(comun.url_firmada(g["wtr"])) as src:
+                    for p in pars:
+                        v = comun.valores_en_parcela(src, p["geojson"])
+                        if v is None or v.size == 0:
+                            continue
+                        u, c = np.unique(v, return_counts=True)
+                        salida.append({"parcela_id": p["id"], "fecha": g["fecha"], "n": int(v.size),
+                                       "clases": {int(a): int(b) for a, b in zip(u, c)}, "granulo": g["id"]})
+            except (rasterio.errors.RasterioIOError, RuntimeError) as ex:
+                print(f"  ! {g['id']}: {ex}", file=sys.stderr)
+    comun.guardar_json("dswx_clases.json", salida)
+    for pid in ids:
+        fila = [r for r in salida if r["parcela_id"] == pid]
+        val = [r for r in fila if r["clases"].get(0, 0) + r["clases"].get(1, 0) + r["clases"].get(3, 0) > 0]
+        t = {k: sum(r["clases"].get(k, 0) for r in fila) for k in (0, 1, 3)}
+        print(f"parcela {pid}: {len(fila)} pasadas, {len(val)} con píxeles válidos; píxeles totales clase0={t[0]} clase1={t[1]} clase3={t[3]}")
+        for r in sorted(fila, key=lambda r: r["fecha"]):
+            print("  ", r["fecha"], r["clases"])
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--inspeccionar", action="store_true")
     ap.add_argument("--dias", type=int, default=365)
     ap.add_argument("--guardar", action="store_true")
+    ap.add_argument("--clases", help="prueba: reparto de clases WTR por pasada para las parcelas indicadas (ej. 1,5); no guarda")
     a = ap.parse_args()
-    if a.inspeccionar:
+    if a.clases:
+        clases(a.dias, [int(x) for x in a.clases.split(",")])
+    elif a.inspeccionar:
         pars = comun.parcelas()
         b = unary_union([shape(p["geojson"]) for p in pars]).bounds
         inspeccionar(buscar_granulos(b, 30)[0])
