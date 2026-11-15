@@ -539,6 +539,10 @@ final class RotacionService
         if ($sSupera) {
             $recurrente = true;
         }
+        // Parcela nueva con radar/relieve de las parcelas vecinas (datos de zona): como mucho «baja»
+        if (!empty($entrada['datos_zona']['dswx']) || !empty($entrada['datos_zona']['nasadem'])) {
+            $conf = 'baja';
+        }
         if ($reglaPerenne && $conf === 'alta') {
             $conf = $R['perenne_dswx']['confianza_max'];
         }

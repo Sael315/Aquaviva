@@ -174,6 +174,9 @@ final class RestriccionService
         if (($estimadas || ($perenneDswx && $n > 0)) && $conf === 'alta') {
             $conf = 'media';
         }
+        if (!empty($entrada['datos_zona']['dswx']) || !empty($entrada['datos_zona']['nasadem'])) {
+            $conf = 'baja';   // radar/relieve de las parcelas vecinas, no de esta parcela
+        }
         if ($campana) {
             array_unshift($razones, $mk($t($perenneDswx ? 'res_campana_perenne' : 'res_campana_arroz'), "$n/$m", $t('fuente_dswx'), $ultima, $L['dswx']));
         }

@@ -52,7 +52,6 @@ function sbPeticion(string $metodo, string $ruta, ?array $cuerpo = null, ?string
     curl_setopt_array($ch, $op);
     $r = curl_exec($ch);
     $codigo = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     if ($r === false) {
         throw new GestionError('El servicio de cuentas no respondió.', 503);
     }

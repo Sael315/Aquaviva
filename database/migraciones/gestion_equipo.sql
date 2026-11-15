@@ -140,6 +140,12 @@ begin
             coalesce(p_meses_inundacion, '{}'), false, (select auth.uid()))
     returning id into v_id;
   else
+    -- Si cambia el polígono, sus datos NASA y su zona de restricción ya no valen: se borran (vuelve a «datos de zona»
+    -- y el relleno diario los recalcula para el polígono nuevo)
+    if exists (select 1 from public.parcelas where id = p_id and not es_demo and geojson is distinct from p_geojson) then
+      delete from public.datos_nasa where parcela_id = p_id;
+      delete from public.zonas_restriccion where parcela_id = p_id;
+    end if;
     update public.parcelas set sector_id = p_sector_id, nombre = p_nombre, geojson = p_geojson, area_ha = round(p_area_ha, 2),
            cultivo_actual = p_cultivo_actual, cultivo_anterior = v_ant, ciclos_mismo_cultivo = v_ciclos, fecha_siembra = p_fecha_siembra,
            prioridad = p_prioridad, tiene_riego = coalesce(p_tiene_riego, false), maquinaria = left(btrim(p_maquinaria), 120),

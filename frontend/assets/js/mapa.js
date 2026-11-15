@@ -239,6 +239,11 @@
         }).then(function (d) {
           if (!d || !d.ok) { throw new Error('datos'); }
           self.datos = d;
+          // Tras calibrar o editar: el sensor abierto toma sus datos nuevos (tipo, parcela vinculada)
+          if (self.protoSel) {
+            var nuevo = (d.prototipos.features || []).filter(function (f) { return f.properties.codigo === self.protoSel.codigo; })[0];
+            if (nuevo) { var c = nuevo.geometry.coordinates; self.protoSel = Object.assign({}, nuevo.properties, { _lat: c[1], _lng: c[0] }); }
+          }
           self.parcelas = d.parcelas.features.map(function (f) {
             var p = Object.assign({}, f.properties); p._c = centro(f.geometry); p._g = f.geometry; return p;
           });

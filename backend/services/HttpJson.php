@@ -33,7 +33,6 @@ final class HttpJson
         $cuerpo = curl_exec($ch);
         $codigo = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         $host = (string)parse_url($url, PHP_URL_HOST);
         if ($cuerpo === false) {

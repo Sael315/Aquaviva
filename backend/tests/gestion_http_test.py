@@ -60,6 +60,8 @@ caso('probar trae estado, recomendación, estrategias y calendario',
      bool(eh.get('estado')) and bool(j.get('recomendacion')) and len(j.get('estrategias', [])) >= 1 and j.get('calendario') is not None,
      f"{eh.get('estado')} {eh.get('indice')} · {len(j.get('estrategias', []))} estrategias")
 caso('probar usa datos de la zona (rotulados)', bool(j.get('datos_zona')), j.get('datos_zona'))
+caso('con datos de la zona la confianza es «baja»', eh.get('confianza') == 'baja' and (j.get('restriccion') or {}).get('confianza') in (None, 'baja'),
+     f"estado {eh.get('confianza')} · restricción {(j.get('restriccion') or {}).get('confianza')}")
 caso('probar asigna sector y región por ubicación', bool(j.get('parcela', {}).get('sector_nombre')), j.get('parcela', {}).get('sector_nombre'))
 c1, m1 = pedir('/api/mapa?lang=es', metodo='GET')
 caso('probar no guarda nada', len(m1.get('parcelas', {}).get('features', [])) == n0, f'{n0} parcelas antes y después')

@@ -73,7 +73,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
 </style>
 <main id="contenido" class="contenedor pb-24 pt-28 sm:pt-32"
       x-data="parcelaVista({id: <?= $idParcela ?>, prueba: '<?= e($prueba) ?>', lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>', region: '<?= e($regionParcela) ?>'})">
-  <?php require AV_RAIZ . '/frontend/partials/escenario.php'; ?>
+  <?php if ($prueba === '') { require AV_RAIZ . '/frontend/partials/escenario.php'; } /* en la parcela de prueba el escenario no aplica */ ?>
 
   <!-- Estado de carga / error -->
   <div x-show="cargando" class="tarjeta bg-arena-50 p-8 text-center ring-1 ring-azul-900/10" role="status">
