@@ -316,9 +316,6 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </details>
 
       <div class="mt-8">
-        <template x-if="!avGestion.equipo()">
-          <p class="text-base"><a class="underline underline-offset-4" :href="avGestion.raiz('login') + '?sig=rotacion'"><?= t('cul.login') ?></a></p>
-        </template>
         <button type="button" class="btn-pill" x-show="avGestion.equipo() && !cf" @click="nuevo()"><?= t('cul.agregar') ?> <span aria-hidden="true">+</span></button>
       </div>
 

@@ -5,7 +5,7 @@
  *   $calExpr   expresión JS con el objeto inicial {codigo, tipo, altura, umbral, lat, lon, parcela, distancia}
  *   $histExpr  expresión JS con el historial (lista de {fecha, tipo, altura_cm, umbral_cm, desde_lectura, parcela}) o '' para no mostrarlo
  *   $calMapa   true en el mapa (permite «Marcar en el mapa»)
- * Solo el equipo con sesión ve el formulario; los demás ven el historial y un enlace para iniciar sesión.
+ * Solo el equipo con sesión ve el formulario; los visitantes ven solo el historial (la app es 100 % pública: nada pide login).
  * Fondo claro (tarjeta arena).
  */
 declare(strict_types=1);
@@ -20,10 +20,6 @@ $calMapa = $calMapa ?? false;
     <ul class="grid gap-1"><template x-for="h in (<?= $histExpr ?> || [])" :key="h.fecha"><li x-text="avCal.fila(h)"></li></template></ul>
   </details>
   <?php endif; ?>
-
-  <template x-if="!avGestion.equipo()">
-    <p class="mt-2 text-sm"><a class="underline underline-offset-4" :href="avGestion.raiz('login') + '?sig=<?= $calMapa ? 'mapa' : 'prototipos' ?>'"><?= t('cal.login') ?></a></p>
-  </template>
 
   <template x-if="avGestion.equipo()">
     <div>

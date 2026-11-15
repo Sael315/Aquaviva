@@ -32,9 +32,15 @@ $fuentesPie = [
         <p class="mt-4 text-sm">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="underline decoration-arena/40 underline-offset-4 hover:decoration-arena"><?= e(t('footer.openmeteo')) ?></a>
         </p>
-        <p class="mt-4 text-sm">
-          <a href="<?= e(url('login')) ?>" class="underline decoration-arena/40 underline-offset-4 hover:decoration-arena"><?= empty($avSesion) ? t('eq.acceso') : t('eq.sesion', ['c' => $avSesion['correo']]) ?></a>
-        </p>
+        <?php if (empty($avSesion)): ?>
+          <p class="mt-4 text-sm"><a href="<?= e(url('login')) ?>" rel="nofollow" class="text-arena/80 underline decoration-arena/30 underline-offset-4 hover:decoration-arena"><?= t('eq.acceso') ?></a></p>
+        <?php else: ?>
+          <form method="post" action="<?= e(url('login', ['sig' => in_array($pagina ?? '', ['mapa', 'dashboard', 'prototipos', 'rotacion'], true) ? $pagina : 'mapa'])) ?>" class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+            <span><?= t('eq.sesion', ['c' => $avSesion['correo']]) ?></span>
+            <input type="hidden" name="accion" value="salir">
+            <button type="submit" class="min-h-[44px] underline underline-offset-4"><?= t('eq.salir') ?></button>
+          </form>
+        <?php endif; ?>
       </div>
       <div class="flex flex-col gap-4 lg:items-end">
         <img src="<?= e(asset('img/logo_agrobyterd.png')) ?>" alt="AgroByteRD" class="h-14 w-auto" width="150" height="60" loading="lazy">

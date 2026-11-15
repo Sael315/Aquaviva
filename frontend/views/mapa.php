@@ -432,7 +432,6 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <button type="submit" class="btn-pill btn-pill-claro w-full" :disabled="formEstado === 'guardando'"
                         x-text="formEstado === 'guardando' ? t('pp.calculando_corto') : (esEquipo ? (form.id ? t('pp.guardar_cambios') : t('pp.guardar')) : t('pp.probar'))"></button>
                 <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" x-show="esEquipo && !form.id" @click="enviarForm('probar')"><?= t('pp.solo_probar') ?></button>
-                <p class="text-sm" x-show="!esEquipo"><a class="underline underline-offset-4" :href="'<?= e(url('login', ['sig' => 'mapa'])) ?>'"><?= t('pp.login_guardar') ?></a></p>
               </form>
             </div>
           </template>
