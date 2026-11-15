@@ -27,6 +27,22 @@ return [
         'Lluvia: NASA GPM IMERG mensual V07 (GPM_3IMERGM, 2001-2025), repartida a semanas por interpolación lineal; humedad de raíz y temperatura: NASA POWER (GWETROOT, T2M_MAX)'
             => 'Rainfall: NASA GPM IMERG monthly V07 (GPM_3IMERGM, 2001-2025), spread to weeks by linear interpolation; root-zone moisture and temperature: NASA POWER (GWETROOT, T2M_MAX)',
         'Lluvia 2001-2025 (297 meses, celda 0.1°); POWER 2001-2026' => 'Rainfall 2001-2025 (297 months, 0.1° cell); POWER 2001-2026',
+        // Avisos de api/parcelas y api/mapa
+        'Parcelas de ejemplo ubicadas sobre campos reales; datos locales (cultivo, fechas, prioridades) ilustrativos.'
+            => 'Example plots placed on real fields; local data (crop, dates, priorities) are illustrative.',
+        'Polígonos de regiones y sectores aproximados (dibujados a mano): reemplazar por límites oficiales de la ONE.'
+            => 'Region and sector outlines are approximate (hand-drawn): to be replaced by official ONE boundaries.',
+        'Parcelas de ejemplo sobre campos reales; zonas de restricción estimadas con datos satelitales. Verifique en el terreno.'
+            => 'Example plots on real fields; restriction zones estimated from satellite data. Check on the ground.',
+        // Prototipos
+        'Puente río Mao' => 'Mao River bridge',
+        'Canal río Amina' => 'Amina River canal',
+        'Canal de riego Jaibón' => 'Jaibón irrigation canal',
+        // Errores
+        'Información insuficiente: la base de datos no está disponible.' => 'Insufficient information: the database is not available.',
+        'Parcela no encontrada.' => 'Plot not found.',
+        'Parámetro id no válido.' => 'Invalid id parameter.',
+        'Región no válida.' => 'Invalid region.',
         // Reglas de rotación
         'Estado saturado o encharcamiento recurrente (fuera del ciclo de arroz)' => 'Saturated state or recurrent waterlogging (outside the rice cycle)',
         'Arroz 2 o más ciclos seguidos y estado óptimo o húmedo' => 'Rice for 2 or more cycles in a row and optimal or wet state',
@@ -44,6 +60,16 @@ return [
         'No se propone plátano ni guineo nuevos; con «no sembrar» se espera a que baje el agua.' => 'No new plantain or banana is proposed; with «do not plant», wait for the water to go down.',
         'Estimación del equipo a partir de literatura agronómica general. A validar con técnicos locales.' => 'Team estimate based on general agronomic literature. To be validated with local technicians.',
         'Propuesta inicial. Validar con técnicos del Ministerio de Agricultura, IDIAF o la asociación de productores.' => 'Initial proposal. Validate with technicians from the Ministry of Agriculture, IDIAF or the producers association.',
+    ],
+    // Mercado preferido (texto libre de la parcela), entre paréntesis dentro de frases ya traducidas.
+    'mercados' => [
+        'molinos de Mao' => 'Mao rice mills',
+        'molinos de Esperanza' => 'Esperanza rice mills',
+        'molinos de la zona' => 'local rice mills',
+        'mercado local y exportación' => 'local market and export',
+        'exportación (orgánico)' => 'export (organic)',
+        'exportación' => 'export',
+        'mercado local' => 'local market',
     ],
     // Nombres de las parcelas de ejemplo (sin el prefijo «Parcela de ejemplo N · »).
     'parcelas' => [

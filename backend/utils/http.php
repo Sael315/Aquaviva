@@ -117,6 +117,9 @@ function traducirEn(array $datos): array
         if (preg_match('/^Parcela de ejemplo (\d+)$/u', $v, $m)) {
             $v = 'Example plot ' . $m[1];
         }
+        if (str_contains($v, 'preferred market (')) {
+            $v = preg_replace_callback('/preferred market \((.+)\)\.$/u', fn($m) => 'preferred market (' . ($dic['mercados'][$m[1]] ?? $m[1]) . ').', $v);
+        }
     });
     return $datos;
 }
