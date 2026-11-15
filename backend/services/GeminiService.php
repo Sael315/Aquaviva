@@ -51,7 +51,7 @@ final class GeminiService
         $modelos = array_values(array_unique(array_filter([trim((string)env('GEMINI_MODEL', '')) ?: 'gemini-3.8-flash', self::MODELO_RESPALDO])));
         $error = 'desconocido';
         foreach ($modelos as $i => $modelo) {
-            [$sal, $error] = self::llamar($clave, $modelo, $entrada, $idioma, $i === 0 ? 22 : 28);
+            [$sal, $error] = self::llamar($clave, $modelo, $entrada, $idioma, $i === 0 ? 10 : 30);
             if ($sal !== null) {
                 $sal = self::asegurar($sal, $analisis, $idioma);
                 if ($db) {
@@ -97,7 +97,6 @@ final class GeminiService
         }
         return [
             'idioma' => $idioma,
-            'hoy' => $a['hoy'] ?? null,
             'parcela' => ['nombre' => $a['parcela']['nombre'] ?? '', 'cultivo_actual' => $a['parcela']['cultivo_actual'] ?? null,
                 'region' => $a['parcela']['region_nombre'] ?? null, 'es_ejemplo' => (bool)($a['parcela']['es_demo'] ?? true)],
             'estado_hidrico' => ['etiqueta' => $eh['etiqueta'] ?? null, 'indice' => $eh['indice'] ?? null, 'confianza' => $eh['confianza_etiqueta'] ?? null, 'indicadores' => $ind],
