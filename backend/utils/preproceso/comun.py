@@ -119,7 +119,8 @@ def guardar_datos_nasa(filas: list[dict]) -> int:
     sql = """insert into public.datos_nasa (parcela_id, producto, variable, valor, fecha_dato, granulo_origen)
              values (%(parcela_id)s, %(producto)s, %(variable)s, %(valor)s, %(fecha_dato)s, %(granulo_origen)s)
              on conflict (parcela_id, producto, variable, fecha_dato) where parcela_id is not null
-             do update set valor = excluded.valor, granulo_origen = excluded.granulo_origen, obtenido_en = now()"""
+             do update set valor = excluded.valor, granulo_origen = excluded.granulo_origen, obtenido_en = now()
+             where public.datos_nasa.valor is distinct from excluded.valor"""
     with conn, conn.cursor() as cur:
         cur.executemany(sql, filas)
     conn.close()

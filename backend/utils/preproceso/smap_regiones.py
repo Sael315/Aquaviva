@@ -117,7 +117,8 @@ def main(dias: int, guardar: bool) -> None:
             cur.executemany("""insert into public.datos_nasa (region_id, producto, variable, valor, fecha_dato, granulo_origen)
                 values (%(region_id)s, %(producto)s, %(variable)s, %(valor)s, %(fecha_dato)s, %(granulo_origen)s)
                 on conflict (region_id, producto, variable, fecha_dato) where region_id is not null
-                do update set valor = excluded.valor, granulo_origen = excluded.granulo_origen, obtenido_en = now()""", filas)
+                do update set valor = excluded.valor, granulo_origen = excluded.granulo_origen, obtenido_en = now()
+             where public.datos_nasa.valor is distinct from excluded.valor""", filas)
             print("filas SMAP guardadas:", len(filas))
     comun.guardar_json("smap_regiones.json", {s: {k: v[0] for k, v in ser.items()} for s, ser in series.items()})
     for s, ser in series.items():

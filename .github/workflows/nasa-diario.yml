@@ -1,0 +1,66 @@
+# AquaViva — actualización diaria de datos NASA (IMERG, SMAP, DSWx-S1, NDVI) en Supabase.
+# Corre todos los días a las 10:30 UTC (6:30 a. m. en RD) y a mano desde la pestaña Actions («Run workflow»).
+# El preproceso necesita Python con rasterio/h5py (lectura de COG y HDF5), por eso va aquí y no en una Edge Function.
+# Secretos (Settings → Secrets and variables → Actions): EARTHDATA_TOKEN, SUPABASE_URL, SUPABASE_ANON_KEY,
+# SUPABASE_DB_HOST, SUPABASE_DB_PORT, SUPABASE_DB_NAME, SUPABASE_DB_USER, SUPABASE_DB_PASSWORD.
+name: Datos NASA diarios
+
+on:
+  schedule:
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+    inputs:
+      solo:
+        description: "Fuentes (vacío = todas): imerg,smap,dswx,ndvi"
+        required: false
+        default: ""
+
+concurrency:
+  group: nasa-diario
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: backend/utils/preproceso
+    env:
+      EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_DB_HOST: ${{ secrets.SUPABASE_DB_HOST }}
+      SUPABASE_DB_PORT: ${{ secrets.SUPABASE_DB_PORT }}
+      SUPABASE_DB_NAME: ${{ secrets.SUPABASE_DB_NAME }}
+      SUPABASE_DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/utils/preproceso/requirements.txt
+      - name: Dependencias
+        run: pip install -r requirements.txt
+      - name: Comprobar secretos (sin mostrarlos)
+        run: |
+          faltan=""
+          for v in EARTHDATA_TOKEN SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_DB_HOST SUPABASE_DB_USER SUPABASE_DB_PASSWORD; do
+            [ -z "${!v}" ] && faltan="$faltan $v"
+          done
+          if [ -n "$faltan" ]; then echo "Faltan secretos:$faltan"; exit 1; fi
+      - name: Actualizar datos NASA (con reintentos)
+        env:
+          SOLO: ${{ github.event.inputs.solo }}
+        run: |
+          if [ -n "$SOLO" ]; then
+            python actualizar_nasa.py --solo "$SOLO"
+          else
+            python actualizar_nasa.py
+          fi
