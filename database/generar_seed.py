@@ -16,7 +16,8 @@ out = [
     "-- =====================================================================",
     "-- AquaViva · Datos semilla. Generado por script; idempotente.",
     "-- Poligonos APROXIMADOS (dibujados a mano): reemplazar por limites oficiales de la ONE.",
-    "-- Fechas de siembra del arroz ajustadas a las campañas que observa DSWx-S1 (dic-jun y sep-nov).",
+    "-- Cultivos revisados con imagen Esri y GLAD 2020: 1, 3 y 7 son plantaciones (no arroz); 2 son campos anuales; 5 y 9 son parcelas mixtas con arrozal.",
+    "-- Fechas de siembra del arroz (5 y 9) estimadas a partir de las campañas que observa DSWx-S1 (dic-jun y sep-nov).",
     "-- Parcelas = EJEMPLOS (es_demo = true), no fincas reales. Ubicadas sobre campos reales: arrozales donde OPERA DSWx-S1 ve agua estacional (36 pasadas, 2025-26) y platanales/bananales en campos vecinos sin agua detectada, verificados con imagen Esri.",
     "-- Tokens de prototipos: aqui solo va su sha256. El texto plano esta en firmware/secrets.local.txt (ignorado por git).",
     "-- =====================================================================",
@@ -43,15 +44,15 @@ out.append("")
 
 # sector, nombre, dx_m, dy_m, cultivo, anterior, ciclos, siembra, prioridad, prioridades, riego, maquinaria, mercado, rotacion
 CENTROS = {1: (19.56153, -71.04639), 2: (19.56596, -71.05002), 3: (19.55854, -71.0232), 4: (19.55867, -71.02787), 5: (19.57641, -71.02428), 6: (19.57946, -71.02599), 7: (19.61863, -71.09944), 8: (19.59569, -71.10058), 9: (19.59793, -71.06229)}
-NOMBRES = {1: 'Parcela de ejemplo 1 · Arrozal al este de Mao', 2: 'Parcela de ejemplo 2 · Platanal al este de Mao', 3: 'Parcela de ejemplo 3 · Arrozal de Amina', 4: 'Parcela de ejemplo 4 · Guineal de Amina', 5: 'Parcela de ejemplo 5 · Arrozal de Esperanza', 6: 'Parcela de ejemplo 6 · Bananal de Esperanza', 7: 'Parcela de ejemplo 7 · Arrozal de Laguna Salada', 8: 'Parcela de ejemplo 8 · Platanal de Jaibón', 9: 'Parcela de ejemplo 9 · Arrozal de Boca de Mao'}
+NOMBRES = {1: 'Parcela de ejemplo 1 · Platanal al este de Mao', 2: 'Parcela de ejemplo 2 · Campos de maíz al este de Mao', 3: 'Parcela de ejemplo 3 · Bananal de Amina', 4: 'Parcela de ejemplo 4 · Guineal de Amina', 5: 'Parcela de ejemplo 5 · Arrozal de Esperanza (parcela mixta)', 6: 'Parcela de ejemplo 6 · Bananal de Esperanza', 7: 'Parcela de ejemplo 7 · Platanal de Laguna Salada', 8: 'Parcela de ejemplo 8 · Platanal de Jaibón', 9: 'Parcela de ejemplo 9 · Arrozal de Boca de Mao (parcela mixta)'}
 parcelas = [
-    ('mao-centro', 'Parcela de ejemplo 1 · Ribera del Mao', -300, -200, 'arroz', 'arroz', 3, '2026-10-25', 'suelo', ['estructura_suelo', 'nitrogeno'], True, 'tractor y cosechadora alquilados', 'molinos de Mao', ['arroz', 'arroz', 'arroz']),
-    ('mao-centro', 'Parcela de ejemplo 2 · Platanal alto', 350, 250, 'platano', 'platano', 1, '2025-09-15', 'ingreso', ['ingreso', 'mercado'], True, 'manual', 'mercado local y exportación', ['platano']),
-    ('amina', 'Parcela de ejemplo 3 · Valle de Amina', 0, 0, 'arroz', 'habichuela', 1, '2026-09-10', 'ingreso', ['ingreso'], True, 'tractor alquilado', 'molinos de Mao', ['habichuela', 'arroz']),
+    ('mao-centro', 'Parcela de ejemplo 1 · Platanal al este de Mao', -300, -200, 'platano', 'platano', 1, '2025-08-10', 'ingreso', ['ingreso', 'mercado'], True, 'manual', 'mercado local y exportación', ['platano']),
+    ('mao-centro', 'Parcela de ejemplo 2 · Campos de maíz al este de Mao', 350, 250, 'maiz', 'habichuela', 0, '2026-09-20', 'ingreso', ['ingreso', 'forraje'], True, 'tractor alquilado', 'mercado local', ['habichuela', 'maiz']),
+    ('amina', 'Parcela de ejemplo 3 · Bananal de Amina', 0, 0, 'guineo', 'guineo', 1, '2025-05-15', 'suelo', ['estructura_suelo', 'materia_organica'], True, 'manual', 'exportación', ['guineo']),
     ('amina', 'Parcela de ejemplo 4 · Guineal de Amina', 400, -250, 'guineo', 'guineo', 1, '2025-03-01', 'agua', ['agua', 'erosion'], False, 'manual', 'exportación (orgánico)', ['guineo']),
     ('esperanza', 'Parcela de ejemplo 5 · Llanura de Esperanza', -250, 150, 'arroz', 'arroz', 2, '2026-09-05', 'agua', ['agua', 'ingreso'], False, 'tractor propio', 'molinos de Esperanza', ['arroz', 'arroz']),
     ('esperanza', 'Parcela de ejemplo 6 · Bananal de Esperanza', 300, -150, 'guineo', 'arroz', 0, '2026-02-10', 'ingreso', ['ingreso', 'materia_organica'], True, 'manual', 'exportación', ['arroz', 'guineo']),
-    ('laguna-salada', 'Parcela de ejemplo 7 · Terreno bajo de Laguna Salada', 0, 0, 'arroz', 'arroz', 4, '2026-06-01', 'suelo', ['estructura_suelo', 'materia_organica', 'forraje'], True, 'tractor alquilado', 'molinos de la zona', ['arroz', 'arroz', 'arroz', 'arroz']),
+    ('laguna-salada', 'Parcela de ejemplo 7 · Platanal de Laguna Salada', 0, 0, 'platano', 'platano', 1, '2025-10-01', 'agua', ['agua', 'erosion'], True, 'manual', 'mercado local', ['platano']),
     ('jaibon', 'Parcela de ejemplo 8 · Canal de Jaibón', 200, 100, 'platano', 'yuca', 0, '2026-04-05', 'agua', ['agua', 'ingreso'], True, 'manual', 'mercado local', ['yuca', 'platano']),
     ('boca-de-mao', 'Parcela de ejemplo 9 · Boca de Mao', -150, -100, 'arroz', 'habichuela', 1, '2026-09-15', 'ingreso', ['ingreso', 'nitrogeno'], True, 'tractor alquilado', 'mercado local', ['arroz', 'habichuela', 'arroz']),
 ]

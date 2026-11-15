@@ -1,7 +1,8 @@
 -- =====================================================================
 -- AquaViva · Datos semilla. Generado por script; idempotente.
 -- Poligonos APROXIMADOS (dibujados a mano): reemplazar por limites oficiales de la ONE.
--- Fechas de siembra del arroz ajustadas a las campañas que observa DSWx-S1 (dic-jun y sep-nov).
+-- Cultivos revisados con imagen Esri y GLAD 2020: 1, 3 y 7 son plantaciones (no arroz); 2 son campos anuales; 5 y 9 son parcelas mixtas con arrozal.
+-- Fechas de siembra del arroz (5 y 9) estimadas a partir de las campañas que observa DSWx-S1 (dic-jun y sep-nov).
 -- Parcelas = EJEMPLOS (es_demo = true), no fincas reales. Ubicadas sobre campos reales: arrozales donde OPERA DSWx-S1 ve agua estacional (36 pasadas, 2025-26) y platanales/bananales en campos vecinos sin agua detectada, verificados con imagen Esri.
 -- Tokens de prototipos: aqui solo va su sha256. El texto plano esta en firmware/secrets.local.txt (ignorado por git).
 -- =====================================================================
@@ -26,15 +27,15 @@ insert into public.sectores (region_id, slug, nombre, geojson) values ((select i
   on conflict (slug) do update set nombre = excluded.nombre, geojson = excluded.geojson, region_id = excluded.region_id;
 
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
-select s.id, 'Parcela de ejemplo 1 · Arrozal al este de Mao', '{"type": "Polygon", "coordinates": [[[-71.047582, 19.560626], [-71.045198, 19.560626], [-71.045198, 19.562434], [-71.047582, 19.562434], [-71.047582, 19.560626]]]}'::jsonb, 5.0, 'arroz', 'arroz', 3, '2026-10-25', 'suelo', array['estructura_suelo','nitrogeno']::text[], true, 'tractor y cosechadora alquilados', 'molinos de Mao', '["arroz", "arroz", "arroz"]'::jsonb, true
+select s.id, 'Parcela de ejemplo 1 · Platanal al este de Mao', '{"type": "Polygon", "coordinates": [[[-71.047582, 19.560626], [-71.045198, 19.560626], [-71.045198, 19.562434], [-71.047582, 19.562434], [-71.047582, 19.560626]]]}'::jsonb, 5.0, 'platano', 'platano', 1, '2025-08-10', 'ingreso', array['ingreso','mercado']::text[], true, 'manual', 'mercado local y exportación', '["platano"]'::jsonb, true
 from public.sectores s where s.slug = 'mao-centro'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 1 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
-select s.id, 'Parcela de ejemplo 2 · Platanal al este de Mao', '{"type": "Polygon", "coordinates": [[[-71.051212, 19.565056], [-71.048828, 19.565056], [-71.048828, 19.566864], [-71.051212, 19.566864], [-71.051212, 19.565056]]]}'::jsonb, 5.0, 'platano', 'platano', 1, '2025-09-15', 'ingreso', array['ingreso','mercado']::text[], true, 'manual', 'mercado local y exportación', '["platano"]'::jsonb, true
+select s.id, 'Parcela de ejemplo 2 · Campos de maíz al este de Mao', '{"type": "Polygon", "coordinates": [[[-71.051212, 19.565056], [-71.048828, 19.565056], [-71.048828, 19.566864], [-71.051212, 19.566864], [-71.051212, 19.565056]]]}'::jsonb, 5.0, 'maiz', 'habichuela', 0, '2026-09-20', 'ingreso', array['ingreso','forraje']::text[], true, 'tractor alquilado', 'mercado local', '["habichuela", "maiz"]'::jsonb, true
 from public.sectores s where s.slug = 'mao-centro'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 2 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
-select s.id, 'Parcela de ejemplo 3 · Arrozal de Amina', '{"type": "Polygon", "coordinates": [[[-71.024392, 19.557636], [-71.022008, 19.557636], [-71.022008, 19.559444], [-71.024392, 19.559444], [-71.024392, 19.557636]]]}'::jsonb, 5.0, 'arroz', 'habichuela', 1, '2026-09-10', 'ingreso', array['ingreso']::text[], true, 'tractor alquilado', 'molinos de Mao', '["habichuela", "arroz"]'::jsonb, true
+select s.id, 'Parcela de ejemplo 3 · Bananal de Amina', '{"type": "Polygon", "coordinates": [[[-71.024392, 19.557636], [-71.022008, 19.557636], [-71.022008, 19.559444], [-71.024392, 19.559444], [-71.024392, 19.557636]]]}'::jsonb, 5.0, 'guineo', 'guineo', 1, '2025-05-15', 'suelo', array['estructura_suelo','materia_organica']::text[], true, 'manual', 'exportación', '["guineo"]'::jsonb, true
 from public.sectores s where s.slug = 'amina'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 3 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
@@ -42,7 +43,7 @@ select s.id, 'Parcela de ejemplo 4 · Guineal de Amina', '{"type": "Polygon", "c
 from public.sectores s where s.slug = 'amina'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 4 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
-select s.id, 'Parcela de ejemplo 5 · Arrozal de Esperanza', '{"type": "Polygon", "coordinates": [[[-71.025472, 19.575506], [-71.023088, 19.575506], [-71.023088, 19.577314], [-71.025472, 19.577314], [-71.025472, 19.575506]]]}'::jsonb, 5.0, 'arroz', 'arroz', 2, '2026-09-05', 'agua', array['agua','ingreso']::text[], false, 'tractor propio', 'molinos de Esperanza', '["arroz", "arroz"]'::jsonb, true
+select s.id, 'Parcela de ejemplo 5 · Arrozal de Esperanza (parcela mixta)', '{"type": "Polygon", "coordinates": [[[-71.025472, 19.575506], [-71.023088, 19.575506], [-71.023088, 19.577314], [-71.025472, 19.577314], [-71.025472, 19.575506]]]}'::jsonb, 5.0, 'arroz', 'arroz', 2, '2026-09-05', 'agua', array['agua','ingreso']::text[], false, 'tractor propio', 'molinos de Esperanza', '["arroz", "arroz"]'::jsonb, true
 from public.sectores s where s.slug = 'esperanza'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 5 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
@@ -50,7 +51,7 @@ select s.id, 'Parcela de ejemplo 6 · Bananal de Esperanza', '{"type": "Polygon"
 from public.sectores s where s.slug = 'esperanza'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 6 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
-select s.id, 'Parcela de ejemplo 7 · Arrozal de Laguna Salada', '{"type": "Polygon", "coordinates": [[[-71.100632, 19.617726], [-71.098248, 19.617726], [-71.098248, 19.619534], [-71.100632, 19.619534], [-71.100632, 19.617726]]]}'::jsonb, 5.0, 'arroz', 'arroz', 4, '2026-06-01', 'suelo', array['estructura_suelo','materia_organica','forraje']::text[], true, 'tractor alquilado', 'molinos de la zona', '["arroz", "arroz", "arroz", "arroz"]'::jsonb, true
+select s.id, 'Parcela de ejemplo 7 · Platanal de Laguna Salada', '{"type": "Polygon", "coordinates": [[[-71.100632, 19.617726], [-71.098248, 19.617726], [-71.098248, 19.619534], [-71.100632, 19.619534], [-71.100632, 19.617726]]]}'::jsonb, 5.0, 'platano', 'platano', 1, '2025-10-01', 'agua', array['agua','erosion']::text[], true, 'manual', 'mercado local', '["platano"]'::jsonb, true
 from public.sectores s where s.slug = 'laguna-salada'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 7 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
@@ -58,15 +59,15 @@ select s.id, 'Parcela de ejemplo 8 · Platanal de Jaibón', '{"type": "Polygon",
 from public.sectores s where s.slug = 'jaibon'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 8 %');
 insert into public.parcelas (sector_id, nombre, geojson, area_ha, cultivo_actual, cultivo_anterior, ciclos_mismo_cultivo, fecha_siembra, prioridad, prioridades, tiene_riego, maquinaria, mercado_preferido, rotacion_actual, es_demo)
-select s.id, 'Parcela de ejemplo 9 · Arrozal de Boca de Mao', '{"type": "Polygon", "coordinates": [[[-71.063482, 19.597026], [-71.061098, 19.597026], [-71.061098, 19.598834], [-71.063482, 19.598834], [-71.063482, 19.597026]]]}'::jsonb, 5.0, 'arroz', 'habichuela', 1, '2026-09-15', 'ingreso', array['ingreso','nitrogeno']::text[], true, 'tractor alquilado', 'mercado local', '["arroz", "habichuela", "arroz"]'::jsonb, true
+select s.id, 'Parcela de ejemplo 9 · Arrozal de Boca de Mao (parcela mixta)', '{"type": "Polygon", "coordinates": [[[-71.063482, 19.597026], [-71.061098, 19.597026], [-71.061098, 19.598834], [-71.063482, 19.598834], [-71.063482, 19.597026]]]}'::jsonb, 5.0, 'arroz', 'habichuela', 1, '2026-09-15', 'ingreso', array['ingreso','nitrogeno']::text[], true, 'tractor alquilado', 'mercado local', '["arroz", "habichuela", "arroz"]'::jsonb, true
 from public.sectores s where s.slug = 'boca-de-mao'
   and not exists (select 1 from public.parcelas p where p.nombre like 'Parcela de ejemplo 9 %');
 
 insert into public.prototipos (codigo, nombre, sector_id, parcela_id, lat, lon, altura_montaje_cm, umbral_desborde_cm, token_hash, activo)
-values ('AR-001', 'Puente río Mao', (select id from public.sectores where slug = 'mao-centro'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 1 · Arrozal al este de Mao'), 19.5552, -71.0812, 200, 150, 'bc33028d5c2b9b3841252674eaf97ecb717cb4eb34b0a71d89a7b079fae70ba1', true)
+values ('AR-001', 'Puente río Mao', (select id from public.sectores where slug = 'mao-centro'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 1 · Platanal al este de Mao'), 19.5552, -71.0812, 200, 150, 'bc33028d5c2b9b3841252674eaf97ecb717cb4eb34b0a71d89a7b079fae70ba1', true)
   on conflict (codigo) do update set token_hash = excluded.token_hash, activo = excluded.activo, parcela_id = excluded.parcela_id, sector_id = excluded.sector_id;
 insert into public.prototipos (codigo, nombre, sector_id, parcela_id, lat, lon, altura_montaje_cm, umbral_desborde_cm, token_hash, activo)
-values ('AR-002', 'Canal río Amina', (select id from public.sectores where slug = 'amina'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 3 · Arrozal de Amina'), 19.5328, -71.003, 180, 130, '710170bdad5e86802b4065fc24d5e6b3d10e457edea94a85a61a5d11456bb94c', false)
+values ('AR-002', 'Canal río Amina', (select id from public.sectores where slug = 'amina'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 3 · Bananal de Amina'), 19.5328, -71.003, 180, 130, '710170bdad5e86802b4065fc24d5e6b3d10e457edea94a85a61a5d11456bb94c', false)
   on conflict (codigo) do update set token_hash = excluded.token_hash, activo = excluded.activo, parcela_id = excluded.parcela_id, sector_id = excluded.sector_id;
 insert into public.prototipos (codigo, nombre, sector_id, parcela_id, lat, lon, altura_montaje_cm, umbral_desborde_cm, token_hash, activo)
 values ('AR-003', 'Canal de riego Jaibón', (select id from public.sectores where slug = 'jaibon'), (select id from public.parcelas where nombre = 'Parcela de ejemplo 8 · Platanal de Jaibón'), 19.6172, -71.1368, 120, 90, '4de090320682a8cab4611c65d3f661f0c08883a8cc8949ccda116cf444f1ba42', false)
