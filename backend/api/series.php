@@ -11,6 +11,8 @@ declare(strict_types=1);
 require_once AV_RAIZ . '/backend/models/Repositorio.php';
 
 exigirMetodo('GET');
+$en = ($_GET['lang'] ?? 'es') === 'en';
+$tx = fn(string $es, string $enTxt) => $en ? $enTxt : $es;
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false || $id === null) {
     errorJson('Parámetro id no válido.', 400);
@@ -50,24 +52,24 @@ responderJson([
     'dswx' => [
         'serie' => $dswx,
         'fuente' => ['nombre' => 'NASA/JPL OPERA DSWx-S1 (V1)', 'enlace' => 'https://podaac.jpl.nasa.gov/dataset/OPERA_L3_DSWX-S1_V1', 'doi' => '10.5067/OPDSWS1-L3V1'],
-        'tipo' => 'observado (satélite radar)', 'resolucion' => '30 m, cada 6–12 días',
-        'limites' => ['Detecta cuerpos de agua de más de ~3 ha y ~200 m de ancho: un charco pequeño puede no aparecer.',
-                      'No es tiempo real: ve el terreno solo el día de la pasada.',
-                      'El arroz inundado a propósito también aparece como agua.'],
-        'nota' => '% de los píxeles válidos de la parcela con agua abierta o vegetación inundada (clases 1 y 3 de la capa WTR).',
+        'tipo' => $tx('observado (satélite radar)', 'observed (radar satellite)'), 'resolucion' => $tx('30 m, cada 6–12 días', '30 m, every 6–12 days'),
+        'limites' => [$tx('Detecta cuerpos de agua de más de ~3 ha y ~200 m de ancho: un charco pequeño puede no aparecer.', 'Detects water bodies larger than ~3 ha and ~200 m wide: a small puddle may not appear.'),
+                      $tx('No es tiempo real: ve el terreno solo el día de la pasada.', 'Not real time: it sees the ground only on the day of the pass.'),
+                      $tx('El arroz inundado a propósito también aparece como agua.', 'Intentionally flooded rice also appears as water.')],
+        'nota' => $tx('% de los píxeles válidos de la parcela con agua abierta o vegetación inundada (clases 1 y 3 de la capa WTR).', '% of the plot’s valid pixels with open water or inundated vegetation (classes 1 and 3 of the WTR layer).'),
     ],
     'ndvi' => [
         'serie' => $ndvi,
         'fuente' => ['nombre' => 'NASA HLS v2.0 (Landsat 8/9 + Sentinel-2)', 'enlace' => 'https://lpdaac.usgs.gov/products/hlsl30v002/'],
-        'tipo' => 'observado (satélite óptico)', 'resolucion' => '30 m, gránulo con menos nubes de cada mes',
+        'tipo' => $tx('observado (satélite óptico)', 'observed (optical satellite)'), 'resolucion' => $tx('30 m, gránulo con menos nubes de cada mes', '30 m, least cloudy granule of each month'),
         'umbral_suelo_desnudo' => 0.3,
-        'limites' => ['Las nubes generan huecos; solo se usan píxeles despejados (máscara Fmask).',
-                      'El NDVI indica vigor de la vegetación, no la causa del estrés.'],
+        'limites' => [$tx('Las nubes generan huecos; solo se usan píxeles despejados (máscara Fmask).', 'Clouds create gaps; only clear pixels are used (Fmask).'),
+                      $tx('El NDVI indica vigor de la vegetación, no la causa del estrés.', 'NDVI shows vegetation vigor, not the cause of stress.')],
     ],
     'lluvia_imerg' => [
         'serie' => $imerg,
         'fuente' => ['nombre' => 'NASA GPM IMERG Late diario V07', 'enlace' => 'https://gpm.nasa.gov/data/imerg'],
-        'tipo' => 'estimado (satélite)', 'resolucion' => '~10 km, diario',
+        'tipo' => $tx('estimado (satélite)', 'estimated (satellite)'), 'resolucion' => $tx('~10 km, diario', '~10 km, daily'),
         'disponible' => count($imerg) > 0,
     ],
 ]);
