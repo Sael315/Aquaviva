@@ -82,3 +82,10 @@ function ahoraIso(): string
 {
     return gmdate('Y-m-d\TH:i:s\Z');
 }
+
+/** Escenario de demostración pedido en la URL: actual (por defecto) | lluvias | crecida. */
+function avEscenario(): string
+{
+    $e = $_GET['escenario'] ?? 'actual';
+    return is_string($e) && in_array($e, ['actual', 'lluvias', 'crecida'], true) ? $e : 'actual';
+}

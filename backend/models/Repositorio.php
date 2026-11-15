@@ -171,7 +171,7 @@ final class Repositorio
      * Resumen de la recomendación de cada parcela (panel y mapa). Caché en la tabla recomendaciones durante 1 h:
      * así el panel no recalcula 9 análisis en cada visita.
      */
-    public static function resumenes(string $idioma, string $hoy): array
+    public static function resumenes(string $idioma, string $hoy, string $escenario = 'actual'): array
     {
         require_once AV_RAIZ . '/backend/services/RotacionService.php';
         $db = pdo();
@@ -180,7 +180,8 @@ final class Repositorio
                              where idioma = :i and resumen is not null and creado_en > now() - interval '3 hours'
                              order by parcela_id, creado_en desc");
         $st->execute([':i' => $idioma]);
-        foreach ($st->fetchAll() as $f) {
+        // Los escenarios simulados nunca se leen ni se guardan en caché.
+        foreach ($escenario === 'actual' ? $st->fetchAll() : [] as $f) {
             $cache[(int)$f['parcela_id']] = json_decode((string)$f['resumen'], true);
         }
         $out = [];
@@ -193,7 +194,11 @@ final class Repositorio
                 continue;
             }
             $p = self::parcela($id);
-            $a = RotacionService::analizar(self::entradaMotor($p, $hoy), $idioma);
+            $ent = self::entradaMotor($p, $hoy);
+            if ($escenario !== 'actual' && method_exists('RotacionService', 'aplicarEscenario')) {
+                $ent = RotacionService::aplicarEscenario($ent, $escenario, $idioma);
+            }
+            $a = RotacionService::analizar($ent, $idioma);
             $eh = $a['estado_hidrico'] ?? [];
             $r = $a['recomendacion'] ?? [];
             $res = [
@@ -210,6 +215,11 @@ final class Repositorio
                     'razon' => $a['restriccion']['razones'][0]['texto'] ?? null] : null,
                 'calculado_en' => gmdate('Y-m-d\TH:i:s\Z'),
             ];
+            if ($escenario !== 'actual') {
+                $res['escenario'] = $escenario;
+                $out[] = $res;
+                continue;
+            }
             try {
                 $ins->execute([':p' => $id, ':e' => $res['estado'], ':i' => $res['indice'], ':c' => $res['confianza'], ':s' => $res['cultivo_sugerido'],
                     ':a' => json_encode($r['alternativas'] ?? []), ':v' => json_encode($r['evitar'] ?? []), ':w' => json_encode($r['ventana'] ?? null),

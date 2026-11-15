@@ -22,7 +22,7 @@ try {
         'properties' => ['slug' => $r['slug'], 'nombre' => $r['nombre'], 'region' => $r['region'], 'aproximado' => (bool)$r['aproximado']]],
         $db->query('select s.slug, s.nombre, s.geojson, s.aproximado, r.slug as region from public.sectores s join public.regiones r on r.id = s.region_id order by s.id')->fetchAll());
     $parcelas = [];
-    foreach (Repositorio::resumenes($idioma, $hoy) as $p) {
+    foreach (Repositorio::resumenes($idioma, $hoy, avEscenario()) as $p) {
         $g = $p['geojson'];
         unset($p['geojson']);
         $parcelas[] = ['type' => 'Feature', 'geometry' => $g, 'properties' => $p];
@@ -38,7 +38,7 @@ try {
 }
 
 responderJson([
-    'ok' => true, 'generado_en' => ahoraIso(),
+    'ok' => true, 'generado_en' => ahoraIso(), 'escenario' => ['clave' => avEscenario(), 'simulado' => avEscenario() !== 'actual'],
     'regiones' => $fc($regiones), 'sectores' => $fc($sectores), 'parcelas' => $fc($parcelas), 'prototipos' => $fc($prototipos),
     'avisos' => ['Polígonos de regiones y sectores aproximados (dibujados a mano): reemplazar por límites oficiales de la ONE.',
                  'Parcelas de ejemplo sobre campos reales; zonas de restricción estimadas con datos satelitales. Verifique en el terreno.'],

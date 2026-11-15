@@ -48,7 +48,12 @@ $simulado = count(array_intersect(array_keys($_GET), ['cultivo_actual', 'ciclos'
 
 $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Santo_Domingo')))->format('Y-m-d');
 $entrada = Repositorio::entradaMotor($p, $hoy);
+$escenario = avEscenario();
+if ($escenario !== 'actual' && method_exists('RotacionService', 'aplicarEscenario')) {
+    $entrada = RotacionService::aplicarEscenario($entrada, $escenario, $idioma);
+}
 $salida = RotacionService::analizar($entrada, $idioma);
+$salida['escenario'] ??= ['clave' => $escenario, 'simulado' => $escenario !== 'actual'];
 
 // Datos locales actuales (para rellenar el formulario «¿Y si…?») y la región (pronóstico y POWER).
 $salida['parcela'] = ($salida['parcela'] ?? []) + [

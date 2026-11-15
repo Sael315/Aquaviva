@@ -12,7 +12,7 @@ $idioma = ($_GET['lang'] ?? 'es') === 'en' ? 'en' : 'es';
 $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Santo_Domingo')))->format('Y-m-d');
 
 try {
-    $parcelas = Repositorio::resumenes($idioma, $hoy);
+    $parcelas = Repositorio::resumenes($idioma, $hoy, avEscenario());
     foreach ($parcelas as &$x) {
         unset($x['geojson']);
     }
@@ -51,7 +51,7 @@ foreach ($parcelas as $p) {
 }
 
 responderJson([
-    'ok' => true, 'generado_en' => ahoraIso(), 'idioma' => $idioma,
+    'ok' => true, 'generado_en' => ahoraIso(), 'escenario' => ['clave' => avEscenario(), 'simulado' => avEscenario() !== 'actual'], 'idioma' => $idioma,
     'regiones' => array_values($regiones),
     'parcelas' => $parcelas,
     'prototipos' => $prototipos,
