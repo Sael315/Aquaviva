@@ -30,6 +30,7 @@ return [
         'mediana_n' => 5,              // nivel = mediana de las últimas 5 lecturas (≤ 2 h); sin eco = nivel 0
         'ventana_subida_min' => 30,    // velocidad de subida: distancia ahora vs. hace ~30 min
         'subida_rapida_cm_h' => 10,    // ≥ 10 cm/h → subida rápida → se activa el plan de preparación
+        'subida_min_lecturas' => 3,    // la subida solo se calcula con ≥ 3 lecturas con eco ahora y ≥ 3 hace ~30 min (evita picos de una lectura suelta)
         'provisional_cuenta_confianza' => false, // la calibración provisional no sube la confianza
     ],
     // Aire (sensor): subíndice de humedad 0-1 = 0.7·HR + 0.3·frescor. HR 40 % → 0, 90 % → 1; 35 °C → 0, 20 °C → 1.

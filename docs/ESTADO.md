@@ -258,3 +258,20 @@ Al responder, marcar la casilla y anotar la decisión.
 - ⚠️ El sensor dejó de publicar en el broker a la 1:22 (verificado escuchando `aquaviva/#`): la app lo muestra «Sin conexión». El puente en la nube sigue corriendo.
 - Pasar a calibración real: `database/calibrar_prototipo.php` (sin tocar código), ver `INTEGRACION_ESP01.md` §4b.
 - En `dev`; producción pendiente de confirmación.
+
+## Prueba con lecturas guardadas (2026-11-15) — PARADA hasta mañana
+
+El equipo desconectó el sensor hasta mañana. **No se pasó nada a producción** (`main` sigue en 5810b34; `dev` lleva la calibración provisional y la transparencia del sensor).
+
+- `backend/tests/sensor_replay.php` (solo lectura): reproduce el motor sobre las 116 lecturas guardadas de AR-001 (14/11 23:16 → 15/11 01:22) con las mismas reglas que en vivo (calibración provisional de las 24 h previas, mediana de 5, subida, aire) y los datos satelitales actuales de la parcela 1.
+- Resultado: índice entre **37.3 y 53.7** (sin sensor 45.4). La calibración provisional se fue ajustando sola (altura 89 → 96 → 108 cm). Ningún instante sobre el umbral (nivel máx. 46 cm < 54).
+- **Hallazgo y corrección:** la velocidad de subida era muy ruidosa (29 de 110 instantes «subida rápida»; un pico de 182 cm/h salió de una sola lectura de 10 cm entre lecturas sin eco). Se añadió `sensor_prototipo.subida_min_lecturas = 3` en `reglas.php` (≥ 3 lecturas con eco ahora y hace ~30 min) → 18 de 110, todas ligadas a movimientos reales del sensor en los datos guardados.
+- **Pendiente para mañana (propuesta, no hecho):** el plan sigue alternando «atención» ↔ «prepararse» minuto a minuto cuando el sensor se mueve. Propuesta: mantener «prepararse» al menos 30 min tras activarse (histéresis) y exigir la subida en 2 lecturas seguidas. Decidirlo con la prueba en vivo.
+- Pruebas: motor, calendario, plan, escenarios y `sensor_indice_test.php` (15/15) en OK.
+
+### Mañana
+
+1. Encender el sensor y verificar en Prototipos que AR-001 pasa a «Sensor AR-001 usado en el cálculo».
+2. Prueba en vivo (§4c de `INTEGRACION_ESP01.md`) y decidir la histéresis del plan.
+3. Fusión sensor + satélite.
+4. Confirmar el paso a producción de `dev`.

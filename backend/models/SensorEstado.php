@@ -98,8 +98,10 @@ final class SensorEstado
                                and ts between now() - make_interval(mins => :a) and now() - make_interval(mins => :b)");
         $sp->execute([':i' => $proto['id'], ':a' => $v + 5, ':b' => $v - 5]);
         $prev = $sp->fetch();
-        $dAhora = self::mediana(array_column($usadas, 'distancia_cm'));
-        $subida = ($prev && $prev['d'] !== null && (int) $prev['n'] >= 2 && $dAhora !== null)
+        $conEco = array_values(array_filter(array_column($usadas, 'distancia_cm'), fn($x) => $x !== null));
+        $minL = (int) ($C['subida_min_lecturas'] ?? 3);
+        $dAhora = count($conEco) >= $minL ? self::mediana($conEco) : null;
+        $subida = ($prev && $prev['d'] !== null && (int) $prev['n'] >= $minL && $dAhora !== null)
             ? round(((float) $prev['d'] - $dAhora) * 60 / $v, 1) : null;
 
         return [
