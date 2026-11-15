@@ -13,6 +13,7 @@ $fuentes = [
     'dswx'    => ['nasa',  'observado',    'https://podaac.jpl.nasa.gov/dataset/OPERA_L3_DSWX-S1_V1', '10.5067/OPDSWS1-L3V1', 'DSWX_S1'],
     'imerg'   => ['nasa',  'estimado',     'https://gpm.nasa.gov/data/imerg', null, 'IMERG'],
     'power'   => ['nasa',  'estimado',     'https://power.larc.nasa.gov/', null, 'POWER'],
+    'smap'    => ['nasa',  'observado',    'https://nsidc.org/data/spl3smp_e/versions/6', null, 'SMAP'],
     'nasadem' => ['nasa',  'observado',    'https://lpdaac.usgs.gov/products/nasadem_hgtv001/', '10.5067/MEaSUREs/NASADEM/NASADEM_HGT.001', 'NASADEM'],
     'ndvi'    => ['nasa',  'observado',    'https://lpdaac.usgs.gov/products/hlsl30v002/', null, 'NDVI'],
     'gfs'     => ['noaa',  'pronosticado', 'https://open-meteo.com/en/docs/gfs-api', null, 'GFS'],
@@ -40,12 +41,12 @@ function fte_tipo(string $tp, array $ic, array $cl): string
 // Tamaños de celda (m) para la barra logarítmica. 30 m = ancho mínimo.
 $celdas = [
     ['dswx', 30, true, 'sec_res.parcela'], ['nasadem', 30, true, ''], ['ndvi', 30, true, ''],
-    ['gfs', 13000, false, ''], ['imerg', 10000, false, ''], ['power', 55000, false, ''],
+    ['gfs', 13000, false, ''], ['imerg', 10000, false, ''], ['smap', 9000, false, ''], ['power', 55000, false, ''],
 ];
 $pct = static fn(int $m): float => round(10 + 90 * (log10($m) - log10(30)) / (log10(55000) - log10(30)), 1);
 $usoCelda = [
     'dswx' => 'fte.sec_res.parcela', 'nasadem' => 'fte.sec_res.parcela', 'ndvi' => 'fte.sec_res.parcela',
-    'gfs' => 'fte.sec_res.regional', 'imerg' => 'fte.sec_res.regional', 'power' => 'fte.sec_res.regional',
+    'gfs' => 'fte.sec_res.regional', 'imerg' => 'fte.sec_res.regional', 'smap' => 'fte.sec_res.regional', 'power' => 'fte.sec_res.regional',
 ];
 
 $headExtra = '<style>.fte-dl dt{font-weight:500;font-size:.875rem;color:#6B4C37}.fte-dl dd{margin:2px 0 14px;line-height:1.6}.fte-dl dd:last-child{margin-bottom:0}'
@@ -203,7 +204,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
     <span class="prox-et"><?= t('fte.sec_prox.t') ?></span>
     <h2 id="s-prox" class="sr-only"><?= t('fte.sec_prox.t') ?></h2>
     <ul class="grid gap-3 leading-relaxed md:grid-cols-2">
-      <?php foreach (['p1', 'p2', 'p3', 'p4'] as $k): ?><li class="rounded-2xl bg-arena-50 p-4 ring-1 ring-azul-900/10"><?= t('fte.sec_prox.' . $k) ?></li><?php endforeach; ?>
+      <?php foreach (['p2', 'p3', 'p4'] as $k): ?><li class="rounded-2xl bg-arena-50 p-4 ring-1 ring-azul-900/10"><?= t('fte.sec_prox.' . $k) ?></li><?php endforeach; ?>
     </ul>
   </section>
 
@@ -241,6 +242,7 @@ document.addEventListener('alpine:init', function () {
         return d.toLocaleDateString(cfg.lang === 'en' ? 'en-US' : 'es-DO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
       },
       ultimo: function (c) {
+        if (c === 'SMAP' && !this.nasa.SMAP) return window.t('fte.ult.smap');
         if (c === 'sensor') return window.t('fte.ult.sensor');
         if (c === 'agri') return window.t('fte.ult.agricultor');
         if (this.est === 'cargando') return window.t('fte.ult.cargando');
