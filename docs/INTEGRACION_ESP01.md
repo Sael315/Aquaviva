@@ -110,7 +110,7 @@ Primero en simulación; luego con `--aplicar`. Marca `ubicacion_verificada = tru
 
 **Requisito:** sensor encendido. Funciona con la calibración provisional automática (no hace falta medir). Ojo: el objeto no debe quedar más lejos que la distancia máxima de 24 h, o pasará a ser la nueva «altura».
 
-1. Abre la ficha de la parcela 1: `https://aquaviva-agro-byte.vercel.app/?route=parcela&id=1`. Anota el **índice** (bloque «¿Por qué?») y comprueba que el indicador dice **«Usado en el cálculo»** con la hora de la última lectura y «puente en la nube».
+1. Abre la ficha de la parcela 1: `https://aquaviva.space/?route=parcela&id=1`. Anota el **índice** (bloque «¿Por qué?») y comprueba que el indicador dice **«Usado en el cálculo»** con la hora de la última lectura y «puente en la nube».
 2. Graba la pantalla. Pon un objeto plano (una tabla o una caja) **debajo del sensor**, a una distancia menor que la habitual (por ejemplo, a 30 cm del sensor), y déjalo quieto.
 3. **En menos de 2 minutos** (el puente lee el broker cada minuto y la ficha se actualiza sola cada 30 s):
    - la línea del sensor en «¿Por qué?» muestra el nuevo **nivel** (nivel = altura − distancia; mediana de las últimas 5 lecturas, así que el cambio completo se ve tras ~3 lecturas), con la hora nueva;

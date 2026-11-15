@@ -19,6 +19,12 @@ $avSesion = null;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($titulo === t('app.nombre') ? $titulo : $titulo . ' · ' . t('app.nombre')) ?></title>
   <meta name="description" content="<?= e($descripcion) ?>">
+  <?php $avCanon = 'https://aquaviva.space' . (($_GET['route'] ?? '') !== '' && preg_match('/^[a-z]+$/', (string)$_GET['route']) ? '/?route=' . $_GET['route'] : '/'); ?>
+  <link rel="canonical" href="<?= e($avCanon) ?>">
+  <meta property="og:url" content="<?= e($avCanon) ?>">
+  <meta property="og:title" content="<?= e($titulo) ?>">
+  <meta property="og:description" content="<?= e($descripcion) ?>">
+  <meta property="og:site_name" content="AquaViva">
   <meta name="theme-color" content="#113348">
   <link rel="icon" type="image/png" href="<?= e(asset('img/gota.png')) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">

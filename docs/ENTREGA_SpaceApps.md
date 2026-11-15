@@ -83,7 +83,7 @@ PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js)
 - **Next:** weight calibration with field data, farmer reports with photos, WhatsApp alerts, more valleys.
 
 ## Links
-- **App:** https://aquaviva-agro-byte.vercel.app (public, no login).
+- **App:** https://aquaviva.space (official link; public, no login. `www.aquaviva.space` redirects to it).
 - **Repository:** https://github.com/Sael315/Aquaviva — **[TEAM]** currently *private*: make it public before submitting, or confirm the submission does not require it.
 - **Demo video:** **[TEAM]** link.
 
