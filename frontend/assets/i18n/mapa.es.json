@@ -144,5 +144,6 @@
  "mapa.sen_ver_ficha": "Ver la ficha de la parcela",
  "mapa.sen_ver_proto": "Ver en Prototipos",
  "mapa.sen_tt_clic": "Clic o Enter para ver el desglose del sensor",
- "mapa.sen_inactivo": "Prototipo inactivo: todavía no envía lecturas. La parcela usa solo datos satelitales."
+ "mapa.sen_inactivo": "Prototipo inactivo: todavía no envía lecturas. La parcela usa solo datos satelitales.",
+ "mapa.capa_inundacion": "Inundación"
 }

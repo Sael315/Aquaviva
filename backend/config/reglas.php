@@ -170,4 +170,35 @@ return [
         'nasadem' => 'https://lpdaac.usgs.gov/products/nasadem_hgtv001/',
         'gfs' => 'https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast',
     ],
+
+    // Probabilidad de inundación por parcela / sector / región (ProbabilidadService). PROPUESTA salvo lo calibrado
+    // (backend/config/probabilidad_calibracion.json, con n y eventos). Ver docs/METODO_PROBABILIDAD.md.
+    'probabilidad' => [
+        'ventana_epoca_dias' => 45,      // base = frecuencia del radar en ± 45 días de la fecha (cualquier año)
+        'min_pasadas_epoca' => 8,        // con menos pasadas en la época se usa la frecuencia de todo el periodo
+        'fuerza_zona' => 6,              // encogimiento hacia la media de la zona: equivale a 6 pasadas
+        'p_zona_defecto' => 0.10,        // media de zona si no hay ninguna parcela con historial
+        'gfs_lluvia_ref' => 30.0,        // mm en 7 días que no mueven la probabilidad
+        'suelo_ref' => 0.55,             // humedad de la zona radicular (POWER GWETROOT) neutra
+        'coef' => [                      // en log-odds
+            'gefs_miembros' => 2.0,      // fracción de miembros GEFS con > 50 mm en 3 días
+            'gfs_lluvia' => 0.5,         // lluvia GFS 7 d relativa a la referencia
+            'lluvia_anomalia' => 0.15,   // log(lluvia IMERG 7 d / normal). Historial: 0.6 EMPEORABA la prueba (0.441 vs 0.409); 0.15 ≈ base
+            'suelo' => 0.5,              // por unidad de GWETROOT. Historial: 4.0 empeoraba; el ajuste libre da −0.6 (sin señal)
+            'sensor' => 2.0,             // por (nivel/umbral − 0.5)
+            'reporte' => 0.4,            // por dispositivo distinto que reportó agua (≤ 7 días, ≤ 1 km)
+        ],
+        'topes' => [                     // [mínimo, máximo] en log-odds
+            'pronostico' => [-0.5, 1.5],
+            'lluvia_suelo' => [-0.3, 0.5],   // tope COMPARTIDO (correlacionados) y pequeño: el historial no muestra que mejoren
+            'sensor_real' => [-0.5, 2.0],
+            'sensor_provisional' => [-0.2, 0.6],
+            'reportes' => [0.0, 0.7],
+        ],
+        'min_pasadas_media' => 12,
+        'min_pasadas_alta' => 40,
+        'bandas' => ['media' => 20, 'alta' => 45],
+        'reportes_radio_km' => 1.0,
+        'reportes_dias' => 7,
+    ],
 ];

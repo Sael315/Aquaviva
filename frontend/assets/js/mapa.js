@@ -9,6 +9,10 @@
   // Categórica validada (validate_palette.js): par verde/magenta en zona 6-8 ΔE para daltonismo, por eso cada cultivo lleva pictograma propio.
   var COL_CULTIVO = { arroz: '#9A7414', platano: '#3F66C4', guineo: '#1E8A55', habichuela: '#B23C7E', maiz: '#0E8FA8', caupi: '#C4501F' };
   var COL_OTRO = '#5C6B73';
+  // Probabilidad de inundación (7 días): escala secuencial de la paleta, siempre con el % en texto
+  var PROB_TRAMOS = [[10, '#D8E6EE', '#113348'], [25, '#8FB8D1', '#113348'], [45, '#3E7FA8', '#F6F1E4'], [65, '#024B75', '#F6F1E4'], [101, '#113348', '#F6F1E4']];
+  function tramoProb(pct) { for (var i = 0; i < PROB_TRAMOS.length; i++) { if (pct < PROB_TRAMOS[i][0]) { return PROB_TRAMOS[i]; } } return PROB_TRAMOS[4]; }
+  var GOTA_PCT = '<path d="M12 3.500c3 4 5.500 6.600 5.500 9.800a5.500 5.500 0 0 1-11 0C6.500 10.100 9 7.500 12 3.500Z"/>';
   var VALVERDE = [[19.49, -71.19], [19.70, -70.92]];
   var BASES = {
     gris: {
@@ -104,6 +108,8 @@
       // Agregar / editar parcela (equipo: se guarda · visitante: «Probar mi parcela», solo en este dispositivo)
       form: null, dibujo: { on: false, pts: [] }, formError: '', formEstado: '', formRes: null, cultivosLista: [],
       locales: [], localSel: null, marcando: false, _marcarCb: null, MESES: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      // Probabilidad de inundación (api/probabilidad): por parcela, sector y región
+      prob: null, probCargando: false, probError: false, selDiv: null, PROB_TRAMOS: PROB_TRAMOS,
 
       /* ---------- ciclo de vida ---------- */
       init: function () {
@@ -125,12 +131,12 @@
         });
         if (window.avGestion) { this.locales = window.avGestion.locales.leer(); }
         if (new URLSearchParams(location.search).get('nueva') === '1') { this.$nextTick(function () { self.abrirForm(null); }); }
-        this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); });
+        this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); self.cargarProb(); });
       },
 
       leerUrl: function () {
         var q = new URLSearchParams(location.search);
-        if (['estado', 'cultivos', 'limites'].indexOf(q.get('capa')) >= 0) { this.capa = q.get('capa'); }
+        if (['estado', 'cultivos', 'limites', 'inundacion'].indexOf(q.get('capa')) >= 0) { this.capa = q.get('capa'); }
         if (['regiones', 'sectores', 'parcelas'].indexOf(q.get('v')) >= 0) { this.vista = q.get('v'); }
         if (q.get('base') === 'satelite') { this.base = 'satelite'; }
         if (q.get('agua') === '1') { this.agua = true; }
@@ -311,9 +317,14 @@
         // Regiones
         L.geoJSON(d.regiones, {
           pane: 'regiones', interactive: this.vista === 'regiones',
-          style: { color: '#024B75', weight: this.vista === 'regiones' ? 3 : 1.500, dashArray: '6 6', fillColor: '#024B75', fillOpacity: this.vista === 'regiones' ? 0.12 : 0 },
+          style: function (f) {
+            var pr = self.capa === 'inundacion' && self.vista === 'regiones' ? self.probDiv('regiones', f.properties.slug) : null;
+            return { color: '#024B75', weight: self.vista === 'regiones' ? 3 : 1.500, dashArray: '6 6',
+              fillColor: pr && pr.pct !== null ? tramoProb(pr.pct)[1] : '#024B75', fillOpacity: self.vista === 'regiones' ? (pr && pr.pct !== null ? 0.55 : 0.12) : 0 };
+          },
           onEachFeature: function (f, l) {
             if (self.vista !== 'regiones') { return; }
+            if (self.capa === 'inundacion') { self.etiquetaDiv('regiones', f, l); return; }
             var n = self.parcelas.filter(function (p) { return p.region === f.properties.slug; }).length;
             l.bindTooltip('<strong>' + esc(f.properties.nombre) + '</strong><br>' + esc(t('mapa.tt_region', { n: n })) + '<br><em>' + esc(t('mapa.aprox')) + '</em>', { sticky: true });
             l.on('click', function () { self.setVista('sectores'); map.fitBounds(l.getBounds(), { padding: [30, 30] }); });
@@ -323,9 +334,15 @@
         // Sectores
         L.geoJSON(d.sectores, {
           pane: 'sectores', interactive: this.vista === 'sectores',
-          style: { color: '#113348', weight: this.vista === 'sectores' ? 2.500 : 1, dashArray: '4 5', fillColor: '#657046', fillOpacity: this.vista === 'sectores' ? 0.14 : 0, opacity: this.vista === 'regiones' ? 0 : 0.7 },
+          style: function (f) {
+            var pr = self.capa === 'inundacion' && self.vista === 'sectores' ? self.probDiv('sectores', f.properties.slug) : null;
+            return { color: '#113348', weight: self.vista === 'sectores' ? 2.500 : 1, dashArray: '4 5',
+              fillColor: pr && pr.pct !== null ? tramoProb(pr.pct)[1] : '#657046', fillOpacity: self.vista === 'sectores' ? (pr && pr.pct !== null ? 0.55 : 0.14) : 0,
+              opacity: self.vista === 'regiones' ? 0 : 0.7 };
+          },
           onEachFeature: function (f, l) {
             if (self.vista !== 'sectores') { return; }
+            if (self.capa === 'inundacion') { self.etiquetaDiv('sectores', f, l); return; }
             var n = self.parcelas.filter(function (p) { return p.sector === f.properties.slug; }).length;
             l.bindTooltip('<strong>' + esc(f.properties.nombre) + '</strong><br>' + esc(t('mapa.tt_sector', { n: n })) + '<br><em>' + esc(t('mapa.aprox')) + '</em>', { sticky: true });
             l.on('click', function () { self.setVista('parcelas'); map.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 15 }); });
@@ -376,11 +393,13 @@
       },
 
       claveCapa: function (p) {
+        if (this.capa === 'inundacion') { var q = this.probParcela(p.id); return q ? 'p' + tramoProb(q.pct)[0] : 'sin'; }
         if (this.capa === 'estado') { return p.estado; }
         if (this.capa === 'cultivos') { return p.cultivo_actual || 'otro'; }
         return this.nivelRest(p);
       },
       colorParcela: function (p) {
+        if (this.capa === 'inundacion') { var q = this.probParcela(p.id); return q ? tramoProb(q.pct)[1] : COL_OTRO; }
         if (this.capa === 'estado') { return COL_ESTADO[p.estado] || COL_ESTADO.insuficiente; }
         if (this.capa === 'cultivos') { return this.colorCultivo(p.cultivo_actual); }
         return COL_REST[this.nivelRest(p)];
@@ -391,11 +410,13 @@
         return '';
       },
       glifoParcela: function (p) {
+        if (this.capa === 'inundacion') { return GOTA_PCT; }
         if (this.capa === 'estado') { return glifo('estado', p.estado); }
         if (this.capa === 'cultivos') { return glifo('cultivo', G.cultivo[p.cultivo_actual] ? p.cultivo_actual : 'otro'); }
         return glifo('rest', this.nivelRest(p));
       },
       etiquetaParcela: function (p) {
+        if (this.capa === 'inundacion') { var q = this.probParcela(p.id); return q ? t('pi.etq', { p: q.pct }) : t('mapa.sin_info'); }
         if (this.capa === 'estado') { return t('mapa.estado_' + p.estado); }
         if (this.capa === 'cultivos') { return this.nombreCultivo(p.cultivo_actual); }
         return t('mapa.rest_' + this.nivelRest(p));
@@ -414,7 +435,10 @@
         polis[p.id] = poly;
         if (!p._c) { return; }
         var sel = this.selId === p.id;
-        var html = '<div class="m-pin' + (sel ? ' m-pin-sel' : '') + (op ? '' : ' m-pin-tenue') + '" style="background:' + this.colorParcela(p) + '">' + svg(this.glifoParcela(p)) + '</div>';
+        var q = this.capa === 'inundacion' ? this.probParcela(p.id) : null;
+        var html = q
+          ? '<div class="m-pct' + (sel ? ' m-pin-sel' : '') + '" style="background:' + tramoProb(q.pct)[1] + ';color:' + tramoProb(q.pct)[2] + '">' + q.pct + '%</div>'
+          : '<div class="m-pin' + (sel ? ' m-pin-sel' : '') + (op ? '' : ' m-pin-tenue') + '" style="background:' + this.colorParcela(p) + '">' + svg(this.glifoParcela(p)) + '</div>';
         var m = L.marker(p._c, {
           pane: 'parcelas', zIndexOffset: sel ? 500 : 0, keyboard: true, riseOnHover: true,
           title: p.nombre + ': ' + this.etiquetaParcela(p),
@@ -456,7 +480,7 @@
       seleccionar: function (id, centrar) {
         if (this.dibujo.on || this.marcando) { return; }
         if (this.protoSel) { this.cerrarProto(true); }
-        this.form = null; this.localSel = null;
+        this.form = null; this.localSel = null; this.selDiv = null;
         this.selId = id;
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
@@ -486,7 +510,7 @@
       seleccionarProto: function (pr) {
         var self = this;
         if (this.dibujo.on || this.marcando) { return; }
-        this.selId = null; this.form = null; this.localSel = null;
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null;
         this.protoSel = pr; this.sen = null; this.senError = false; this.vivo = vivoVacio();
         var cuerpo = document.querySelector('.mp-cuerpo'); if (cuerpo) { cuerpo.scrollTop = 0; }
         this.tab = 'parcela';
@@ -603,6 +627,64 @@
       },
       protoUrl: function () { return cfg.prototipos; },
 
+      /* ---------- probabilidad de inundación ---------- */
+      cargarProb: function () {
+        var self = this;
+        if (this.probCargando) { return; }
+        this.probCargando = true; this.probError = false;
+        fetch(cfg.prob, { headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) { throw new Error('http'); } return r.json(); }).then(function (j) {
+          if (!j || !j.ok) { throw new Error('datos'); }
+          var idx = { parcelas: {}, sectores: {}, regiones: {} };
+          j.parcelas.forEach(function (x) { idx.parcelas[x.id] = x; });
+          j.sectores.forEach(function (x) { idx.sectores[x.slug] = x; });
+          j.regiones.forEach(function (x) { idx.regiones[x.slug] = x; });
+          j.idx = idx;
+          self.prob = j; self.probCargando = false;
+          if (self.capa === 'inundacion') { self.dibujar(); }
+        }).catch(function () { self.probCargando = false; self.probError = true; });
+      },
+      get selProb() { return this.selId ? this.probParcela(this.selId) : null; },
+      probParcela: function (id) { var x = this.prob && this.prob.idx.parcelas[id]; return x ? x.prob : null; },
+      probDiv: function (tipo, slug) { return this.prob ? (this.prob.idx[tipo][slug] || null) : null; },
+      tramo: function (pct) { return tramoProb(pct); },
+      /* Etiqueta con el % en el centro de la división y clic → su desglose en el panel */
+      etiquetaDiv: function (tipo, f, l) {
+        var self = this, pr = this.probDiv(tipo, f.properties.slug);
+        var txt = pr && pr.pct !== null ? pr.pct + '%' : t('pi.sin_datos_corto');
+        l.bindTooltip('<strong>' + esc(f.properties.nombre) + '</strong><br>' + esc(pr && pr.pct !== null ? t('pi.etq', { p: pr.pct }) : t('pi.sin_datos')), { sticky: true });
+        l.on('click', function () { self.seleccionarDiv(tipo, f.properties.slug, l.getBounds()); });
+        var c = l.getBounds().getCenter(), tr = pr && pr.pct !== null ? tramoProb(pr.pct) : ['', '#5C6B73', '#F6F1E4'];
+        L.marker(c, { pane: 'proto', interactive: false, keyboard: false,
+          icon: L.divIcon({ className: '', html: '<div class="m-pct m-pct-div" style="background:' + tr[1] + ';color:' + tr[2] + '">' + esc(txt) + '</div>', iconSize: [64, 32], iconAnchor: [32, 16] })
+        }).addTo(tipo === 'regiones' ? gReg : gSec);
+      },
+      seleccionarDiv: function (tipo, slug, limites) {
+        if (this.dibujo.on || this.marcando) { return; }
+        if (this.protoSel) { this.cerrarProto(true); }
+        this.selId = null; this.form = null; this.localSel = null; this.selDiv = null;
+        this.selDiv = { tipo: tipo, slug: slug, limites: limites };
+        this.tab = 'parcela';
+        if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
+        if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }
+      },
+      acercarDiv: function () {
+        var d = this.selDiv; if (!d || !map) { return; }
+        this.setVista(d.tipo === 'regiones' ? 'sectores' : 'parcelas');
+        map.fitBounds(d.limites, { padding: [30, 30], maxZoom: 15 });
+      },
+      get divSel() {
+        var d = this.selDiv; if (!d) { return null; }
+        var x = this.probDiv(d.tipo, d.slug); if (!x) { return null; }
+        var campo = d.tipo === 'regiones' ? 'region' : 'sector';
+        var ps = this.prob.parcelas.filter(function (p) { return p[campo] === d.slug; });
+        return Object.assign({ tipo: d.tipo, parcelas: ps }, x);
+      },
+      probFactor: function (f) {
+        if (f.es_base) { return f.puntos + ' %'; }
+        if (f.incluido) { return t('pi.incluido'); }
+        return (f.puntos > 0 ? '+' : '') + f.puntos + ' ' + t('pi.puntos');
+      },
+
       /* ---------- agregar / editar parcela ---------- */
       get esEquipo() { return !!window.AV_EQUIPO; },
       formVacio: function () {
@@ -623,7 +705,7 @@
       abrirForm: function (p) {
         var self = this;
         if (this.protoSel) { this.cerrarProto(true); }
-        this.selId = null; this.localSel = null; this.formError = ''; this.formRes = null; this.formEstado = '';
+        this.selId = null; this.localSel = null; this.selDiv = null; this.formError = ''; this.formRes = null; this.formEstado = '';
         this.form = this.formVacio();
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }

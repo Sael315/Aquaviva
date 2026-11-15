@@ -1,0 +1,42 @@
+{
+ "fecha": "2026-11-15",
+ "usar": false,
+ "metodo": "logística con offset por parcela (base encogida), POWER diario en la fecha de la pasada; prueba en el año siguiente",
+ "periodo_ajuste": [
+  "2024-08-30",
+  "2025-11-16"
+ ],
+ "periodo_prueba": [
+  "2025-11-16",
+  "2026-11-09"
+ ],
+ "n": 420,
+ "eventos": 143,
+ "n_prueba": 204,
+ "eventos_prueba": 70,
+ "parcelas_excluidas_arroz": [
+  5,
+  6,
+  9
+ ],
+ "coeficientes": {
+  "lluvia_anomalia": 0.126,
+  "suelo": -0.624
+ },
+ "logloss_prueba": {
+  "solo_base": 0.4091,
+  "modelo": 0.4127,
+  "propuesta": 0.4138,
+  "propuesta_coef": {
+   "lluvia_anomalia": 0.15,
+   "suelo": 0.5
+  }
+ },
+ "no_calibrado": [
+  "gefs_miembros",
+  "gfs_lluvia",
+  "sensor",
+  "reporte"
+ ],
+ "nota": "Pasadas de una misma parcela están correlacionadas en el tiempo: n efectivo menor. La lluvia es NASA POWER (no IMERG) en la calibración."
+}

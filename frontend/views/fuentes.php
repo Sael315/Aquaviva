@@ -215,6 +215,48 @@ require AV_RAIZ . '/frontend/partials/header.php';
   </div>
 
   <!-- IA -->
+  <!-- Probabilidad de inundación: método, pesos y qué está calibrado (lee reglas.php y probabilidad_calibracion.json) -->
+  <?php
+  require_once AV_RAIZ . '/backend/services/RotacionService.php';
+  $PP = RotacionService::config('reglas')['probabilidad'];
+  $calF = AV_RAIZ . '/backend/config/probabilidad_calibracion.json';
+  $CAL = is_file($calF) ? json_decode((string)file_get_contents($calF), true) : null;
+  $filasP = [
+      ['base', 'DSWx-S1', '—', true],
+      ['pronostico', 'NOAA GFS / GEFS', $PP['coef']['gefs_miembros'] . ' · ' . $PP['coef']['gfs_lluvia'] . ' (' . implode(' / ', $PP['topes']['pronostico']) . ')', false],
+      ['lluvia_suelo', 'IMERG · POWER / SMAP', $PP['coef']['lluvia_anomalia'] . ' · ' . $PP['coef']['suelo'] . ' (' . implode(' / ', $PP['topes']['lluvia_suelo']) . ')', 'probado'],
+      ['sensor', 'AR-001', $PP['coef']['sensor'] . ' (' . implode(' / ', $PP['topes']['sensor_real']) . ')', false],
+      ['reportes', 'Reportes', $PP['coef']['reporte'] . ' (0 / ' . $PP['topes']['reportes'][1] . ')', false],
+      ['zona_baja', 'NASADEM', '—', 'incluido'],
+  ];
+  ?>
+  <section aria-labelledby="s-prob" id="probabilidad">
+    <h2 id="s-prob" class="font-display text-3xl font-light"><?= t('fpi.h') ?></h2>
+    <p class="mt-3 max-w-[65ch] text-base leading-normal"><?= t('fpi.evento') ?></p>
+    <ol class="mt-4 grid max-w-[70ch] list-decimal gap-2 pl-5 text-base leading-normal">
+      <li><?= t('fpi.paso1') ?></li><li><?= t('fpi.paso2') ?></li><li><?= t('fpi.paso3') ?></li><li><?= t('fpi.paso4') ?></li>
+    </ol>
+    <div class="mt-6 overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+        <thead><tr class="border-b border-arena/30"><th class="py-2 pr-3 font-medium"><?= t('fpi.t_factor') ?></th><th class="py-2 pr-3 font-medium"><?= t('fpi.t_fuente') ?></th>
+          <th class="py-2 pr-3 font-medium"><?= t('fpi.t_peso') ?></th><th class="py-2 font-medium"><?= t('fpi.t_cal') ?></th></tr></thead>
+        <tbody>
+          <?php foreach ($filasP as [$k, $f, $w, $c]): ?>
+            <tr class="border-b border-arena/15"><td class="py-2 pr-3"><?= t('fpi.f_' . $k) ?></td><td class="py-2 pr-3"><?= e($f) ?></td><td class="py-2 pr-3"><?= e((string)$w) ?></td>
+              <td class="py-2"><?= $c === true ? t('fpi.c_medido') : ($c === 'probado' ? t('fpi.c_probado') : ($c === 'incluido' ? t('fpi.c_incluido') : t('fpi.c_propuesta'))) ?></td></tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?php if ($CAL): ?>
+      <p class="mt-4 max-w-[70ch] text-sm leading-normal"><?= t('fpi.cal', ['n' => $CAL['n'] ?? '—', 'e' => $CAL['eventos'] ?? '—', 'np' => $CAL['n_prueba'] ?? '—',
+          'a' => $CAL['periodo_ajuste'][0] ?? '', 'b' => $CAL['periodo_prueba'][1] ?? '', 'lb' => $CAL['logloss_prueba']['solo_base'] ?? '—',
+          'lm' => $CAL['logloss_prueba']['modelo'] ?? '—', 'lp' => $CAL['logloss_prueba']['propuesta'] ?? '—']) ?></p>
+    <?php endif; ?>
+    <p class="mt-3 max-w-[70ch] text-sm leading-normal"><?= t('fpi.limites') ?></p>
+    <p class="mt-3 max-w-[70ch] text-sm font-medium leading-normal"><?= t('pi.ley_nota') ?></p>
+  </section>
+
   <section aria-labelledby="s-ia">
     <h2 id="s-ia" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('fte.sec_ia.t') ?></h2>
     <div class="lectura mt-4 space-y-4 text-lg leading-relaxed">

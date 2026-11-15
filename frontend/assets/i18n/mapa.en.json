@@ -144,5 +144,6 @@
  "mapa.sen_ver_ficha": "View the plot page",
  "mapa.sen_ver_proto": "View in Prototypes",
  "mapa.sen_tt_clic": "Click or press Enter to see the sensor breakdown",
- "mapa.sen_inactivo": "Inactive prototype: it does not send readings yet. The plot uses satellite data only."
+ "mapa.sen_inactivo": "Inactive prototype: it does not send readings yet. The plot uses satellite data only.",
+ "mapa.capa_inundacion": "Flooding"
 }

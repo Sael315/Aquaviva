@@ -24,6 +24,7 @@ $cfg = [
     'ficha' => url('parcela'),
     'calendario' => url('calendario'),
     'reglas' => url('api/reglas', ['lang' => av_lang()]),
+    'prob' => url('api/probabilidad', ['lang' => av_lang()]),
     'reco' => url('api/recomendacion', ['lang' => av_lang()]),
     'prototipos' => url('prototipos'),
     'rios' => asset('geo/rios.geojson'),
@@ -85,6 +86,16 @@ ob_start();
   <div class="mt-1 flex justify-between text-sm"><span><?= t('mapa.agua_poca') ?></span><span><?= t('mapa.agua_mucha') ?></span></div>
   <ul class="mt-2 list-disc pl-5 text-sm" x-show="aguaLeyenda().length"><template x-for="l in aguaLeyenda()" :key="l"><li x-text="l"></li></template></ul>
   <p class="mt-2 text-sm leading-normal"><span x-text="aguaTexto()"></span> <a class="enlace" x-show="aguaMeta && aguaMeta.enlace" :href="aguaMeta ? aguaMeta.enlace : '#'" target="_blank" rel="noopener noreferrer"><?= t('mapa.agua_enlace') ?></a></p>
+</div>
+<div x-show="capa === 'inundacion'" x-cloak>
+  <p class="font-medium"><?= t('pi.ley_t') ?></p>
+  <ul class="mt-2 grid gap-2">
+    <template x-for="(tr, i) in PROB_TRAMOS" :key="i">
+      <li class="flex items-center gap-3"><span class="m-pct flex-none" :style="'background:' + tr[1] + ';color:' + tr[2]" x-text="(i ? PROB_TRAMOS[i - 1][0] : 0) + '–' + Math.min(tr[0], 95) + '%'"></span></li>
+    </template>
+  </ul>
+  <p class="mt-2 text-sm leading-normal"><?= t('pi.ley_nota') ?></p>
+  <p class="mt-2 text-sm leading-normal" x-show="probCargando"><?= t('pi.cargando') ?></p>
 </div>
 <p class="mt-3 text-sm leading-normal" x-show="capa === 'limites'" x-cloak><?= t('mapa.rest_aviso') ?></p>
 <?php
@@ -169,6 +180,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-asa span { width:44px; height:5px; border-radius:999px; background:rgba(236,226,204,.55); }
   .mp-card { border-radius:24px; background:#F6F1E4; color:#113348; padding:16px; }
   .mp-dato { padding:12px 14px; border-radius:20px; }
+  .m-pct { display:inline-grid; place-items:center; min-width:46px; height:30px; padding:0 8px; border-radius:999px; font-weight:700; font-size:.875rem;
+    border:2px solid #F6F1E4; box-shadow:0 2px 6px rgba(17,51,72,.45); white-space:nowrap; }
+  .m-pct-div { min-width:60px; height:32px; font-size:.9375rem; }
+  .m-pct-grande { min-width:72px; height:44px; font-size:1.25rem; font-family:Manrope, system-ui, sans-serif; }
   .mp-dibujo { position:absolute; left:50%; bottom:88px; transform:translateX(-50%); z-index:700; width:min(92vw, 440px); padding:14px 16px; border-radius:24px;
     background:rgba(17,51,72,.92); color:#ECE2CC; border:1px solid rgba(236,226,204,.35); box-shadow:0 10px 30px -8px rgba(0,0,0,.5); }
   .mp-tog-fuerte:not(:disabled) { background:#ECE2CC; color:#113348; border-color:#ECE2CC; }
@@ -235,6 +250,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <button type="button" class="mp-tog" :aria-pressed="capa === 'estado'" @click="setCapa('estado')"><?= $ck ?><?= t('mapa.capa_estado') ?></button>
             <button type="button" class="mp-tog" :aria-pressed="capa === 'cultivos'" @click="setCapa('cultivos')"><?= $ck ?><?= t('mapa.capa_cultivos') ?></button>
             <button type="button" class="mp-tog" :aria-pressed="capa === 'limites'" @click="setCapa('limites')"><?= $ck ?><?= t('mapa.capa_limites') ?></button>
+            <button type="button" class="mp-tog" :aria-pressed="capa === 'inundacion'" @click="setCapa('inundacion')"><?= $ck ?><?= t('pi.capa') ?></button>
           </div>
           <div class="mp-glass" role="group" aria-label="<?= e(t('mapa.fondo')) ?>">
             <button type="button" class="mp-tog" :aria-pressed="base === 'satelite'" @click="setBase(base === 'satelite' ? 'gris' : 'satelite')"><?= $ck ?><?= t('mapa.satelite') ?></button>
@@ -330,7 +346,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <div class="mp-cuerpo">
         <!-- PARCELA -->
         <div id="pan-parcela" role="tabpanel" aria-labelledby="tab-parcela" x-show="tab === 'parcela'">
-          <div x-show="!form && !localSel && !protoSel && !sel && !(cultivo && capa === 'cultivos')">
+          <div x-show="!form && !localSel && !protoSel && !sel && !divSel && !(cultivo && capa === 'cultivos')">
             <h2 class="font-display text-xl font-medium"><?= t('mapa.panel_vacio_t') ?></h2>
             <p class="mt-2 text-base leading-normal"><?= t('mapa.panel_vacio') ?></p>
             <button type="button" class="btn-pill btn-pill-claro mt-6 w-full" @click="abrirForm(null)"><?= t('pp.agregar') ?></button>
@@ -563,6 +579,39 @@ require AV_RAIZ . '/frontend/partials/header.php';
             </div>
           </template>
 
+          <!-- REGIÓN o SECTOR (capa de inundación) -->
+          <template x-if="divSel && !sel && !form">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-sm" x-text="divSel.tipo === 'regiones' ? t('pi.region') : t('pi.sector')"></p>
+                <button type="button" class="mp-ico flex-none" @click="selDiv = null" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <h2 class="mt-1 font-display text-2xl font-medium" x-text="divSel.nombre"></h2>
+              <template x-if="divSel.pct === null || divSel.pct === undefined">
+                <p class="mt-4 text-base"><?= t('pi.sin_datos') ?></p>
+              </template>
+              <template x-if="divSel.pct !== null && divSel.pct !== undefined">
+                <div class="mp-card mt-4 text-base leading-normal">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span class="m-pct m-pct-grande" :style="'background:' + tramo(divSel.pct)[1] + ';color:' + tramo(divSel.pct)[2]" x-text="divSel.pct + '%'"></span>
+                    <span><span class="block font-medium" x-text="t('pi.prob_t')"></span><span class="block text-sm" x-text="t('pi.conf_' + divSel.confianza)"></span></span>
+                  </div>
+                  <p class="mt-3 text-sm" x-text="t('pi.div_metodo', {n: divSel.n_parcelas, ha: divSel.area_ha})"></p>
+                  <p class="mt-1 text-sm" x-show="divSel.frecuencia_pct !== null" x-text="t('pi.div_frec', {p: divSel.frecuencia_pct})"></p>
+                  <ul class="mt-3 grid gap-1 text-sm">
+                    <template x-for="p in divSel.parcelas" :key="p.id">
+                      <li class="flex items-center justify-between gap-3"><button type="button" class="min-h-[44px] text-left underline underline-offset-4" @click="seleccionar(p.id, true)" x-text="nombreCorto(p)"></button>
+                        <span class="m-pct flex-none" :style="'background:' + tramo(p.prob.pct)[1] + ';color:' + tramo(p.prob.pct)[2]" x-text="p.prob.pct + '%'"></span></li>
+                    </template>
+                  </ul>
+                  <p class="mt-2 text-xs leading-snug" x-text="prob ? prob.aviso : ''"></p>
+                </div>
+              </template>
+              <button type="button" class="btn-pill btn-pill-claro mt-6 w-full" @click="acercarDiv()"><?= t('pi.acercar') ?></button>
+            </div>
+          </template>
+
           <template x-if="sel && !form">
             <div>
               <div class="flex items-start justify-between gap-3">
@@ -595,6 +644,35 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <p class="mt-2 text-sm" x-show="sel.alerta_encharcamiento" x-text="sel.alerta_encharcamiento"></p>
               </div>
               <p class="mt-4 text-sm"><?= t('mapa.cultivo_actual') ?>: <strong class="font-medium" x-text="nombreCultivo(sel.cultivo_actual)"></strong> · <span x-text="sel.area_ha + ' ha'"></span></p>
+
+              <!-- Probabilidad de inundación (7 días) y frecuencia histórica del radar -->
+              <h3 class="mt-6 text-sm font-medium uppercase tracking-wide"><?= t('pi.titulo') ?></h3>
+              <p class="mt-2 text-sm" x-show="probCargando && !selProb"><?= t('pi.cargando') ?></p>
+              <template x-if="selProb">
+                <div>
+                <div class="mp-card mt-2 text-base leading-normal">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span class="m-pct m-pct-grande" :style="'background:' + tramo(selProb.pct)[1] + ';color:' + tramo(selProb.pct)[2]" x-text="selProb.pct + '%'"></span>
+                    <span><span class="block font-medium" x-text="t('pi.prob_t')"></span><span class="block text-sm" x-text="selProb.banda_texto + ' · ' + selProb.confianza_texto"></span></span>
+                  </div>
+                  <p class="mt-3 text-sm" x-text="selProb.frecuencia.m ? t('pi.frec', {p: selProb.frecuencia.pct, k: selProb.frecuencia.k, m: selProb.frecuencia.m, d: selProb.frecuencia.desde}) : t('pi.sin_frec')"></p>
+                  <template x-for="n in selProb.notas" :key="n"><p class="mt-1 text-sm font-medium" x-text="n"></p></template>
+                  <details class="mt-2 text-sm">
+                    <summary class="min-h-[44px] cursor-pointer py-2 font-medium"><?= t('pi.desglose') ?></summary>
+                    <ul class="grid gap-2">
+                      <template x-for="f in selProb.factores" :key="f.clave">
+                        <li class="flex items-start justify-between gap-3 border-b border-azul-900/10 pb-1">
+                          <span><span class="block" x-text="f.texto"></span><span class="block text-xs" x-text="f.fuente + (f.calibrado ? '' : ' · ' + t('pi.propuesta'))"></span></span>
+                          <span class="flex-none font-medium" x-text="probFactor(f)"></span>
+                        </li>
+                      </template>
+                    </ul>
+                    <p class="mt-2" x-show="selProb.faltan.length" x-text="t('pi.faltan') + ': ' + selProb.faltan.join(', ')"></p>
+                  </details>
+                  <p class="mt-2 text-xs leading-snug" x-text="selProb.aviso"></p>
+                </div>
+                </div>
+              </template>
 
               <a :href="fichaUrl(sel.id)" class="btn-pill btn-pill-claro mt-6 w-full"><?= t('mapa.ver_ficha') ?> <span aria-hidden="true">→</span></a>
               <div class="mt-3 flex flex-wrap gap-x-6" x-show="esEquipo && !sel.es_demo">
