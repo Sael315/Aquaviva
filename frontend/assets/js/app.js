@@ -57,8 +57,9 @@
           this.quitar();
           var p = this.pasos[this.i]; if (!p) return;
           var el = null;
-          try { el = document.querySelector(p.s); } catch (e) { el = null; }
-          if (el && el.offsetParent !== null) {
+          /* El primer elemento VISIBLE que cumpla el selector (p. ej. en móvil los controles del mapa están plegados) */
+          try { el = Array.prototype.find.call(document.querySelectorAll(p.s), function (x) { return x.getClientRects().length > 0; }) || null; } catch (e) { el = null; }
+          if (el) {
             el.classList.add('rec-resalta'); this._alto = el;
             var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });

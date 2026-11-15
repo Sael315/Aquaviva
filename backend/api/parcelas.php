@@ -28,6 +28,7 @@ try {
     foreach ($prototipos as &$pr) {
         $pr['activo'] = (bool)$pr['activo'];
         $pr['ubicacion_verificada'] = (bool)$pr['ubicacion_verificada'];
+        if (!$pr['ubicacion_verificada']) { $pr['nivel_agua_cm'] = null; } // calibración pendiente
         $pr['en_linea'] = $pr['ultima_conexion'] !== null && strtotime((string)$pr['ultima_conexion']) > time() - $minSin * 60;
     }
     unset($pr);

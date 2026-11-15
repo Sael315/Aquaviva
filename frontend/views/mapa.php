@@ -29,7 +29,7 @@ $cfg = [
 
 $recorrido = [
     ['#mapa-el', 'rec.mapa.1.t', 'rec.mapa.1.x'],
-    ['.mp-capas', 'rec.mapa.2.t', 'rec.mapa.2.x'],
+    ['.mp-capas, .mp-ctl-btn', 'rec.mapa.2.t', 'rec.mapa.2.x'],
     ['#mapa-el', 'rec.mapa.3.t', 'rec.mapa.3.x'],
     ['.mp-ley-card, .mp-panel', 'rec.mapa.4.t', 'rec.mapa.4.x'],
 ];

@@ -29,7 +29,7 @@ try {
     }
     $prototipos = array_map(fn($r) => ['type' => 'Feature', 'geometry' => ['type' => 'Point', 'coordinates' => [(float)$r['lon'], (float)$r['lat']]],
         'properties' => ['codigo' => $r['codigo'], 'nombre' => $r['nombre'], 'activo' => (bool)$r['activo'], 'ultima_conexion' => $r['ultima_conexion'],
-            'ubicacion_verificada' => (bool)$r['ubicacion_verificada'], 'nivel_agua_cm' => $r['nivel_agua_cm'] !== null ? (float)$r['nivel_agua_cm'] : null,
+            'ubicacion_verificada' => (bool)$r['ubicacion_verificada'], 'nivel_agua_cm' => ($r['nivel_agua_cm'] !== null && $r['ubicacion_verificada']) ? (float)$r['nivel_agua_cm'] : null,
             'umbral_desborde_cm' => (float)$r['umbral_desborde_cm']]],
         $db->query('select p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.lat, p.lon, p.umbral_desborde_cm, v.nivel_agua_cm
                       from public.prototipos p left join public.v_ultima_lectura v on v.prototipo_id = p.id where p.lat is not null order by p.codigo')->fetchAll());

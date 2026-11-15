@@ -74,7 +74,7 @@
  "ver.glosario": "glossary",
  "parcela.dato_radar": "Water detected by radar in {v} recent passes",
  "parcela.dato_lluvia": "Rainfall: {v}",
- "ver.aviso_corto": "A proposal to validate in the field; example plot.",
+ "ver.aviso_corto": "A proposal to validate in the field: it supports, not replaces, the farmer's judgment.",
  "parcela.dato_radar_arroz": " (rice irrigation water)",
  "ia.titulo": "In plain words",
  "ia.sello": "Generated with AI (Gemini)",

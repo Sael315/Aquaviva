@@ -6,7 +6,7 @@
 **AquaViva**
 
 ## One-line summary
-AquaViva tells farmers in Mao (Valverde, Dominican Republic) what to plant next and when, using the water that NASA radar sees from space.
+AquaViva tells farmers in Mao (Valverde, Dominican Republic) what to plant next and when, using the surface water that NASA's OPERA product maps from Sentinel-1 radar.
 
 ## Challenge
 **Field Shift: Adapting Farms with NASA Data**
@@ -17,7 +17,7 @@ AgroByteRD, with INPONOR. **[TEAM]** Names and roles as listed on the app's "Abo
 ---
 
 ## High-level summary (≤ 150 words)
-In Mao, in the Yaque del Norte valley, rice, plantain and banana farms alternate between floods and dry spells. Farmers decide what to plant next with little data, and fields that flood every season keep getting crops that drown. AquaViva turns NASA observations into a clear recommendation for each plot: what to plant in the next cycle, when to plant it and why. It reads surface water from the OPERA DSWx-S1 radar (it sees through clouds), rainfall from GPM IMERG, soil moisture from NASA POWER and SMAP, terrain from NASADEM and crop vigor from HLS NDVI. A transparent rule engine compares at least three rotation strategies per plot, builds a 52-week planting calendar and flags flood-restriction zones. A low-cost field sensor adds ground truth. Everything is labeled with its source, date and limits, and it supports, not replaces, the farmer's judgment.
+In Mao, in the Yaque del Norte valley, rice, plantain and banana farms alternate between floods and dry spells. Farmers decide what to plant next with little data, and fields that flood every season keep getting crops that drown. AquaViva turns NASA observations into a clear recommendation for each plot: what to plant in the next cycle, when to plant it and why. It reads surface water from the OPERA DSWx-S1 radar (it sees through clouds), rainfall from GPM IMERG, soil moisture from NASA POWER and SMAP, terrain from NASADEM and crop vigor from HLS NDVI. A transparent rule engine compares at least three rotation strategies per plot, builds a 52-week planting calendar and flags flood-restriction zones. A low-cost field sensor prototype is being tested. Everything is labeled with its source, date and limits, and it supports, not replaces, the farmer's judgment.
 
 ## Project details
 
@@ -28,7 +28,7 @@ In Mao, in the Yaque del Norte valley, rice, plantain and banana farms alternate
 4. **Planting calendar (52 weeks)** per crop, combining the IMERG climatology, the months when the radar saw water, the hurricane season, POWER and the 16-day GFS/GEFS forecast.
 5. **Flood-restriction zones** (none / caution / restricted / do not plant) with reasons and confidence; they constrain the recommendations.
 6. **AI analyst (Gemini).** Writes a plain-language explanation and personalizes the flood preparedness plan (before / during / after) from the engine's JSON only. Fixed safety rules are enforced after the response (never enter flooded land or channels; not an official warning). It falls back to a rule-engine template if the AI is unavailable.
-7. **Field prototype AR-001.** Arduino + ESP-01 measures distance to water, temperature and humidity and publishes via MQTT. A Supabase Edge Function, triggered every minute by pg_cron, reads the broker and saves the readings through a token-protected, rate-limited database function (secrets in Supabase Vault), so no local computer is needed. The app shows saved and live readings.
+7. **Field prototype AR-001 (in testing).** Arduino + ESP-01 measures distance to water, temperature and humidity and publishes via MQTT. A Supabase Edge Function, triggered every minute by pg_cron, reads the broker and saves the readings through a token-protected, rate-limited database function (secrets in Supabase Vault), so no local computer is needed. The app shows saved and live readings; until it is calibrated on site, the engine does not use it.
 8. **Interface.** Dashboard, map (water state, crops, land limitations, radar water layer), plot page, calendar, "how it decides" page, sensors page, data sources page, in Spanish and English, responsive, with a guided "How to read this?" tour and a WhatsApp share button.
 
 ### Benefits
@@ -60,12 +60,14 @@ PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js)
 - **NOAA GFS / GEFS** forecast via **Open-Meteo** (always labeled NOAA, never NASA).
 - **Google Gemini API** (text analysis, labeled in the app).
 - **Leaflet**, **Esri** World Gray Canvas and World Imagery basemaps, **OpenStreetMap** contributors.
+- **Copernicus Sentinel-1** (radar behind OPERA DSWx-S1) and **Sentinel-2** (part of HLS), ESA / European Union.
 - **Supabase**, **Vercel**, **HiveMQ** public MQTT broker.
 - Hero photo: Eyestetix Studio on Unsplash (illustrative, not Mao). **[TEAM]** replace with an own photo of Mao if available.
 - Region and sector outlines are approximate (hand-drawn), to be replaced by official ONE boundaries.
 
 ## Use of AI
-- **Code:** written with the help of Claude Code (Anthropic). The team reviewed and tested it.
+- **Code:** written with the help of Claude Code (Anthropic). **[TEAM]** confirm how the team reviewed and tested it.
+- **This document:** drafted with Claude Code and reviewed by the team.
 - **Analysis text:** the "In plain words" block and the personalized preparedness plan are written by Google Gemini from the rule engine's data. They are labeled "Generated with AI (Gemini)", or "Template without AI" when the fallback is used.
 - **Logo:** the AquaViva logo was generated with AI; it carries a visible "AI-generated logo" label where it appears large (landing and About).
 - **No AI images or video** are used as photos or as data. **[TEAM]** If the demo video uses AI-generated footage, add a visible "AI-generated" watermark.
@@ -88,14 +90,14 @@ PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js)
 ---
 
 ## 30-second demo video script
-Spoken in Spanish with English subtitles. About 75 spoken words.
+Spoken in Spanish with English subtitles. About 80 spoken words.
 
 | Time | Scene (screen / footage) | Voice (ES) | Subtitle (EN) |
 |---|---|---|---|
-| 0–6 s | Footage of Mao rice fields and plantain farms; a flooded field | «En Mao, un mismo campo se inunda una temporada y se seca la siguiente. ¿Qué sembramos ahora?» | "In Mao, the same field floods one season and dries out the next. What do we plant now?" |
-| 6–12 s | AquaViva map with the "Radar water" layer on; zoom to a plot | «El radar OPERA de la NASA ve el agua a través de las nubes, parcela por parcela.» | "NASA's OPERA radar sees water through the clouds, plot by plot." |
+| 0–6 s | **[TEAM]** footage of rice and plantain fields and a flooded field (own footage, or credited stock; AI footage only with a visible watermark) | «En Mao, un mismo campo se inunda una temporada y se seca la siguiente. ¿Qué sembramos ahora?» | "In Mao, the same field floods one season and dries out the next. What do we plant now?" |
+| 6–12 s | AquaViva map with the "Radar water" layer on; zoom to a plot | «Con el radar Sentinel-1, el producto OPERA de la NASA ve el agua a través de las nubes, parcela por parcela.» | "With Sentinel-1 radar, NASA's OPERA product sees water through the clouds, plot by plot." |
 | 12–21 s | Plot page: big recommendation ("Pigeon pea"), planting window, NASA datum line, then "Why?" | «AquaViva dice qué sembrar, cuándo y por qué, con la lluvia de IMERG, el suelo y el pronóstico.» | "AquaViva says what to plant, when and why, using IMERG rain, soil data and the forecast." |
-| 21–26 s | The AR-001 sensor in the field; the Sensors page with live readings | «Y un sensor en el campo confirma lo que ve el satélite.» | "And a field sensor checks what the satellite sees." |
+| 21–26 s | The AR-001 prototype; the Sensors page with live readings | «Y probamos un sensor de bajo costo para medir el agua en el campo.» | "And we are testing a low-cost sensor to measure water in the field." |
 | 26–30 s | AquaViva logo + "Not affiliated with NASA" + URL | «AquaViva: decisiones del campo, con datos del espacio.» | "AquaViva: farm decisions, with data from space." |
 
 Notes: do not show NASA logos; if the footage or the logo is AI-generated, keep the visible label.
