@@ -107,5 +107,6 @@
  "mapa.tab_parcela": "Parcela",
  "mapa.tab_leyenda": "Leyenda",
  "mapa.tab_lista": "Lista",
- "mapa.opciones": "Capas"
+ "mapa.opciones": "Capas",
+ "mapa.proto_calibracion": "calibración pendiente"
 }

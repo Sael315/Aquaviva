@@ -93,5 +93,6 @@
  "dash.ft.estimado": "Estimado",
  "dash.ft.pronosticado": "Pronosticado",
  "dash.nosustituye": "AquaViva apoya la decisión: no reemplaza un análisis de suelo, a un agrónomo ni los avisos oficiales.",
- "dash.calidad_mixta": "Parcela mixta: el radar y el NDVI incluyen campos vecinos."
+ "dash.calidad_mixta": "Parcela mixta: el radar y el NDVI incluyen campos vecinos.",
+ "dash.p.calibracion": "calibración pendiente"
 }

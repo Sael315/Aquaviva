@@ -28,7 +28,7 @@ In Mao, in the Yaque del Norte valley, rice, plantain and banana farms alternate
 4. **Planting calendar (52 weeks)** per crop, combining the IMERG climatology, the months when the radar saw water, the hurricane season, POWER and the 16-day GFS/GEFS forecast.
 5. **Flood-restriction zones** (none / caution / restricted / do not plant) with reasons and confidence; they constrain the recommendations.
 6. **AI analyst (Gemini).** Writes a plain-language explanation and personalizes the flood preparedness plan (before / during / after) from the engine's JSON only. Fixed safety rules are enforced after the response (never enter flooded land or channels; not an official warning). It falls back to a rule-engine template if the AI is unavailable.
-7. **Field prototype AR-001.** Arduino + ESP-01 measures distance to water, temperature and humidity and publishes via MQTT; a bridge saves the readings in Supabase through a token-protected, rate-limited function. The app shows saved and live readings.
+7. **Field prototype AR-001.** Arduino + ESP-01 measures distance to water, temperature and humidity and publishes via MQTT. A Supabase Edge Function, triggered every minute by pg_cron, reads the broker and saves the readings through a token-protected, rate-limited database function (secrets in Supabase Vault), so no local computer is needed. The app shows saved and live readings.
 8. **Interface.** Dashboard, map (water state, crops, land limitations, radar water layer), plot page, calendar, "how it decides" page, sensors page, data sources page, in Spanish and English, responsive, with a guided "How to read this?" tour and a WhatsApp share button.
 
 ### Benefits
@@ -40,7 +40,7 @@ In Mao, in the Yaque del Norte valley, rice, plantain and banana farms alternate
 A tool that agricultural technicians and producer associations in Mao can validate and adopt, then calibrate with local rain gauges and official boundaries, and extend to other irrigated valleys in the Dominican Republic.
 
 ### Tools and languages
-PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js), Tailwind CSS, Python (rasterio, shapely, requests) for preprocessing, PostgreSQL on Supabase (RLS, RPC), Node.js MQTT bridge, Arduino/STEAMakersBlocks + ESP-01, Vercel hosting, Playwright for QA.
+PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js), Tailwind CSS, Python (rasterio, shapely, requests) for preprocessing, PostgreSQL on Supabase (RLS, RPC, Vault, pg_cron, pg_net, Edge Functions in Deno/TypeScript), Node.js MQTT bridge (local backup), Arduino/STEAMakersBlocks + ESP-01, Vercel hosting, Playwright for QA.
 
 ---
 
@@ -76,7 +76,7 @@ PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js)
 - **Example plots:** the 9 plots sit on real fields, but local data (crop, dates, priorities) is illustrative.
 - **Local rain gauge:** IMERG is a ~10 km satellite estimate; a local gauge would calibrate it.
 - **Official boundaries:** replace hand-drawn regions and sectors with ONE boundaries.
-- **Sensor:** AR-001 still needs on-site calibration (mounting height, overflow threshold, GPS). It uses a public MQTT broker and the bridge runs on a laptop.
+- **Sensor:** AR-001 still needs on-site calibration (mounting height, overflow threshold, GPS). It uses a public MQTT broker (anyone could publish on its topics; the database function limits range and frequency but cannot authenticate the publisher). If the broker is down, nothing is saved and the app shows the sensor as offline after 5 minutes.
 - **Radar limits:** DSWx-S1 is uncertain under dense canopy (plantain/banana); mixed plots blend nearby fields.
 - **Next:** weight calibration with field data, farmer reports with photos, WhatsApp alerts, more valleys.
 

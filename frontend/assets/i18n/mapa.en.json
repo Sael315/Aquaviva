@@ -107,5 +107,6 @@
  "mapa.tab_parcela": "Plot",
  "mapa.tab_leyenda": "Legend",
  "mapa.tab_lista": "List",
- "mapa.opciones": "Layers"
+ "mapa.opciones": "Layers",
+ "mapa.proto_calibracion": "calibration pending"
 }

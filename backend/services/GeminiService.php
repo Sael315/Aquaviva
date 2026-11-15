@@ -81,7 +81,8 @@ final class GeminiService
     {
         $eh = $a['estado_hidrico'] ?? [];
         $r = $a['recomendacion'] ?? [];
-        $ind = array_map(fn($x) => array_intersect_key($x, array_flip(['clave', 'valor', 'fuente', 'fecha', 'tipo', 'nota'])), $eh['indicadores'] ?? []);
+        $ind = array_map(fn($x) => array_intersect_key($x, array_flip(($x['clave'] ?? '') === 'sensor_nivel'
+            ? ['clave', 'valor', 'fuente', 'tipo', 'nota'] : ['clave', 'valor', 'fuente', 'fecha', 'tipo', 'nota'])), $eh['indicadores'] ?? []);
         $est = array_map(fn($e) => [
             'nombre' => $e['nombre'] ?? '', 'tipo' => $e['tipo'] ?? '',
             'secuencia' => array_map(fn($s) => $s['nombre'] ?? '', $e['secuencia'] ?? []),

@@ -64,7 +64,8 @@ final class Repositorio
         $st = pdo()->prepare(
             'select p.codigo, l.nivel_agua_cm, p.umbral_desborde_cm, l.ts, l.fuente, p.ubicacion_verificada, p.activo
                from public.lecturas l join public.prototipos p on p.id = l.prototipo_id
-              where p.parcela_id = :p and l.nivel_agua_cm is not null order by l.ts desc limit 1'
+              where p.parcela_id = :p and p.ubicacion_verificada and l.nivel_agua_cm is not null
+                and l.ts > now() - make_interval(hours => 2) order by l.ts desc limit 1'
         );
         $st->execute([':p' => $parcelaId]);
         $f = $st->fetch();

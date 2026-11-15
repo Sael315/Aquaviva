@@ -92,6 +92,8 @@ Deno.serve(async (req) => {
 
   // 1. Autorización: solo pg_cron conoce el secreto (comparación dentro de la base)
   const secreto = req.headers.get("x-puente-secreto") ?? "";
+  // Rechazo barato antes de tocar la base: el secreto son 64 caracteres hex
+  if (!/^[0-9a-f]{64}$/.test(secreto)) return json({ ok: false, error: "no autorizado" }, 401);
   const v = await rpc("puente_verificar", { p_secreto: secreto, p_codigo: CODIGO }, SERVICIO);
   const ver = v.datos as { ok?: boolean; token?: string; reciente?: boolean };
   if (v.estado !== 200 || !ver?.ok) return json({ ok: false, error: "no autorizado" }, 401);

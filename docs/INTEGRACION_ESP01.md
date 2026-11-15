@@ -34,6 +34,8 @@ Sensor ultrasónico + DHT ─► Keyestudio EasyPlug (Arduino Uno, programa en S
   3. se conecta por `wss://broker.hivemq.com:8884/mqtt`, espera hasta **15 s** a Distancia, Temperatura y Humedad (o guarda las que lleguen), llama a `registrar_lectura` con `p_fuente = 'mqtt'` y se desconecta.
 - **Secretos en Supabase Vault** (cifrados en la base, nunca en el código ni en git): `puente_cron_secret` (generado dentro de la base) y `ar001_token` (cargado con un script local que lo lee de `firmware/secrets.local.txt` sin imprimirlo).
 - Resultado: **1 lectura por minuto** con solo el sensor encendido. La app marca «En línea» si hubo lectura en los últimos 5 min.
+- **Rotar el token** (sin redesplegar): actualizar el prototipo (`token_hash`) y luego `select vault.update_secret((select id from vault.secrets where name='ar001_token'), '<nuevo>')` con un script local que no lo imprima. Rotar el secreto del cron: `vault.update_secret` del `puente_cron_secret` con `encode(gen_random_bytes(32),'hex')` (el cron lo lee en cada ejecución).
+- Endpoint: rechaza todo lo que no sea POST con un secreto de 64 hex antes de tocar la base; la respuesta nunca incluye el token.
 - Diagnóstico (SQL): `select * from cron.job_run_details order by start_time desc limit 10;` y `select id, status_code, content from net._http_response order by id desc limit 10;`. Pausar: `select cron.unschedule('puente-mqtt');`.
 
 ## 2b. Puente de respaldo en la laptop (`firmware/puente_mqtt/`)
@@ -52,7 +54,7 @@ Solo hace falta si la nube falla o se quiere más de 1 lectura por minuto (guard
 3. Funciona si ves `Conectado a mqtts://broker.hivemq.com:8883…` y luego, cada 15–25 s, una línea `✓ AR-001  dist=…  temp=… °C  hum=… %`.
 4. En la app, **Prototipos** muestra AR-001 «En línea» y la «Última lectura guardada» con la hora reciente.
 5. Para detenerlo, cierra la ventana. Si el puente se cae, el `.bat` lo reinicia solo a los 10 s.
-6. **Solo una copia a la vez**: dos puentes intentarían guardar lo mismo (la RPC rechaza la segunda con 429, pero ensucia el registro).
+6. Puede correr a la vez que la Edge Function: la función se salta su turno si hubo una lectura en los últimos 30 s y la RPC acepta 1 lectura cada 10 s, así que no hay duplicados. Lo que sí debe evitarse es abrir **dos** `.bat` a la vez.
 
 ## 3. Función `registrar_lectura` (Supabase)
 
