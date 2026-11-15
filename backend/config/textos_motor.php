@@ -201,6 +201,7 @@ return [
     'plan_simulado' => 'ESCENARIO SIMULADO: no son datos actuales ni un aviso.',
     'nota_lluvia_normal_clima' => 'Frente a lo normal para la época (climatología IMERG 2001–2025).',
     'nota_lluvia_normal_otra_fuente' => 'La lluvia reciente viene de POWER y la normal de IMERG: son fuentes distintas.',
+    'razon_solo_tolerantes' => 'Con el estado hídrico {estado} solo se proponen cultivos que toleran el encharcamiento (arroz) o barbecho con cobertura: plátano, guineo y la mayoría de las leguminosas sufren con las raíces encharcadas',
     // Varios
     'sin_cultivo' => 'sin cultivo',
     'suelo_desnudo' => 'suelo desnudo',
@@ -387,6 +388,7 @@ return [
     'plan_simulado' => 'SIMULATED SCENARIO: not current data and not a warning.',
     'nota_lluvia_normal_clima' => 'Compared with what is normal for the season (IMERG climatology 2001–2025).',
     'nota_lluvia_normal_otra_fuente' => 'Recent rainfall comes from POWER and the normal from IMERG: they are different sources.',
+    'razon_solo_tolerantes' => 'With a {estado} water state only crops that tolerate waterlogging (rice) or cover fallow are proposed: plantain, banana and most legumes suffer with waterlogged roots',
     'sin_cultivo' => 'no crop',
     'suelo_desnudo' => 'bare soil',
     'y' => ' and ',

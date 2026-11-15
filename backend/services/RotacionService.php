@@ -485,7 +485,7 @@ final class RotacionService
         $seco = 0.6 * ((6 - $cu['agua_necesaria']) / 5) + 0.4 * ($cu['tolera_sequia'] / 5);
         $f = match ($estado['estado']) {
             'saturado' => $enc,
-            'humedo' => 0.4 + 0.6 * $enc,
+            'humedo' => ($enc <= 0.4 ? 0.5 : 1.0) * (0.4 + 0.6 * $enc), // tolerancia <= 2: penalización fuerte
             'seco' => $seco,
             'optimo' => ($cu['agua_necesaria'] >= 4 && ($p['tiene_riego'] ?? true) === false) ? 0.5 * $seco + 0.25 : 0.85,
             default => 0.6,
@@ -611,6 +611,9 @@ final class RotacionService
             && !$ctx['agua_exceso'] && in_array('ingreso', $ctx['prio'], true);
         $out = [];
         foreach ($C as $slug => $cu) {
+            if ($ctx['agua_fuerte'] && $cu['tolera_encharcamiento'] < 4 && $slug !== 'barbecho') {
+                continue; // R1: saturado o encharcamiento recurrente -> arroz o barbecho con cobertura
+            }
             if ($ctx['restringida'] && !in_array($slug, self::cfg()['reglas']['restringida_permitidos'], true)) {
                 continue; // zona restringida: solo arroz o barbecho con cobertura
             }
@@ -755,7 +758,7 @@ final class RotacionService
         $evitar = array_values(array_diff(array_unique($evitar), [$sugerido], $alt));
 
         // Reglas aplicadas y avisos
-        if ($ctx['agua_fuerte'] && !$perenneActual) {
+        if ($ctx['agua_fuerte']) {
             $reglas[] = 'R1_saturado';
         }
         if ($actual === 'arroz' && $n >= 2 && in_array($estado['estado'], ['optimo', 'humedo'], true)) {
@@ -824,6 +827,9 @@ final class RotacionService
         }
         if ($estado['estado'] === 'insuficiente') {
             $razones[] = $motor($t('razon_insuficiente'));
+        }
+        if ($ctx['agua_fuerte']) {
+            $razones[] = $motor($t('razon_solo_tolerantes', ['estado' => $estado['etiqueta']]));
         }
         if ($actual === 'arroz' && $n >= 2) {
             $razones[] = $motor($t('razon_arroz_continuo', ['n' => $n]), (string) $n);
@@ -1118,7 +1124,7 @@ final class RotacionService
                 }
             }
             $medio ??= $actual;
-            if ($ctx['restringida'] && !in_array($medio, $R['restringida_permitidos'], true)) {
+            if (($ctx['restringida'] || $ctx['agua_fuerte']) && !in_array($medio, array_column($rank, 'slug'), true)) {
                 $medio = $sug === 'arroz' ? 'barbecho' : 'arroz';
             }
             $defs[] = ['tipo' => 'sugerida', 'nombre' => '', 'seq' => $armar($sug, $medio), 'por_que' => $t('por_que_sugerida', ['estado' => $estLbl]),
@@ -1160,7 +1166,7 @@ final class RotacionService
                     break;
                 }
                 $otro = $slugs[1] ?? $s;
-                $seq = $armar($s, $otro === $s ? $actual : $otro);
+                $seq = $armar($s, $otro === $s ? (($ctx['restringida'] || $ctx['agua_fuerte']) ? ($s === 'arroz' ? 'barbecho' : 'arroz') : $actual) : $otro);
                 if (!isset($vistos[implode('|', $seq)])) {
                     $vistos[implode('|', $seq)] = true;
                     $defs[] = ['tipo' => 'alternativa', 'nombre' => '', 'seq' => $seq, 'por_que' => $t('por_que_alt_otra'),

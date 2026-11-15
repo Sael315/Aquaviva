@@ -84,6 +84,7 @@ $esp = '/\b(de|del|la|las|los|el|una?|con|sin|para|por|que|hacia|parcela|lluvia|
 
 // ---------------------------------------------------------------- (a) actual = sin escenario
 $tabla = [];
+$sugs = [];
 foreach ($parcelas as $id => $p) {
     $e = entrada($parcelas, $fx, $cl, $id);
     $base = RotacionService::analizar($e, 'es');
@@ -101,6 +102,20 @@ foreach ($parcelas as $id => $p) {
     $ll = RotacionService::analizar($e + ['escenario' => 'lluvias'], 'es');
     $cr = RotacionService::analizar($e + ['escenario' => 'crecida'], 'es');
     $tabla[$id] = [$base['estado_hidrico'], $ll['estado_hidrico'], $cr['estado_hidrico'], $p['cultivo_actual']];
+    $tolC = RotacionService::config('cultivos');
+    $sugs[$id] = [$base['recomendacion']['cultivo_sugerido'], $ll['recomendacion']['cultivo_sugerido'], $cr['recomendacion']['cultivo_sugerido'], $cr['recomendacion']['alternativas']];
+    foreach (array_merge([$cr['recomendacion']['cultivo_sugerido']], $cr['recomendacion']['alternativas']) as $slug) {
+        chk($tolC[$slug]['tolera_encharcamiento'] > 2, "parcela $id crecida: no recomienda $slug (tolera el encharcamiento {$tolC[$slug]['tolera_encharcamiento']}/5)");
+        chk($tolC[$slug]['tolera_encharcamiento'] >= 4 || $slug === 'barbecho', "parcela $id crecida: solo arroz o barbecho con saturado (propone $slug)");
+    }
+    chk(stripos($tj($cr['recomendacion']['razones']), 'toleran el encharcamiento') !== false, "parcela $id crecida: la razón dice que solo se proponen cultivos tolerantes");
+    foreach ($cr['estrategias'] as $x) {
+        if ($x['tipo'] !== 'actual' && $x['etiqueta'] !== 'drenaje' && !str_contains($x['nombre'], 'Mantener')) {
+            foreach (array_column($x['secuencia'], 'cultivo') as $slug) {
+                chk($tolC[$slug]['tolera_encharcamiento'] >= 4 || $slug === 'barbecho', "parcela $id crecida: estrategia {$x['tipo']} usa solo arroz/barbecho (usa $slug)");
+            }
+        }
+    }
     chk($ll['estado_hidrico']['indice'] > $base['estado_hidrico']['indice'], "parcela $id: 'lluvias' sube el índice ({$base['estado_hidrico']['indice']} → {$ll['estado_hidrico']['indice']})");
     chk($cr['estado_hidrico']['indice'] >= $ll['estado_hidrico']['indice'], "parcela $id: 'crecida' no baja respecto de 'lluvias'");
     chk($ll['escenario']['clave'] === 'lluvias' && $ll['escenario']['simulado'] === true && str_contains($ll['escenario']['texto'], 'Escenario simulado'), "parcela $id: clave escenario lluvias, simulado y texto");
@@ -213,6 +228,14 @@ chk(RotacionService::aplicarEscenario($e, 'invalido')['escenario']['clave'] === 
 echo "== Estado hídrico por parcela: actual / lluvias / crecida (lluvia IMERG 322 mm en 30 d, climatología IMERG) ==\n";
 foreach ($tabla as $id => [$a0, $l, $c, $cult]) {
     echo str_pad((string) $id, 3) . str_pad($cult, 11) . str_pad($a0['estado'] . ' ' . $a0['indice'], 17) . str_pad($l['estado'] . ' ' . $l['indice'], 17) . $c['estado'] . ' ' . $c['indice'] . "\n";
+}
+
+echo "
+== Cultivo sugerido por parcela: actual / lluvias / crecida (alternativas en crecida) ==
+";
+foreach ($sugs as $id => $x) {
+    echo str_pad((string) $id, 3) . str_pad($x[0], 12) . str_pad($x[1], 12) . str_pad($x[2], 12) . implode(',', $x[3]) . "
+";
 }
 
 echo "\nPruebas: " . ($total - $fallos) . "/$total ok\n";
