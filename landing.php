@@ -57,7 +57,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <!-- SOBRE AQUAVIVA (editorial): logo y texto a la izquierda, video a la derecha (una columna en el celular) -->
   <?php
   // ID del video de YouTube (youtube.com/watch?v=ID, youtu.be/ID o youtube.com/shorts/ID). Vacío = marcador «Video próximamente».
-  $avVideoId = '9FFlu_jPYh4';   // https://www.youtube.com/watch?v=9FFlu_jPYh4
+  $avVideos = ['es' => 'rJRto91pBjk', 'en' => '9FFlu_jPYh4'];   // ES: youtube.com/watch?v=rJRto91pBjk · EN: youtube.com/watch?v=9FFlu_jPYh4
+  $avVideoId = $avVideos[av_lang()] ?? $avVideos['es'];
   ?>
   <section class="seccion bg-arena" id="sobre-aquaviva">
     <div class="contenedor grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-12">
@@ -72,9 +73,15 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <span class="text-oliva-700"><?= t('sobre.b') ?></span><?= t('sobre.c') ?>
         </p>
       </div>
+      <div x-data="{ v: '<?= e(av_lang()) ?>', ids: <?= e(json_encode($avVideos)) ?> }">
+      <div class="mb-3 flex flex-wrap items-center justify-end gap-2" role="group" aria-label="<?= e(t('sobre.video_idioma')) ?>">
+        <span class="mr-1 text-sm font-medium text-azul-900"><?= t('sobre.video_idioma') ?></span>
+        <button type="button" class="pill-toggle sobre-arena compacto" :aria-pressed="v === 'es'" @click="v = 'es'" lang="es">Español</button>
+        <button type="button" class="pill-toggle sobre-arena compacto" :aria-pressed="v === 'en'" @click="v = 'en'" lang="en">English</button>
+      </div>
       <div class="relative aspect-video w-full overflow-hidden rounded-[28px] bg-azul-900 shadow-pill ring-1 ring-azul-900/15">
         <?php if ($avVideoId !== '' && preg_match('/^[A-Za-z0-9_-]{11}$/', $avVideoId)): ?>
-          <iframe class="absolute inset-0 h-full w-full" src="https://www.youtube-nocookie.com/embed/<?= e($avVideoId) ?>" title="<?= e(t('sobre.video_titulo')) ?>"
+          <iframe class="absolute inset-0 h-full w-full" src="https://www.youtube-nocookie.com/embed/<?= e($avVideoId) ?>" :src="'https://www.youtube-nocookie.com/embed/' + ids[v]" title="<?= e(t('sobre.video_titulo')) ?>"
                   loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         <?php else: ?>
           <div class="absolute inset-0 grid place-items-center text-arena" role="img" aria-label="<?= e(t('sobre.video_pronto')) ?>">
@@ -85,6 +92,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
             </div>
           </div>
         <?php endif; ?>
+      </div>
       </div>
     </div>
   </section>
