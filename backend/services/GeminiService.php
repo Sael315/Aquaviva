@@ -3,7 +3,7 @@
  * GeminiService — Gemini como analista que REDACTA a partir de la salida del motor (PROMPT §8 y 7B.1).
  * - Llamada REST con cURL desde el servidor; la clave nunca llega al navegador.
  * - Salida estructurada (responseSchema). Caché en public.analisis_ia por parcela, idioma y hash de la entrada.
- * - Cadena de modelos: GEMINI_MODEL (o gemini-3.8-flash) y, si falla o está saturado, gemini-3.5-flash.
+ * - Cadena de modelos: GEMINI_MODEL (o gemini-3.8-flash) → gemini-3.5-flash → gemini-3.5-flash-lite (503 saturado o 429 cuota).
  * - Reglas que la IA no puede romper: no contradice al motor (nivel de atención y cultivo vienen del motor),
  *   nunca recomienda entrar al agua, no es aviso oficial. Se aplican DESPUÉS de la respuesta.
  * - Sin clave, error o cuota agotada: respaldo de plantilla con los textos del motor. La app nunca se rompe por la IA.
@@ -13,6 +13,7 @@ declare(strict_types=1);
 final class GeminiService
 {
     private const MODELO_RESPALDO = 'gemini-3.5-flash';
+    private const MODELO_LIGERO = 'gemini-3.5-flash-lite';   // cuota gratuita aparte: último recurso antes de la plantilla
     private const URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
 
     /**
@@ -48,7 +49,7 @@ final class GeminiService
         if (!$clave) {
             return ['fuente' => 'plantilla', 'modelo' => null, 'generado_en' => gmdate('c'), 'cache' => false, 'analisis' => $respaldo, 'error' => 'sin_clave'];
         }
-        $modelos = array_values(array_unique(array_filter([trim((string)env('GEMINI_MODEL', '')) ?: 'gemini-3.8-flash', self::MODELO_RESPALDO])));
+        $modelos = array_values(array_unique(array_filter([trim((string)env('GEMINI_MODEL', '')) ?: 'gemini-3.8-flash', self::MODELO_RESPALDO, self::MODELO_LIGERO])));
         $error = 'desconocido';
         $t0 = microtime(true);
         foreach ($modelos as $i => $modelo) {
@@ -57,7 +58,7 @@ final class GeminiService
             if ($resta < 6) {
                 break;
             }
-            [$sal, $error] = self::llamar($clave, $modelo, $entrada, $idioma, $i === 0 ? min(10, $resta) : min(30, $resta));
+            [$sal, $error] = self::llamar($clave, $modelo, $entrada, $idioma, $i === 0 ? min(10, $resta) : min(20, $resta));
             if ($sal !== null) {
                 $sal = self::asegurar($sal, $analisis, $idioma);
                 if ($db) {
