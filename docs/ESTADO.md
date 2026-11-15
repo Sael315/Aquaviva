@@ -172,3 +172,12 @@ Al responder, marcar la casilla y anotar la decisión.
 - ⚠️ `GEMINI_MODEL` está vacío en el `.env` local (el código usa `gemini-3.8-flash` por defecto). En Vercel sí está definido.
 - **Fase 6:** ver `docs/INTEGRACION_ESP01.md`. Puente revisado (firma de la RPC, `mqtt` permitido, ventana 15 s ≥ 10 s, clave solo en `apikey`). Node v25.6.1. `.env` del puente creado (ignorado). `mqtts:8883` funciona. Migración `lectura_sin_eco`: distancia 999/fuera de rango → vacía; esas lecturas no cuentan para el nivel ni el motor (`Repositorio::sensor` usa la última con nivel). Prueba de 2 min: 6 lecturas `mqtt`, sin duplicados ni 4xx, todas «sin eco» (el sensor sigue publicando 999). `iniciar_puente.bat` con reinicio a los 10 s; mi copia detenida.
 - 🧑 Pendiente: altura de montaje, umbral de desborde y GPS de AR-001 (hoy semilla 200/150 cm, `ubicacion_verificada=false`); revisar por qué el ultrasónico da 999.
+
+## Cierre de la Fase 7 (2026-11-14, sesión 3, noche)
+
+- El cambio interrumpido (`gemini-3.5-flash-lite` como 3.er modelo) sí estaba guardado y subido (eb5cd88); `git status` limpio.
+- **Fallo encontrado y corregido:** `flash-lite` respondía **400** porque no acepta `thinkingBudget: 0`; ahora esa opción solo se envía a modelos no `-lite`.
+- Cadena final: `GEMINI_MODEL` (o `gemini-3.8-flash`) → `gemini-3.5-flash` → `gemini-3.5-flash-lite` → plantilla sin IA. Presupuesto 45 s.
+- **Pruebas en el preview:** 18 análisis (9 parcelas × ES/EN) con IA y en caché (~1,5 s); las 4 parcelas con plan (1, 3, 6, 7) traen «Durante» encabezado por «No entrar en canales, ríos ni terrenos inundados». Parcela 7 EN: primer intento con 503 en los tres modelos → **plantilla sin romperse** (3,4 s); reintento → `flash-lite` OK y en caché. Escenario simulado → plantilla con su etiqueta.
+- **Fallo de IA probado en local** (clave inválida → 400, mismo camino que 429/503): ficha sin errores de consola, etiquetas «Template without AI» en el bloque y en el plan (`docs/capturas/ia_plantilla_en_*.png`). No pude reproducir un 429 en vivo: a esta hora `gemini-3.5-flash` vuelve a responder (la cuota se recuperó).
+- QA: 9 vistas × 3 anchos × ES/EN sin errores de consola ni desborde; interacciones del mapa OK; ficha, prototipos y mapa en el preview OK; tests del motor 4/4 OK; barrido EN de la API: solo nombres propios.
