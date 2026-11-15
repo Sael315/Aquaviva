@@ -32,12 +32,12 @@ try {
     $prototipos = array_map(fn($r) => (fn($e) => ['type' => 'Feature', 'geometry' => ['type' => 'Point', 'coordinates' => [(float)$r['lon'], (float)$r['lat']]],
         'properties' => ['codigo' => $r['codigo'], 'nombre' => $r['nombre'], 'activo' => (bool)$r['activo'], 'ultima_conexion' => $r['ultima_conexion'],
             'parcela_id' => $r['parcela_id'] !== null ? (int)$r['parcela_id'] : null,
-            'ubicacion_verificada' => (bool)$r['ubicacion_verificada'],
+            'ubicacion_verificada' => (bool)$r['ubicacion_verificada'], 'calibracion_tipo' => $r['calibracion_tipo'],
             // Nivel que usa el motor (calibración real o provisional automática; sin eco = 0)
             'nivel_agua_cm' => $e['nivel_usado_cm'] ?? null,
             'en_linea' => $e !== null && $e['estado'] !== 'sin_conexion',
             'umbral_desborde_cm' => (float)$r['umbral_desborde_cm']]])($r['activo'] ? SensorEstado::deProto($db, $r) : null),
-        $db->query('select p.id, p.codigo, p.nombre, p.parcela_id, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.altura_montaje_cm, p.lat, p.lon, p.umbral_desborde_cm, v.nivel_agua_cm
+        $db->query('select p.id, p.codigo, p.nombre, p.parcela_id, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.calibracion_tipo, p.altura_montaje_cm, p.lat, p.lon, p.umbral_desborde_cm, v.nivel_agua_cm
                       from public.prototipos p left join public.v_ultima_lectura v on v.prototipo_id = p.id where p.lat is not null order by p.codigo')->fetchAll());
 } catch (BaseDatosError $e) {
     errorJson('Información insuficiente: la base de datos no está disponible.', 503, ['tipo_error' => $e->tipo]);

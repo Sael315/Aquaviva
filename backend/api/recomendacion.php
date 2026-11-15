@@ -62,7 +62,11 @@ $salida['parcela'] = ($salida['parcela'] ?? []) + [
     'cultivo_actual' => $p['cultivo_actual'], 'ciclos_mismo_cultivo' => $p['ciclos_mismo_cultivo'],
     'prioridad' => $p['prioridad'], 'prioridades' => $p['prioridades'], 'tiene_riego' => $p['tiene_riego'],
     'fecha_siembra' => $p['fecha_siembra'], 'rotacion_actual' => $p['rotacion_actual'], 'geojson' => $p['geojson'],
+    'maquinaria' => $p['maquinaria'], 'mercado_preferido' => $p['mercado_preferido'], 'meses_inundacion' => $p['meses_inundacion'] ?? [],
+    'es_demo' => $p['es_demo'], 'area_ha' => $p['area_ha'],
 ];
+// Parcela nueva sin datos propios: qué se tomó de la zona (se completa con la actualización diaria de datos NASA)
+$salida['datos_zona'] = $entrada['datos_zona'] ?? null;
 
 // Transparencia del sensor: estado, últimas 24 h y cuánto aporta al índice (si entró en el cálculo).
 try {

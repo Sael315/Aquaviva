@@ -23,7 +23,11 @@
       mq: { estado: 'conectando', ultimo: '' },
       vivo: { humedad: { valor: null, hora: '', fuera: false }, temperatura: { valor: null, hora: '', fuera: false }, distancia: { valor: null, hora: '', fuera: false } },
 
-      init: function () { this.cargar(); this.conectar(); },
+      init: function () {
+        var self = this;
+        this.cargar(); this.conectar();
+        window.addEventListener('av:calibrado', function () { self.cargar(); });
+      },
 
       cargar: function () {
         var self = this;

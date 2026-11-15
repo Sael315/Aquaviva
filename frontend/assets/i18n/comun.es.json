@@ -84,5 +84,6 @@
  "sen.calib_real": "Calibración medida en el sitio: altura {a} cm · umbral {u} cm.",
  "sen.sin_sensor": "Índice de la parcela sin el sensor: {i}",
  "sen.usadas_t": "Ver las {n} lecturas usadas",
- "sen.usadas_nota": "Nivel = altura − distancia. Sin eco (999) cuenta como nivel 0."
+ "sen.usadas_nota": "Nivel = altura − distancia. Sin eco (999) cuenta como nivel 0.",
+ "sen.calib_maqueta": "Calibración de maqueta de prueba: altura {a} cm · umbral {u} cm (no del sitio)."
 }

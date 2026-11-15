@@ -18,7 +18,7 @@
 
   window.parcelaVista = function (cfg) {
     return Object.assign({}, window.AvGantt.mixin(), {
-      id: cfg.id, lang: cfg.lang, raiz: cfg.raiz, region: cfg.region,
+      id: cfg.id, lang: cfg.lang, raiz: cfg.raiz, region: cfg.region, prueba: cfg.prueba || '', pruebaFalta: false,
       cargando: true, error: false, calculando: false, d: null, ia: null, iaCargando: false, iaError: false, _tkIa: 0,
       pron: null, errPron: false, nasa: null, errNasa: false,
       f: { cultivo_actual: '', ciclos: '', prioridad: '', riego: '', prioridades: [] },
@@ -33,7 +33,14 @@
           self.escenario = (e.detail && e.detail.escenario) || 'actual';
           clearTimeout(self._deb); self.cargar();
         });
-        this.cargar().then(function () { self.cargarExtra(); });
+        // Lista de cultivos del «¿Y si…?»: los de base + los agregados por el equipo (api/reglas)
+        fetch(this.api('api/reglas')).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.cultivos) { self.cultivos = Object.keys(j.cultivos); }
+        }).catch(function () { /* se queda la lista de base */ });
+        this.cargar().then(function () {
+          if (self.prueba && self.d && self.d.parcela && self.d.parcela.region_slug) { self.region = self.d.parcela.region_slug; }
+          self.cargarExtra();
+        });
         // Parcela con sensor: se actualiza sola cada 30 s (pestaña visible, sin «¿Y si…?»), para que un cambio
         // del nivel de agua se vea en el índice en menos de 2 minutos (cron cada minuto + ≤ 20 s del puente).
         setInterval(function () {
@@ -44,7 +51,7 @@
       /* Análisis redactado por Gemini (api/ia). Solo con datos guardados: en «¿Y si…?» no se pide. */
       cargarIa: function () {
         var self = this, tk = ++this._tkIa;
-        if (this.d && this.d.simulacion) { this.ia = null; this.iaCargando = false; this.iaError = false; return; }
+        if (this.prueba || (this.d && this.d.simulacion)) { this.ia = null; this.iaCargando = false; this.iaError = false; return; }
         this.iaCargando = true; this.iaError = false;
         fetch(this.api('api/ia', 'id=' + encodeURIComponent(this.id) + (this.escenario && this.escenario !== 'actual' ? '&escenario=' + encodeURIComponent(this.escenario) : '')), { headers: { Accept: 'application/json' } })
           .then(function (r) { return r.json(); })
@@ -113,8 +120,21 @@
         (r.avisos || []).concat(r.aviso ? [r.aviso] : []).forEach(function (x) { if (x && o.indexOf(x) < 0) o.push(x); });
         return o.join(' · ');
       },
+      /* Parcela de prueba: se calcula con datos reales al abrirla (api/probar), sin guardar nada */
+      cargarPrueba: function () {
+        var self = this, lp = window.avGestion ? window.avGestion.locales.una(this.prueba) : null;
+        if (!lp) { this.pruebaFalta = true; this.error = true; this.cargando = false; return Promise.resolve(); }
+        return window.avGestion.enviar('api/probar', lp.cuerpo).then(function (r) {
+          if (!r.ok) { self.error = true; return; }
+          self.d = r.j; self.error = false;
+        }).then(function () {
+          self.cargando = false; self.calculando = false;
+          self.$nextTick(function () { self.dibujarBarras(); self.dibujarRadar(); });
+        });
+      },
       cargar: function () {
         var self = this, tk = ++this._tk;
+        if (this.prueba) return this.cargarPrueba();
         if (this.d) this.calculando = true;
         return fetch(this.api('api/recomendacion', 'id=' + encodeURIComponent(this.id) + (this.qSim() ? '&' + this.qSim() : '') + (this.escenario && this.escenario !== 'actual' ? '&escenario=' + encodeURIComponent(this.escenario) : '')), { headers: { Accept: 'application/json' } })
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -146,6 +166,7 @@
         fetch(this.api('api/nasa', 'region=' + this.region)).then(function (r) { return r.json(); })
           .then(function (j) { if (!j || !j.ok || !j.datos) throw 0; self.nasa = j; })
           .catch(function () { self.errNasa = true; });
+        if (this.prueba) { this.errSer = true; return; }
         fetch(this.api('api/series', 'id=' + encodeURIComponent(this.id))).then(function (r) { return r.json(); })
           .then(function (j) { if (!j || !j.ok || !j.dswx) throw 0; self.ser = j; self.$nextTick(function () { self.dibujarRadar(); self.dibujarNdvi(); self.dibujarImerg(); }); })
           .catch(function () { self.errSer = true; });

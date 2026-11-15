@@ -70,6 +70,11 @@ comprobar('la calibración provisional no sube la confianza', $seco['estado_hidr
 comprobar('cobertura mostrada ≤ 100 %', $seco['estado_hidrico']['cobertura'] <= 1.0);
 $real = $con(array_merge($sensor(60.0), ['calibracion' => 'real', 'ubicacion_verificada' => true]));
 comprobar('con calibración real se comporta igual (sobre el umbral → prepararse)', ($real['plan_preparacion']['nivel_atencion'] ?? '') === 'prepararse');
+$maq = $con(array_merge($sensor(0.0), ['calibracion' => 'maqueta']));
+$maqAlto = $con(array_merge($sensor(60.0), ['calibracion' => 'maqueta']));
+comprobar('maqueta de prueba: pesa como la provisional y no sube la confianza', $maq['estado_hidrico']['indice'] == $seco['estado_hidrico']['indice']
+    && $maq['estado_hidrico']['confianza'] === $sin['estado_hidrico']['confianza'] && $maq['estado_hidrico']['sensor_calibracion'] === 'maqueta');
+comprobar('maqueta sobre el umbral → plan «prepararse»', ($maqAlto['plan_preparacion']['nivel_atencion'] ?? '') === 'prepararse');
 $noCal = $con(array_merge($sensor(60.0), ['calibracion' => null]));
 comprobar('sin calibración (ni real ni provisional) no pesa', ($noCal['estado_hidrico']['indice'] ?? null) == $i0);
 

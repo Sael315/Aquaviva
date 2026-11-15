@@ -3,7 +3,10 @@
  * Sensor de un prototipo: calibración, valores que usa el motor y estado para la interfaz (ficha, panel, prototipos).
  *
  * Calibración (decisión del equipo, 2026-11-15):
- *   - real:        prototipos.ubicacion_verificada = true → altura y umbral medidos (database/calibrar_prototipo.php).
+ *   - real:        calibracion_tipo = 'real' (ubicacion_verificada = true) → altura y umbral medidos en el sitio.
+ *   - maqueta:     calibracion_tipo = 'maqueta' → altura y umbral puestos por el equipo en la maqueta de prueba; el motor la
+ *                  trata como la provisional (no sube la confianza ni las zonas de restricción).
+ *   Se cambia desde la app (Prototipos o el mapa, equipo con sesión) o con database/calibrar_prototipo.php.
  *   - provisional: «Calibración provisional automática»: altura = distancia máxima válida de las últimas 24 h;
  *                  umbral = la mitad de esa altura. Se recalcula sola con cada lectura nueva.
  *   - sin_datos:   no hay ninguna distancia válida en 24 h → no se puede calibrar.
@@ -39,8 +42,9 @@ final class SensorEstado
     /** Calibración vigente del prototipo (fila con id, ubicacion_verificada, altura_montaje_cm, umbral_desborde_cm). */
     public static function calibracion(PDO $db, array $proto): array
     {
-        if (!empty($proto['ubicacion_verificada'])) {
-            return ['modo' => 'real', 'altura_cm' => (float) $proto['altura_montaje_cm'], 'umbral_cm' => (float) $proto['umbral_desborde_cm']];
+        $tipo = (string) ($proto['calibracion_tipo'] ?? (!empty($proto['ubicacion_verificada']) ? 'real' : 'provisional'));
+        if ($tipo === 'real' || $tipo === 'maqueta') {
+            return ['modo' => $tipo, 'altura_cm' => (float) $proto['altura_montaje_cm'], 'umbral_cm' => (float) $proto['umbral_desborde_cm']];
         }
         $st = $db->prepare("select max(distancia_cm) as maximo, count(distancia_cm) as n from public.lecturas
                              where prototipo_id = :i and ts > now() - interval '24 hours'");
@@ -186,7 +190,7 @@ final class SensorEstado
     /** Prototipo activo de la parcela (fila completa) o null. */
     public static function protoDeParcela(PDO $db, int $parcelaId): ?array
     {
-        $st = $db->prepare('select id, codigo, ubicacion_verificada, altura_montaje_cm, umbral_desborde_cm from public.prototipos
+        $st = $db->prepare('select id, codigo, ubicacion_verificada, calibracion_tipo, altura_montaje_cm, umbral_desborde_cm from public.prototipos
                              where parcela_id = :p and activo order by codigo limit 1');
         $st->execute([':p' => $parcelaId]);
         return $st->fetch() ?: null;

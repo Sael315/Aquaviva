@@ -6,6 +6,8 @@ require_once AV_RAIZ . '/backend/utils/i18n.php';
 $pagina = 'dashboard';
 $idParcela = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $idParcela = $idParcela === false || $idParcela === null ? 0 : (int)$idParcela;
+// «Probar mi parcela»: la parcela vive solo en el navegador (localStorage); la ficha la calcula al abrirla (api/probar)
+$prueba = is_string($_GET['prueba'] ?? null) && preg_match('/^l[a-z0-9]{1,20}$/', $_GET['prueba']) ? $_GET['prueba'] : '';
 $titulo = t('parcela.titulo_pagina');
 $bodyClass = 'vista-app';
 $recorrido = [
@@ -17,6 +19,7 @@ $recorrido = [
 $descripcion = t('parcela.rec_para');
 $headExtra = '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
     . '<script defer src="' . e(asset('js/gantt.js')) . '"></script>'
+    . '<script defer src="' . e(asset('js/gestion.js')) . '"></script>'
     . '<script defer src="' . e(asset('js/parcela.js')) . '"></script>';
 
 /** Icono «i» con explicación (glosario). */
@@ -69,7 +72,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .aviso1 > summary:focus-visible { outline:2px solid #A9B67F; outline-offset:2px; border-radius:8px; }
 </style>
 <main id="contenido" class="contenedor pb-24 pt-28 sm:pt-32"
-      x-data="parcelaVista({id: <?= $idParcela ?>, lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>', region: '<?= e($regionParcela) ?>'})">
+      x-data="parcelaVista({id: <?= $idParcela ?>, prueba: '<?= e($prueba) ?>', lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>', region: '<?= e($regionParcela) ?>'})">
   <?php require AV_RAIZ . '/frontend/partials/escenario.php'; ?>
 
   <!-- Estado de carga / error -->
@@ -82,7 +85,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <svg class="mt-1 shrink-0 text-tierra-700" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
       <div>
         <h1 class="font-display text-2xl font-medium"><?= t('parcela.sin_info') ?></h1>
-        <p class="mt-2 max-w-xl leading-relaxed"><?= t('parcela.error_api') ?></p>
+        <p class="mt-2 max-w-xl leading-relaxed" x-text="pruebaFalta ? t('pp.no_en_dispositivo') : t('parcela.error_api')"></p>
         <div class="mt-4 flex flex-wrap gap-3">
           <button type="button" class="btn-pill" @click="cargando = true; cargar()"><?= t('parcela.reintentar') ?></button>
           <a href="<?= e(url('dashboard')) ?>" class="btn-pill btn-pill-claro ring-1 ring-azul-900/30"><?= t('parcela.volver') ?></a>
@@ -99,6 +102,15 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <svg class="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>
         <p class="flex-1"><strong class="font-medium"><?= t('sim.banner') ?></strong> <?= t('sim.banner_t') ?></p>
         <button type="button" class="min-h-[44px] rounded-full px-3 underline underline-offset-4" @click="limpiar()"><?= t('sim.limpiar') ?></button>
+      </div>
+
+      <!-- Parcela de prueba (solo en este dispositivo) / datos de la zona mientras se calculan los propios -->
+      <div x-show="prueba" x-cloak class="mb-4 rounded-2xl border-2 border-dashed border-arena px-5 py-3" role="status">
+        <p><strong class="font-medium"><?= t('pp.rotulo') ?>.</strong> <?= t('pp.ficha_nota') ?></p>
+      </div>
+      <div x-show="d.datos_zona" x-cloak class="mb-4 flex items-start gap-3 rounded-2xl bg-azul-800 px-5 py-3 text-arena" role="status">
+        <svg class="mt-0.5 shrink-0 animate-spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+        <p x-text="d.datos_zona ? t('pp.calculando', {n: d.datos_zona.parcelas.length, km: d.datos_zona.km}) : ''"></p>
       </div>
 
       <!-- 1. RESUMEN EN 5 SEGUNDOS -->
@@ -179,7 +191,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </section>
 
       <!-- ¿Y SI…? (plegado: una idea, un botón principal) -->
-      <section class="tarjeta mt-16 bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:mt-20 sm:p-8" aria-labelledby="sim-t">
+      <section class="tarjeta mt-16 bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:mt-20 sm:p-8" aria-labelledby="sim-t" x-show="!prueba">
         <details class="vermas" :open="hayCambios()">
           <summary><h2 id="sim-t" class="font-display text-2xl font-light sm:text-3xl"><?= t('sim.titulo') ?></h2></summary>
           <p class="mt-2 lectura"><?= t('sim.intro') ?></p>
@@ -553,7 +565,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <p class="mt-2 lectura"><?= t('p2.cal_intro') ?></p>
 
           <?php $ganttClima = false; require AV_RAIZ . '/frontend/partials/gantt.php'; ?>
-          <p class="mt-6"><a class="btn-pill" href="<?= e(url('', ['route' => 'calendario', 'id' => $idParcela])) ?>"><?= t('p2.cal_completo') ?> <span aria-hidden="true">→</span></a></p>
+          <p class="mt-6" x-show="!prueba"><a class="btn-pill" href="<?= e(url('', ['route' => 'calendario', 'id' => $idParcela])) ?>"><?= t('p2.cal_completo') ?> <span aria-hidden="true">→</span></a></p>
         </section>
       </template>
 

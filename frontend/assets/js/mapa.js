@@ -72,10 +72,20 @@
   var MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
   var TEMAS = { 'aquaviva/Humedad': 'humedad', 'aquaviva/Temperatura': 'temperatura', 'aquaviva/Distancia': 'distancia' };
   var RANGO = { humedad: [0, 100], temperatura: [-20, 60], distancia: [2, 400] };
+  function areaHa(anillo) {
+    var lat0 = anillo.reduce(function (s, x) { return s + x[1]; }, 0) / anillo.length * Math.PI / 180, s = 0;
+    for (var i = 0; i < anillo.length - 1; i++) {
+      var x1 = anillo[i][0] * 111320 * Math.cos(lat0), y1 = anillo[i][1] * 110574;
+      var x2 = anillo[i + 1][0] * 111320 * Math.cos(lat0), y2 = anillo[i + 1][1] * 110574;
+      s += x1 * y2 - x2 * y1;
+    }
+    return Math.round(Math.abs(s) / 2 / 100) / 100;
+  }
   function vivoVacio() { return { distancia: null, temperatura: null, humedad: null, sinEco: false, hora: '' }; }
 
   window.mapaVista = function (cfg) {
     var cliente = null, temporizador = null;
+    var gBorrador = null, gLocales = null;   // dibujo de la parcela nueva · parcelas de prueba (solo este navegador)
     var map = null, base = null, baseRef = null, rend = null, overlayAgua = null;
     var gReg = null, gSec = null, gPar = null, gProto = null, gRios = null;
     var marcas = {};   // id parcela -> marker
@@ -91,6 +101,9 @@
       datos: null, parcelas: [], bounds: null, visIds: [],
       // Sensor seleccionado (clic en la gota): propiedades del mapa + bloque «sensor» de api/recomendacion de su parcela
       protoSel: null, sen: null, senCargando: false, senError: false, vivo: vivoVacio(), mqEstado: 'apagado',
+      // Agregar / editar parcela (equipo: se guarda · visitante: «Probar mi parcela», solo en este dispositivo)
+      form: null, dibujo: { on: false, pts: [] }, formError: '', formEstado: '', formRes: null, cultivosLista: [],
+      locales: [], localSel: null, marcando: false, _marcarCb: null, MESES: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 
       /* ---------- ciclo de vida ---------- */
       init: function () {
@@ -105,6 +118,13 @@
         document.addEventListener('fullscreenchange', function () { self.pantalla = document.fullscreenElement === self.$refs.escena; self.refrescar(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.simulada) { self.simulada = false; self.refrescar(); } });
         window.addEventListener('av:escenario', function () { self.cargar(); });
+        window.addEventListener('av:calibrado', function () { self.cargar(); if (self.protoSel) { self.cargarSensor(true); } });
+        window.addEventListener('av:marcar-punto', function (e) {
+          self._marcarCb = e.detail && e.detail.cb; self.marcando = true;
+          if (!self.escritorio) { self.hoja = 'min'; }
+        });
+        if (window.avGestion) { this.locales = window.avGestion.locales.leer(); }
+        if (new URLSearchParams(location.search).get('nueva') === '1') { this.$nextTick(function () { self.abrirForm(null); }); }
         this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); });
       },
 
@@ -156,6 +176,8 @@
         gSec = L.layerGroup().addTo(map);
         gPar = L.layerGroup().addTo(map);
         gProto = L.layerGroup().addTo(map);
+        gLocales = L.layerGroup().addTo(map);
+        gBorrador = L.layerGroup().addTo(map);
         // Renderizador SVG con patrones (trama) para saturado y limitaciones
         rend = L.svg({ pane: 'parcelas' }).addTo(map);
         var defs = '<defs>'
@@ -166,7 +188,15 @@
           + '</defs>';
         if (rend._container) { rend._container.insertAdjacentHTML('afterbegin', defs); }
         map.on('moveend', function () { self.alMover(); });
-        map.on('click', function () { /* clic en vacío: no deselecciona (evita perder el panel en móvil) */ });
+        map.on('click', function (ev) {
+          /* clic en vacío: no deselecciona (evita perder el panel en móvil). Se usa para dibujar o marcar un punto. */
+          if (self.marcando && self._marcarCb) {
+            self._marcarCb(ev.latlng.lat, ev.latlng.lng); self._marcarCb = null; self.marcando = false;
+            if (!self.escritorio) { self.hoja = 'full'; }
+            return;
+          }
+          if (self.dibujo.on) { self.dibujo.pts.push([ev.latlng.lat, ev.latlng.lng]); self.pintarBorrador(); }
+        });
         fetch(cfg.rios).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
           if (j && gRios) {
             L.geoJSON(j, { pane: 'rios', interactive: false, style: { color: '#024B75', weight: 1.5, opacity: .4 } }).addTo(gRios);
@@ -302,6 +332,18 @@
           this.parcelas.forEach(function (p) { self.dibujarParcela(p); });
         }
 
+        // Parcelas de prueba (solo en este navegador): contorno discontinuo y su rótulo
+        gLocales.clearLayers();
+        this.locales.forEach(function (lp) {
+          if (!lp.geojson) { return; }
+          var capa = L.geoJSON({ type: 'Feature', geometry: lp.geojson }, {
+            pane: 'parcelas', style: { color: '#ECE2CC', weight: 3, dashArray: '6 6', fillColor: '#ECE2CC', fillOpacity: 0.18 }
+          });
+          capa.bindTooltip('<strong>' + esc(lp.nombre) + '</strong><br><em>' + esc(t('pp.rotulo')) + '</em>', { sticky: true });
+          capa.on('click', function () { self.verLocal(lp.id); });
+          capa.addTo(gLocales);
+        });
+
         // Prototipos
         d.prototipos.features.forEach(function (f) {
           var pr = f.properties, c = f.geometry.coordinates;
@@ -407,7 +449,9 @@
       },
 
       seleccionar: function (id, centrar) {
+        if (this.dibujo.on || this.marcando) { return; }
         if (this.protoSel) { this.cerrarProto(true); }
+        this.form = null; this.localSel = null;
         this.selId = id;
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
@@ -436,7 +480,8 @@
       /* ---------- sensor (clic en la gota del prototipo) ---------- */
       seleccionarProto: function (pr) {
         var self = this;
-        this.selId = null;
+        if (this.dibujo.on || this.marcando) { return; }
+        this.selId = null; this.form = null; this.localSel = null;
         this.protoSel = pr; this.sen = null; this.senError = false; this.vivo = vivoVacio();
         var cuerpo = document.querySelector('.mp-cuerpo'); if (cuerpo) { cuerpo.scrollTop = 0; }
         this.tab = 'parcela';
@@ -552,6 +597,184 @@
         return id ? (this.parcelas.find(function (p) { return p.id === id; }) || null) : null;
       },
       protoUrl: function () { return cfg.prototipos; },
+
+      /* ---------- agregar / editar parcela ---------- */
+      get esEquipo() { return !!window.AV_EQUIPO; },
+      formVacio: function () {
+        return { id: null, nombre: '', cultivo_actual: '', fecha_siembra: '', previos: ['', '', ''], tiene_riego: false, meses: [],
+          prioridad: 'ingreso', maquinaria: '', mercado: '', geojson: null, punto: null, radio: 100, area: null };
+      },
+      cargarCultivos: function () {
+        var self = this;
+        if (this.cultivosLista.length) { return; }
+        fetch(cfg.reglas, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.cultivos) { return; }
+          var en = window.AV_LANG === 'en';
+          self.cultivosLista = Object.keys(j.cultivos).map(function (k) {
+            var c = j.cultivos[k]; return { slug: k, nombre: (en ? c.nombre_en : c.nombre_es) || k, nuevo: !!c.personalizado };
+          }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+        }).catch(function () { /* sin lista: el campo queda vacío */ });
+      },
+      abrirForm: function (p) {
+        var self = this;
+        if (this.protoSel) { this.cerrarProto(true); }
+        this.selId = null; this.localSel = null; this.formError = ''; this.formRes = null; this.formEstado = '';
+        this.form = this.formVacio();
+        this.tab = 'parcela';
+        if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
+        if (!this.escritorio) { this.hoja = 'full'; }
+        this.cargarCultivos();
+        var cuerpo = document.querySelector('.mp-cuerpo'); if (cuerpo) { cuerpo.scrollTop = 0; }
+        if (p) {
+          // Editar: datos completos de la parcela (api/recomendacion)
+          this.formEstado = 'cargando';
+          fetch(cfg.reco + '&id=' + encodeURIComponent(p.id), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {
+            var q = j && j.parcela ? j.parcela : {};
+            var rot = Array.isArray(q.rotacion_actual) ? q.rotacion_actual.slice() : [];
+            if (rot.length && rot[rot.length - 1] === q.cultivo_actual) { rot.pop(); }
+            var prev = rot.slice(-3); while (prev.length < 3) { prev.push(''); }
+            self.form = Object.assign(self.formVacio(), {
+              id: p.id, nombre: p.nombre, cultivo_actual: q.cultivo_actual || '', fecha_siembra: q.fecha_siembra || '', previos: prev,
+              tiene_riego: !!q.tiene_riego, meses: (q.meses_inundacion || []).map(Number), prioridad: q.prioridad || 'ingreso',
+              maquinaria: q.maquinaria || '', mercado: q.mercado_preferido || '', geojson: p._g, area: p.area_ha
+            });
+            self.formEstado = '';
+          }).catch(function () { self.formEstado = ''; self.formError = t('ges.err_red'); });
+        }
+        this.dibujar();
+      },
+      cerrarForm: function () { this.form = null; this.formRes = null; this.cancelarDibujo(); },
+      empezarDibujo: function () {
+        this.dibujo = { on: true, pts: [] };
+        this.form.punto = null; this.form.geojson = null; this.form.area = null;
+        if (!this.escritorio) { this.hoja = 'min'; }
+        if (map) { map.getContainer().style.cursor = 'crosshair'; }
+        this.pintarBorrador();
+      },
+      deshacerPunto: function () { this.dibujo.pts.pop(); this.pintarBorrador(); },
+      cancelarDibujo: function () {
+        this.dibujo = { on: false, pts: [] };
+        if (map) { map.getContainer().style.cursor = ''; }
+        if (gBorrador) { gBorrador.clearLayers(); }
+      },
+      terminarDibujo: function () {
+        if (this.dibujo.pts.length < 3) { return; }
+        var anillo = this.dibujo.pts.map(function (x) { return [Math.round(x[1] * 1e6) / 1e6, Math.round(x[0] * 1e6) / 1e6]; });
+        anillo.push(anillo[0]);
+        this.form.geojson = { type: 'Polygon', coordinates: [anillo] };
+        this.form.area = areaHa(anillo);
+        this.dibujo = { on: false, pts: [] };
+        if (map) { map.getContainer().style.cursor = ''; }
+        if (!this.escritorio) { this.hoja = 'full'; }
+        this.pintarBorrador();
+      },
+      usarGpsParcela: function () {
+        var self = this;
+        this.formError = ''; this.formEstado = 'gps';
+        window.avGestion.gps(function (la, lo) {
+          self.formEstado = '';
+          self.form.punto = { lat: la, lon: lo }; self.form.geojson = null;
+          self.actualizarRadio();
+          if (map) { map.setView([la, lo], Math.max(map.getZoom(), 15)); }
+        }, function (m) { self.formEstado = ''; self.formError = m; });
+      },
+      actualizarRadio: function () {
+        var r = parseFloat(this.form.radio); if (!(r >= 10 && r <= 1500)) { r = 100; }
+        this.form.radio = r;
+        if (this.form.punto) { this.form.area = Math.round(Math.PI * r * r / 100) / 100; }
+        this.pintarBorrador();
+      },
+      pintarBorrador: function () {
+        if (!gBorrador) { return; }
+        gBorrador.clearLayers();
+        var est = { color: '#ECE2CC', weight: 3, fillColor: '#ECE2CC', fillOpacity: 0.25, pane: 'proto' };
+        if (this.dibujo.on) {
+          var pts = this.dibujo.pts;
+          if (pts.length >= 2) { L.polyline(pts.concat(pts.length >= 3 ? [pts[0]] : []), Object.assign({}, est, { dashArray: '6 6' })).addTo(gBorrador); }
+          pts.forEach(function (x) { L.circleMarker(x, { radius: 6, color: '#113348', weight: 2, fillColor: '#ECE2CC', fillOpacity: 1, pane: 'proto' }).addTo(gBorrador); });
+          return;
+        }
+        if (this.form && this.form.punto) { L.circle([this.form.punto.lat, this.form.punto.lon], Object.assign({ radius: this.form.radio }, est)).addTo(gBorrador); }
+        else if (this.form && this.form.geojson && !this.form.id) { L.geoJSON(this.form.geojson, { style: est, pane: 'proto' }).addTo(gBorrador); }
+      },
+      alternarMes: function (m) {
+        var i = this.form.meses.indexOf(m);
+        if (i >= 0) { this.form.meses.splice(i, 1); } else { this.form.meses.push(m); this.form.meses.sort(function (a, b) { return a - b; }); }
+      },
+      nombreMes: function (m) {
+        return new Date(2026, m - 1, 1).toLocaleDateString(window.AV_LANG === 'en' ? 'en-US' : 'es-DO', { month: 'short' }).replace('.', '');
+      },
+      cuerpoForm: function () {
+        var f = this.form;
+        var c = { nombre: f.nombre, cultivo_actual: f.cultivo_actual, fecha_siembra: f.fecha_siembra,
+          previos: f.previos.filter(function (x) { return x; }), tiene_riego: f.tiene_riego, meses_inundacion: f.meses,
+          prioridad: f.prioridad, maquinaria: f.maquinaria, mercado: f.mercado };
+        if (f.punto) { c.punto = { lat: f.punto.lat, lon: f.punto.lon, radio: f.radio }; } else { c.geojson = f.geojson; }
+        return c;
+      },
+      validarForm: function () {
+        var f = this.form;
+        if (!f.geojson && !f.punto) { return t('pp.err_ubicacion'); }
+        if (String(f.nombre).trim().length < 2) { return t('pp.err_nombre'); }
+        if (f.area !== null && f.area > 500) { return t('pp.err_area'); }
+        return '';
+      },
+      enviarForm: function (modo) {
+        var self = this, err = this.validarForm();
+        this.formError = err; this.formRes = null;
+        if (err) { return; }
+        var cuerpo = this.cuerpoForm();
+        this.formEstado = 'guardando';
+        if (modo === 'guardar') {
+          window.avGestion.enviar('api/gestion', Object.assign({ accion: 'parcela_guardar', id: this.form.id }, cuerpo)).then(function (r) {
+            self.formEstado = '';
+            if (!r.ok) { self.formError = window.avGestion.mensajeError(r); return; }
+            self.formRes = { tipo: 'guardada', id: r.j.id, resumen: r.j.resumen, zona: r.j.datos_zona, sector: r.j.sector, area: r.j.area_ha };
+            self.cancelarDibujo();
+            self.cargar();
+          });
+          return;
+        }
+        window.avGestion.enviar('api/probar', cuerpo).then(function (r) {
+          self.formEstado = '';
+          if (!r.ok) { self.formError = window.avGestion.mensajeError(r); return; }
+          var j = r.j, eh = j.estado_hidrico || {}, rec = j.recomendacion || {};
+          var lp = window.avGestion.locales.poner({
+            id: 'l' + Date.now().toString(36), nombre: cuerpo.nombre, cuerpo: Object.assign({}, cuerpo, { geojson: j.parcela.geojson, punto: undefined }),
+            geojson: j.parcela.geojson, creado: new Date().toISOString(),
+            resumen: { estado: eh.estado, etiqueta: eh.etiqueta, indice: eh.indice, sugerido: rec.nombre_sugerido, sector: j.parcela.sector_nombre, area: j.parcela.area_ha }
+          });
+          self.locales = window.avGestion.locales.leer();
+          self.formRes = { tipo: 'prueba', local: lp, zona: j.datos_zona };
+          self.cancelarDibujo();
+          self.dibujar();
+        });
+      },
+      borrarParcela: function (p) {
+        var self = this;
+        if (!window.confirm(t('pp.borrar_confirmar', { n: p.nombre }))) { return; }
+        window.avGestion.enviar('api/gestion', { accion: 'parcela_borrar', id: p.id }).then(function (r) {
+          if (!r.ok) { window.alert(window.avGestion.mensajeError(r)); return; }
+          self.selId = null; self.cargar(); self.sincUrl();
+        });
+      },
+      verLocal: function (id) {
+        if (this.dibujo.on || this.marcando) { return; }
+        if (this.protoSel) { this.cerrarProto(true); }
+        this.selId = null; this.form = null;
+        this.localSel = window.avGestion.locales.una(id);
+        this.tab = 'parcela';
+        if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }
+      },
+      borrarLocal: function (id) {
+        window.avGestion.locales.quitar(id);
+        this.locales = window.avGestion.locales.leer();
+        if (this.localSel && this.localSel.id === id) { this.localSel = null; }
+        if (this.formRes && this.formRes.local && this.formRes.local.id === id) { this.formRes = null; this.form = null; }
+        this.dibujar();
+      },
+      fichaPruebaUrl: function (id) { return cfg.ficha + (cfg.ficha.indexOf('?') >= 0 ? '&' : '?') + 'prueba=' + encodeURIComponent(id); },
+      etiquetaEstado: function (e) { return e ? t('mapa.estado_' + e) : '—'; },
 
       /* Hoja inferior (móvil): clic en el asa recorre min → med → full → min; arrastre vertical */
       ciclarHoja: function () { this.hoja = this.hoja === 'min' ? 'med' : (this.hoja === 'med' ? 'full' : 'min'); },

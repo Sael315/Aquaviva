@@ -57,7 +57,21 @@ if (isset($_COOKIE[AV_COOKIE_AT]) || isset($_COOKIE[AV_COOKIE_RT])) {
   </script>
   <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
   <?= i18n_js() ?>
-  <script>window.AV_EQUIPO = <?= json_encode($avSesion ? ['correo' => $avSesion['correo']] : null, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.AV_RAIZ = <?= json_encode(url(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;</script>
+  <?php
+  // Nombres de los cultivos agregados por el equipo (tabla cultivos): así todas las vistas los rotulan sin tocar código
+  $avNombresCultivos = [];
+  try {
+      if (in_array($pagina ?? '', ['mapa', 'dashboard', 'calendario', 'rotacion'], true)) {
+          require_once AV_RAIZ . '/backend/config/database.php';
+          foreach (pdo()->query('select slug, nombre, nombre_en from public.cultivos where personalizado')->fetchAll() as $c) {
+              $avNombresCultivos['cultivo.' . $c['slug']] = $lang === 'en' ? ($c['nombre_en'] ?: $c['nombre']) : $c['nombre'];
+          }
+      }
+  } catch (Throwable) {
+      $avNombresCultivos = [];
+  }
+  ?>
+  <script>window.AV_I18N = Object.assign(<?= json_encode((object)$avNombresCultivos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>, window.AV_I18N || {}); window.AV_EQUIPO = <?= json_encode($avSesion ? ['correo' => $avSesion['correo']] : null, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.AV_RAIZ = <?= json_encode(url(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;</script>
 
   <script defer src="<?= e(asset('js/app.js')) ?>"></script>
   <?= $headExtra ?? '' ?>

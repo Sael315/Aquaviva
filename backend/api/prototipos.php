@@ -15,13 +15,16 @@ $min = (int)env('MINUTOS_SIN_CONEXION', '5');
 try {
     $db = pdo();
     $protos = $db->query(
-        'select p.id, p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.altura_montaje_cm, p.umbral_desborde_cm,
+        'select p.id, p.codigo, p.nombre, p.activo, p.ultima_conexion, p.ubicacion_verificada, p.calibracion_tipo, p.altura_montaje_cm, p.umbral_desborde_cm,
                 p.lat, p.lon, pa.id as parcela_id, pa.nombre as parcela, s.nombre as sector
            from public.prototipos p left join public.parcelas pa on pa.id = p.parcela_id left join public.sectores s on s.id = p.sector_id
           order by p.codigo'
     )->fetchAll();
     $st = $db->prepare('select ts, distancia_cm, nivel_agua_cm, temperatura_c, humedad_rel, fuente from public.lecturas
                          where prototipo_id = :id order by ts desc limit 200');
+    $hist = $db->prepare('select c.creado_en, c.tipo, c.altura_cm, c.umbral_cm, c.lat, c.lon, c.desde_lectura, pa.nombre as parcela
+                            from public.calibraciones c left join public.parcelas pa on pa.id = c.parcela_id
+                           where c.prototipo_id = :id order by c.creado_en desc limit 10');
     $lecturas = [];
     foreach ($protos as &$p) {
         $st->execute([':id' => $p['id']]);
@@ -36,8 +39,16 @@ try {
         $p['altura_montaje_cm'] = (float)$p['altura_montaje_cm'];
         $p['umbral_desborde_cm'] = (float)$p['umbral_desborde_cm'];
         // Transparencia: estado del sensor (usado / calibración pendiente / sin eco / sin conexión) y últimas 24 h
-        $p['estado_sensor'] = SensorEstado::deProto($db, ['id' => $p['id'], 'codigo' => $p['codigo'], 'ubicacion_verificada' => $p['ubicacion_verificada'], 'umbral_desborde_cm' => $p['umbral_desborde_cm']]);
-        $p['serie_24h'] = SensorEstado::serie24h($db, ['id' => $p['id'], 'ubicacion_verificada' => $p['ubicacion_verificada']]);
+        $fila = ['id' => $p['id'], 'codigo' => $p['codigo'], 'ubicacion_verificada' => $p['ubicacion_verificada'], 'calibracion_tipo' => $p['calibracion_tipo'],
+                 'altura_montaje_cm' => $p['altura_montaje_cm'], 'umbral_desborde_cm' => $p['umbral_desborde_cm']];
+        $p['estado_sensor'] = SensorEstado::deProto($db, $fila);
+        $p['serie_24h'] = SensorEstado::serie24h($db, $fila);
+        // Historial de calibraciones (fecha, tipo, medidas, parcela; sin el autor)
+        $hist->execute([':id' => $p['id']]);
+        $p['calibraciones'] = array_map(fn($h) => ['fecha' => $h['creado_en'], 'tipo' => $h['tipo'],
+            'altura_cm' => $h['altura_cm'] !== null ? (float)$h['altura_cm'] : null, 'umbral_cm' => $h['umbral_cm'] !== null ? (float)$h['umbral_cm'] : null,
+            'lat' => $h['lat'] !== null ? (float)$h['lat'] : null, 'lon' => $h['lon'] !== null ? (float)$h['lon'] : null,
+            'desde_lectura' => (bool)$h['desde_lectura'], 'parcela' => $h['parcela']], $hist->fetchAll());
         unset($p['id']);
     }
     unset($p);

@@ -291,7 +291,7 @@ final class RotacionService
         $sNivel = $sensor ? self::num($sensor['nivel_agua_cm'] ?? null) : null;
         $sUmbral = $sensor ? self::num($sensor['umbral_desborde_cm'] ?? null) : null;
         $sOk = $sNivel !== null && $sUmbral !== null && $sUmbral > 0;
-        $sProvisional = $sOk && ($sensor['calibracion'] ?? '') === 'provisional';
+        $sProvisional = $sOk && in_array($sensor['calibracion'] ?? '', ['provisional', 'maqueta'], true);   // maqueta: medidas puestas a mano, sin sitio real
         $sVerif = $sOk && (!empty($sensor['ubicacion_verificada']) || $sProvisional);
         $SP = $R['sensor_prototipo'] ?? ['subida_rapida_cm_h' => 10, 'provisional_cuenta_confianza' => false];
         $sSubida = $sensor ? self::num($sensor['subida_cm_h'] ?? null) : null;
@@ -366,10 +366,10 @@ final class RotacionService
                 'fuente' => $t('fuente_sensor'), 'fecha' => (string) ($sensor['ts'] ?? ''), 'tipo' => $t('tipo_prototipo'),
                 'enlace' => null, 'raw' => ['v' => round($sNivel, 1), 'u' => round($sUmbral, 1)],
                 'nota' => $sVerif
-                    ? trim(($sProvisional ? $t('nota_sensor_provisional') . ' ' : '') . ($sSupera ? $t('nota_sensor_supera') . ' ' : '')
+                    ? trim(($sProvisional ? $t(($sensor['calibracion'] ?? '') === 'maqueta' ? 'nota_sensor_maqueta' : 'nota_sensor_provisional') . ' ' : '') . ($sSupera ? $t('nota_sensor_supera') . ' ' : '')
                         . ($sSubidaRapida ? $t('nota_sensor_subida') : '')) ?: null
                     : $t('nota_sensor_no_verificado'),
-                'calibracion' => $sProvisional ? 'provisional' : ($sVerif ? 'real' : null),
+                'calibracion' => $sProvisional ? (string) $sensor['calibracion'] : ($sVerif ? 'real' : null),
             ];
             if ($sVerif) {
                 $cobertura += $W['sensor'];
@@ -563,7 +563,7 @@ final class RotacionService
             'sensor_supera_umbral' => $sSupera,
             'sensor_subida_rapida' => $sSubidaRapida,
             'sensor_subida_cm_h' => $sSubida,
-            'sensor_calibracion' => $sProvisional ? 'provisional' : ($sVerif ? 'real' : null),
+            'sensor_calibracion' => $sProvisional ? (string) $sensor['calibracion'] : ($sVerif ? 'real' : null),
             'lluvia_extrema' => $lExtrema,
             'alerta_encharcamiento' => ($dswxN !== null && !$arrozRiego && !$perenneDswx && $dswxN >= (int) $R['dswx']['recurrente_min'])
                 ? $t('alerta_recurrente', ['n' => $dswxN, 'm' => $dswxM]) : null,

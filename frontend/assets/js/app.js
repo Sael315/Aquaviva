@@ -50,6 +50,7 @@
       var c = s.calibracion || {};
       if (c.modo === 'provisional') return window.t('sen.calib_prov', { a: c.altura_cm, u: c.umbral_cm });
       if (c.modo === 'real') return window.t('sen.calib_real', { a: c.altura_cm, u: c.umbral_cm });
+      if (c.modo === 'maqueta') return window.t('sen.calib_maqueta', { a: c.altura_cm, u: c.umbral_cm });
       return '';
     },
     lectura: function (l) {

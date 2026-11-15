@@ -11,6 +11,7 @@ $titulo = t('proto.titulo');
 $descripcion = t('proto.descripcion');
 $headExtra = '<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>'
     . '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
+    . '<script defer src="' . e(asset('js/gestion.js')) . '"></script>'
     . '<script defer src="' . e(asset('js/prototipos.js')) . '"></script>';
 
 $cfg = ['lang' => av_lang(), 'api' => url('api/prototipos', ['lang' => av_lang()]), 'ficha' => url('parcela')];
@@ -133,6 +134,15 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <div class="mt-4" x-show="p.estado_sensor">
             <?php $sensorExpr = 'p.estado_sensor'; $serieExpr = 'p.serie_24h'; $canvasId = "'sen-graf-' + p.codigo"; $compacto = false;
             require AV_RAIZ . '/frontend/partials/sensor_estado.php'; ?>
+          </div>
+
+          <!-- Calibración: tipo, medidas, historial y formulario (equipo) -->
+          <div class="mt-6 border-t border-azul-900/15 pt-4" :id="'cal-' + p.codigo">
+            <h3 class="font-display text-lg font-medium"><?= t('cal.titulo') ?></h3>
+            <p class="mt-1 text-sm" x-text="avCal.tipo(p.calibracion_tipo) + (p.calibracion_tipo !== 'provisional' ? ' · ' + t('cal.medidas', {a: p.altura_montaje_cm, u: p.umbral_desborde_cm}) : '')"></p>
+            <?php $calExpr = "{codigo: p.codigo, tipo: p.calibracion_tipo, altura: p.calibracion_tipo !== 'provisional' ? p.altura_montaje_cm : '', umbral: p.calibracion_tipo !== 'provisional' ? p.umbral_desborde_cm : '', lat: p.lat, lon: p.lon, parcela: p.parcela_id, distancia: ultima(p) ? ultima(p).distancia_cm : null}";
+            $histExpr = 'p.calibraciones'; $calMapa = false;
+            require AV_RAIZ . '/frontend/partials/calibrar.php'; ?>
           </div>
 
           <!-- Última lectura guardada -->

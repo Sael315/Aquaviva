@@ -15,6 +15,7 @@ $descripcion = t('mapa.descripcion');
 $headExtra = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">'
     . '<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>'
     . '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
+    . '<script defer src="' . e(asset('js/gestion.js')) . '"></script>'
     . '<script defer src="' . e(asset('js/mapa.js')) . '"></script>';
 
 $cfg = [
@@ -168,6 +169,14 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-asa span { width:44px; height:5px; border-radius:999px; background:rgba(236,226,204,.55); }
   .mp-card { border-radius:24px; background:#F6F1E4; color:#113348; padding:16px; }
   .mp-dato { padding:12px 14px; border-radius:20px; }
+  .mp-dibujo { position:absolute; left:50%; bottom:88px; transform:translateX(-50%); z-index:700; width:min(92vw, 440px); padding:14px 16px; border-radius:24px;
+    background:rgba(17,51,72,.92); color:#ECE2CC; border:1px solid rgba(236,226,204,.35); box-shadow:0 10px 30px -8px rgba(0,0,0,.5); }
+  .mp-tog-fuerte:not(:disabled) { background:#ECE2CC; color:#113348; border-color:#ECE2CC; }
+  .mp-tog:disabled { opacity:.5; cursor:not-allowed; }
+  .mp-mes { justify-content:center; padding:0 6px; text-transform:capitalize; }
+  .mp-rotulo { display:inline-block; padding:2px 10px; border-radius:999px; border:1.5px dashed currentColor; font-size:.8125rem; font-weight:600; }
+  .mp-form .mp-card .pill-toggle { justify-content:center; }
+  @media (max-width:1199px) { .mp-dibujo { top:150px; bottom:auto; } }
   .mp-vivo { display:inline-flex; align-items:center; gap:.4rem; min-height:36px; padding:4px 12px; border-radius:999px; border:1.5px solid #ECE2CC; font-weight:600; font-size:.875rem; }
   .mp-vivo-punto { width:8px; height:8px; border-radius:50%; background:#ECE2CC; }
   .m-gota-sel { transform:scale(1.3); transform-origin:50% 95%; filter:drop-shadow(0 0 0 #113348) drop-shadow(0 4px 8px rgba(17,51,72,.6)); }
@@ -255,6 +264,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <?php endforeach; ?>
           </div>
           <div class="mp-glass">
+            <button type="button" class="mp-tog mp-agregar" @click="abrirForm(null)" :aria-pressed="!!form && !form.id">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= t('pp.agregar') ?></button>
+          </div>
+          <div class="mp-glass">
             <button type="button" class="mp-ico" x-show="escritorio" :aria-pressed="panelAbierto" @click="plegarPanel()" aria-label="<?= e(t('mapa.panel_alternar')) ?>" title="<?= e(t('mapa.panel_alternar')) ?>">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
             <button type="button" class="mp-ico" :aria-pressed="pantalla || simulada" @click="alternarPantalla()" :aria-label="(pantalla || simulada) ? '<?= e(t('mapa.pantalla_salir')) ?>' : '<?= e(t('mapa.pantalla')) ?>'" :title="(pantalla || simulada) ? '<?= e(t('mapa.pantalla_salir')) ?>' : '<?= e(t('mapa.pantalla')) ?>'">
@@ -271,6 +284,17 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" :class="abierta ? '' : 'rotate-180'"><path d="M6 15l6-6 6 6"/></svg>
         </button>
         <div x-show="abierta" x-cloak class="max-h-[40dvh] overflow-y-auto px-4 pb-4"><?= $leyenda ?></div>
+      </div>
+
+      <!-- Dibujo de la parcela / marcar un punto -->
+      <div class="mp-dibujo" x-show="dibujo.on || marcando" x-cloak role="status" aria-live="polite">
+        <p class="text-sm font-medium" x-text="marcando ? t('cal.marcar_aviso') : t('pp.dibujo_aviso', {n: dibujo.pts.length})"></p>
+        <div class="mt-2 flex flex-wrap gap-2" x-show="dibujo.on">
+          <button type="button" class="mp-tog" @click="deshacerPunto()" :disabled="!dibujo.pts.length"><?= t('pp.deshacer') ?></button>
+          <button type="button" class="mp-tog" @click="cancelarDibujo()"><?= t('pp.cancelar') ?></button>
+          <button type="button" class="mp-tog mp-tog-fuerte" @click="terminarDibujo()" :disabled="dibujo.pts.length < 3"><?= t('pp.listo') ?></button>
+        </div>
+        <div class="mt-2" x-show="marcando"><button type="button" class="mp-tog" @click="marcando = false; _marcarCb = null"><?= t('pp.cancelar') ?></button></div>
       </div>
 
       <!-- Aviso único -->
@@ -306,13 +330,132 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <div class="mp-cuerpo">
         <!-- PARCELA -->
         <div id="pan-parcela" role="tabpanel" aria-labelledby="tab-parcela" x-show="tab === 'parcela'">
-          <div x-show="!protoSel && !sel && !(cultivo && capa === 'cultivos')">
+          <div x-show="!form && !localSel && !protoSel && !sel && !(cultivo && capa === 'cultivos')">
             <h2 class="font-display text-xl font-medium"><?= t('mapa.panel_vacio_t') ?></h2>
             <p class="mt-2 text-base leading-normal"><?= t('mapa.panel_vacio') ?></p>
+            <button type="button" class="btn-pill btn-pill-claro mt-6 w-full" @click="abrirForm(null)"><?= t('pp.agregar') ?></button>
+            <p class="mt-2 text-sm" x-text="esEquipo ? t('pp.agregar_nota_equipo') : t('pp.agregar_nota_visitante')"></p>
           </div>
 
+          <!-- AGREGAR / EDITAR PARCELA -->
+          <template x-if="form">
+            <div class="mp-form">
+              <div class="flex items-start justify-between gap-3">
+                <h2 class="font-display text-2xl font-medium" x-text="form.id ? t('pp.editar_t') : (esEquipo ? t('pp.agregar') : t('pp.probar_t'))"></h2>
+                <button type="button" class="mp-ico flex-none" @click="cerrarForm()" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <p class="mt-2 text-sm" x-show="!esEquipo" x-text="t('pp.rotulo_largo')"></p>
+              <p class="mt-2 text-sm" x-show="formEstado === 'cargando'"><?= t('mapa.sen_cargando') ?></p>
+
+              <!-- Resultado -->
+              <template x-if="formRes">
+                <div class="mp-card mt-4 text-base leading-normal" role="status">
+                  <p class="font-medium" x-text="formRes.tipo === 'guardada' ? t('pp.ok_guardada') : t('pp.ok_prueba')"></p>
+                  <template x-if="formRes.tipo === 'guardada' && formRes.resumen">
+                    <p class="mt-2 text-sm" x-text="t('pp.resumen', {e: formRes.resumen.etiqueta || '—', i: formRes.resumen.indice, c: formRes.resumen.sugerido || '—'})"></p>
+                  </template>
+                  <template x-if="formRes.tipo === 'prueba'">
+                    <p class="mt-2 text-sm" x-text="t('pp.resumen', {e: formRes.local.resumen.etiqueta || '—', i: formRes.local.resumen.indice, c: formRes.local.resumen.sugerido || '—'})"></p>
+                  </template>
+                  <p class="mt-2 text-sm" x-show="formRes.zona" x-text="formRes.zona ? t('pp.calculando', {n: formRes.zona.parcelas.length, km: formRes.zona.km}) : ''"></p>
+                  <a class="btn-pill mt-4 w-full" :href="formRes.tipo === 'guardada' ? fichaUrl(formRes.id) : fichaPruebaUrl(formRes.local.id)" x-text="t('pp.ver_analisis')"></a>
+                </div>
+              </template>
+
+              <form x-show="!formRes && formEstado !== 'cargando'" class="mt-4 grid gap-5" @submit.prevent="enviarForm(esEquipo ? 'guardar' : 'probar')" novalidate>
+                <!-- Ubicación -->
+                <fieldset class="mp-card">
+                  <legend class="sr-only"><?= t('pp.ubicacion') ?></legend>
+                  <p class="font-medium"><?= t('pp.ubicacion') ?></p>
+                  <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button type="button" class="pill-toggle sobre-arena" :aria-pressed="dibujo.on || (!!form.geojson && !form.punto)" @click="empezarDibujo()"><?= t('pp.dibujar') ?></button>
+                    <button type="button" class="pill-toggle sobre-arena" :aria-pressed="!!form.punto" @click="usarGpsParcela()"><?= t('pp.gps') ?></button>
+                  </div>
+                  <label class="mt-3 grid gap-1 text-sm font-medium" x-show="form.punto"><?= t('pp.radio') ?>
+                    <input class="campo text-base" type="number" min="10" max="1500" step="10" x-model.number="form.radio" @change="actualizarRadio()"></label>
+                  <p class="mt-2 text-sm" x-show="formEstado === 'gps'"><?= t('ges.gps_buscando') ?></p>
+                  <p class="mt-3 text-sm" x-show="form.area !== null" x-text="t('pp.area', {a: form.area})"></p>
+                  <p class="mt-1 text-sm"><?= t('pp.sector_auto') ?></p>
+                </fieldset>
+
+                <label class="grid gap-1 text-sm font-medium"><?= t('pp.nombre') ?>
+                  <input class="campo text-base" type="text" maxlength="80" required x-model="form.nombre" autocomplete="off"></label>
+                <label class="grid gap-1 text-sm font-medium"><?= t('pp.cultivo_actual') ?>
+                  <select class="campo text-base" x-model="form.cultivo_actual">
+                    <option value=""><?= t('pp.sin_cultivo') ?></option>
+                    <template x-for="c in cultivosLista" :key="c.slug"><option :value="c.slug" :selected="c.slug === form.cultivo_actual" x-text="c.nombre + (c.nuevo ? ' (' + t('pp.cultivo_nuevo') + ')' : '')"></option></template>
+                  </select></label>
+                <label class="grid gap-1 text-sm font-medium"><?= t('pp.fecha_siembra') ?>
+                  <input class="campo text-base" type="date" x-model="form.fecha_siembra"></label>
+                <fieldset>
+                  <legend class="text-sm font-medium"><?= t('pp.previos') ?></legend>
+                  <div class="mt-1 grid gap-2 sm:grid-cols-3">
+                    <template x-for="(v, i) in form.previos" :key="i">
+                      <select class="campo text-base" x-model="form.previos[i]" :aria-label="t('pp.ciclo_n', {n: i + 1})">
+                        <option value="" x-text="t('pp.ciclo_n', {n: i + 1})"></option>
+                        <template x-for="c in cultivosLista" :key="c.slug"><option :value="c.slug" :selected="c.slug === form.previos[i]" x-text="c.nombre"></option></template>
+                      </select>
+                    </template>
+                  </div>
+                  <p class="mt-1 text-sm"><?= t('pp.previos_nota') ?></p>
+                </fieldset>
+                <div>
+                  <p class="text-sm font-medium"><?= t('pp.riego') ?></p>
+                  <div class="segmented mt-2 flex gap-2" role="group" aria-label="<?= e(t('pp.riego')) ?>">
+                    <button type="button" class="mp-tog" :aria-pressed="form.tiene_riego" @click="form.tiene_riego = true"><?= $ck ?><?= t('pp.si') ?></button>
+                    <button type="button" class="mp-tog" :aria-pressed="!form.tiene_riego" @click="form.tiene_riego = false"><?= $ck ?><?= t('pp.no') ?></button>
+                  </div>
+                </div>
+                <fieldset>
+                  <legend class="text-sm font-medium"><?= t('pp.meses') ?></legend>
+                  <div class="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
+                    <template x-for="m in MESES" :key="m">
+                      <button type="button" class="mp-tog mp-mes" :aria-pressed="form.meses.indexOf(m) >= 0" @click="alternarMes(m)" x-text="nombreMes(m)"></button>
+                    </template>
+                  </div>
+                </fieldset>
+                <div>
+                  <p class="text-sm font-medium"><?= t('pp.prioridad') ?></p>
+                  <div class="segmented mt-2 flex flex-wrap gap-2" role="group" aria-label="<?= e(t('pp.prioridad')) ?>">
+                    <?php foreach (['ingreso', 'suelo', 'agua'] as $pr): ?>
+                      <button type="button" class="mp-tog" :aria-pressed="form.prioridad === '<?= $pr ?>'" @click="form.prioridad = '<?= $pr ?>'"><?= $ck ?><?= t('pp.prio_' . $pr) ?></button>
+                    <?php endforeach; ?>
+                  </div>
+                </div>
+                <label class="grid gap-1 text-sm font-medium"><?= t('pp.maquinaria') ?>
+                  <input class="campo text-base" type="text" maxlength="120" x-model="form.maquinaria" :placeholder="t('pp.maquinaria_ej')"></label>
+                <label class="grid gap-1 text-sm font-medium"><?= t('pp.mercado') ?>
+                  <input class="campo text-base" type="text" maxlength="120" x-model="form.mercado" :placeholder="t('pp.mercado_ej')"></label>
+
+                <p class="rounded-2xl bg-tierra-700 px-4 py-3 text-sm text-arena" x-show="formError" x-text="formError" role="alert"></p>
+                <button type="submit" class="btn-pill btn-pill-claro w-full" :disabled="formEstado === 'guardando'"
+                        x-text="formEstado === 'guardando' ? t('pp.calculando_corto') : (esEquipo ? (form.id ? t('pp.guardar_cambios') : t('pp.guardar')) : t('pp.probar'))"></button>
+                <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" x-show="esEquipo && !form.id" @click="enviarForm('probar')"><?= t('pp.solo_probar') ?></button>
+                <p class="text-sm" x-show="!esEquipo"><a class="underline underline-offset-4" :href="'<?= e(url('login', ['sig' => 'mapa'])) ?>'"><?= t('pp.login_guardar') ?></a></p>
+              </form>
+            </div>
+          </template>
+
+          <!-- PARCELA DE PRUEBA (solo en este dispositivo) -->
+          <template x-if="localSel && !form">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <span class="mp-rotulo"><?= t('pp.rotulo') ?></span>
+                <button type="button" class="mp-ico flex-none" @click="localSel = null" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <h2 class="mt-3 font-display text-2xl font-medium" x-text="localSel.nombre"></h2>
+              <p class="mt-1 text-sm" x-text="(localSel.resumen.sector || '') + ' · ' + localSel.resumen.area + ' ha'"></p>
+              <p class="mt-4 text-base" x-text="t('pp.resumen', {e: localSel.resumen.etiqueta || '—', i: localSel.resumen.indice, c: localSel.resumen.sugerido || '—'})"></p>
+              <p class="mt-2 text-sm" x-text="t('pp.calculado', {f: senHora(localSel.creado)})"></p>
+              <a class="btn-pill btn-pill-claro mt-6 w-full" :href="fichaPruebaUrl(localSel.id)"><?= t('pp.ver_analisis') ?> <span aria-hidden="true">→</span></a>
+              <button type="button" class="mt-3 inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="borrarLocal(localSel.id)"><?= t('pp.borrar_local') ?></button>
+            </div>
+          </template>
+
           <!-- SENSOR del prototipo (clic en la gota) -->
-          <template x-if="protoSel">
+          <template x-if="protoSel && !form">
             <div class="mp-sen">
               <div class="flex items-start justify-between gap-3">
                 <p class="text-sm" x-text="protoSel.nombre"></p>
@@ -384,6 +527,13 @@ require AV_RAIZ . '/frontend/partials/header.php';
                     <p class="mt-2 text-sm" x-text="t('mapa.sen_cal_nota_' + (sen.calibracion ? sen.calibracion.modo : 'sin_datos'))"></p>
                   </div>
 
+                  <!-- Calibrar (equipo) -->
+                  <div class="mp-card mt-2 text-base leading-normal">
+                    <?php $calExpr = "{codigo: protoSel.codigo, tipo: protoSel.calibracion_tipo || 'provisional', altura: sen.calibracion && sen.calibracion.modo !== 'provisional' ? sen.calibracion.altura_cm : '', umbral: sen.calibracion && sen.calibracion.modo !== 'provisional' ? sen.calibracion.umbral_cm : '', lat: protoSel._lat, lon: protoSel._lng, parcela: protoSel.parcela_id, distancia: sen.ultima ? sen.ultima.distancia_cm : null}";
+                    $histExpr = ''; $calMapa = true;
+                    require AV_RAIZ . '/frontend/partials/calibrar.php'; ?>
+                  </div>
+
                   <!-- 6. Últimas 24 h -->
                   <h3 class="mt-6 text-sm font-medium uppercase tracking-wide" x-show="(sen.serie_24h || []).length"><?= t('sen.grafica_t') ?></h3>
                   <div class="mp-card mt-2" x-show="(sen.serie_24h || []).length">
@@ -414,10 +564,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
             </div>
           </template>
 
-          <template x-if="sel">
+          <template x-if="sel && !form">
             <div>
               <div class="flex items-start justify-between gap-3">
-                <p class="text-sm" x-text="sel.sector_nombre + ' · ' + sel.region_nombre"></p>
+                <p class="text-sm"><span class="mp-rotulo mr-2" x-text="sel.es_demo ? t('pp.rot_ejemplo') : t('pp.rot_equipo')"></span><span x-text="sel.sector_nombre + ' · ' + sel.region_nombre"></span></p>
                 <button type="button" class="mp-ico flex-none" @click="cerrarSel()" aria-label="<?= e(t('mapa.cerrar')) ?>">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
               </div>
@@ -448,6 +598,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
               <p class="mt-4 text-sm"><?= t('mapa.cultivo_actual') ?>: <strong class="font-medium" x-text="nombreCultivo(sel.cultivo_actual)"></strong> · <span x-text="sel.area_ha + ' ha'"></span></p>
 
               <a :href="fichaUrl(sel.id)" class="btn-pill btn-pill-claro mt-6 w-full"><?= t('mapa.ver_ficha') ?> <span aria-hidden="true">→</span></a>
+              <div class="mt-3 flex flex-wrap gap-x-6" x-show="esEquipo && !sel.es_demo">
+                <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="abrirForm(sel)"><?= t('pp.editar') ?></button>
+                <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="borrarParcela(sel)"><?= t('pp.borrar') ?></button>
+              </div>
             </div>
           </template>
 
@@ -501,6 +655,18 @@ require AV_RAIZ . '/frontend/partials/header.php';
 
         <!-- LISTA (alternativa accesible al mapa) -->
         <div id="pan-lista" role="tabpanel" aria-labelledby="tab-lista" x-show="tab === 'lista'" x-cloak>
+          <template x-if="locales.length">
+            <div class="mb-6">
+              <p class="text-sm font-medium"><?= t('pp.mis_pruebas') ?></p>
+              <ul class="mt-2 grid gap-2">
+                <template x-for="lp in locales" :key="lp.id">
+                  <li class="mp-fila"><button type="button" class="mp-fila-b" @click="verLocal(lp.id)">
+                    <span class="min-w-0 flex-1"><span class="block text-base leading-snug" x-text="lp.nombre"></span>
+                    <span class="block text-sm opacity-90" x-text="t('pp.rotulo')"></span></span></button></li>
+                </template>
+              </ul>
+            </div>
+          </template>
           <p class="text-sm leading-normal"><?= t('mapa.lista_d') ?></p>
           <ul class="mt-3 grid gap-2">
             <template x-for="p in parcelasLista" :key="p.id">
