@@ -50,8 +50,14 @@ final class GeminiService
         }
         $modelos = array_values(array_unique(array_filter([trim((string)env('GEMINI_MODEL', '')) ?: 'gemini-3.8-flash', self::MODELO_RESPALDO])));
         $error = 'desconocido';
+        $t0 = microtime(true);
         foreach ($modelos as $i => $modelo) {
-            [$sal, $error] = self::llamar($clave, $modelo, $entrada, $idioma, $i === 0 ? 10 : 30);
+            // Presupuesto total < maxDuration de Vercel (60 s), contando el arranque y el motor.
+            $resta = (int)floor(45 - (microtime(true) - $t0));
+            if ($resta < 6) {
+                break;
+            }
+            [$sal, $error] = self::llamar($clave, $modelo, $entrada, $idioma, $i === 0 ? min(10, $resta) : min(30, $resta));
             if ($sal !== null) {
                 $sal = self::asegurar($sal, $analisis, $idioma);
                 if ($db) {
