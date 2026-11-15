@@ -315,5 +315,17 @@
  "mod.ocultar": "Hide",
  "mod.mostrar": "Show again",
  "mod.fotos_retiradas": "{n} photos withdrawn from the public.",
- "mod.enlace": "Report moderation"
+ "mod.enlace": "Report moderation",
+ "pap.h": "Trash and demo data",
+ "pap.intro": "Deleted items stay here for 30 days and can be restored.",
+ "pap.n": "In the trash: {n}",
+ "pap.t_parcela": "plot",
+ "pap.t_cultivo": "crop",
+ "pap.caduca": "deleted on {f}",
+ "pap.restaurar": "Restore",
+ "pap.restaurado": "“{n}” restored.",
+ "pap.demo": "Restore demo data",
+ "pap.demo_nota": "Puts back the 9 example plots, the base crops and the calibration as they were. Anything added goes to the trash.",
+ "pap.demo_confirmar": "Restore the demo data? Added plots and crops will go to the trash (30 days).",
+ "pap.demo_ok": "Demo data restored."
 }

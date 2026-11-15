@@ -7,7 +7,7 @@ $pagina = 'dashboard';
 $bodyClass = 'vista-app';
 $titulo = t('dash.titulo_pagina');
 $descripcion = t('dash.sub');
-$headExtra = '<script defer src="' . e(asset('js/dashboard.js')) . '"></script>'
+$headExtra = '<script defer src="' . e(asset('js/gestion.js')) . '"></script><script defer src="' . e(asset('js/dashboard.js')) . '"></script>'
     . '<style>'
     . '.dchip{display:inline-flex;align-items:center;gap:.375rem;min-height:32px;padding:4px 12px;border-radius:999px;font-size:.875rem;line-height:1.25;border:1.5px solid transparent;color:#ECE2CC}'
     . '.dchip-seco{background:#6B4C37}.dchip-optimo{background:#4F5936}.dchip-humedo{background:#024B75}'
@@ -228,6 +228,38 @@ require AV_RAIZ . '/frontend/partials/header.php';
           </table>
         </div>
         <p class="mt-4 text-base"><a class="enlace inline-flex min-h-[44px] items-center" href="<?= e(url('fuentes')) ?>"><?= t('dash.f.ver') ?></a></p>
+      </section>
+
+      <!-- Papelera (30 días) y restaurar la demo -->
+      <section class="mt-16" aria-labelledby="dash-pap" x-data="{
+          lista: [], msg: '', err: '', ocupado: false,
+          init() { this.cargarP(); },
+          cargarP() { avGestion.enviar('api/gestion', { accion: 'papelera_lista' }).then(r => { if (r.ok) { this.lista = r.j.papelera || []; } }); },
+          restaurar(x) { this.err = ''; avGestion.enviar('api/gestion', { accion: 'papelera_restaurar', id: x.id }).then(r => {
+            if (!r.ok) { this.err = avGestion.mensajeError(r); return; } this.msg = t('pap.restaurado', { n: x.nombre }); this.cargarP(); reintentar(); }); },
+          demo() {
+            if (!window.confirm(t('pap.demo_confirmar'))) { return; }
+            this.ocupado = true; this.err = '';
+            avGestion.enviar('api/gestion', { accion: 'restaurar_demo' }).then(r => { this.ocupado = false;
+              if (!r.ok) { this.err = avGestion.mensajeError(r); return; } this.msg = t('pap.demo_ok'); this.cargarP(); reintentar(); });
+          } }">
+        <h2 id="dash-pap" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('pap.h') ?></h2>
+        <p class="mt-2 max-w-[65ch] text-base leading-normal"><?= t('pap.intro') ?></p>
+        <p class="mt-4 rounded-2xl bg-oliva-700 px-4 py-3 text-sm text-arena" x-show="msg" x-text="msg" role="status"></p>
+        <p class="mt-4 rounded-2xl bg-tierra-700 px-4 py-3 text-sm text-arena" x-show="err" x-text="err" role="alert"></p>
+        <div class="tarjeta mt-6 bg-arena-50 p-6">
+          <p class="font-medium" x-text="t('pap.n', { n: lista.length })"></p>
+          <ul class="mt-2 divide-y divide-azul-900/15">
+            <template x-for="x in lista" :key="x.id">
+              <li class="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span><span class="font-medium" x-text="x.nombre"></span> <span class="text-sm" x-text="'· ' + t('pap.t_' + x.tipo) + ' · ' + t('pap.caduca', { f: String(x.caduca).slice(0, 10) })"></span></span>
+                <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="restaurar(x)"><?= t('pap.restaurar') ?></button>
+              </li>
+            </template>
+          </ul>
+          <button type="button" class="btn-pill mt-6" :disabled="ocupado" @click="demo()" x-text="ocupado ? t('ges.guardando') : t('pap.demo')"></button>
+          <p class="mt-2 text-sm"><?= t('pap.demo_nota') ?></p>
+        </div>
       </section>
 
       <p class="mt-12 max-w-[65ch] text-sm leading-normal text-arena/90"><?= t('dash.nosustituye') ?></p>

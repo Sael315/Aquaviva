@@ -315,5 +315,17 @@
  "mod.ocultar": "Ocultar",
  "mod.mostrar": "Volver a mostrar",
  "mod.fotos_retiradas": "{n} fotos retiradas del público.",
- "mod.enlace": "Moderación de reportes"
+ "mod.enlace": "Moderación de reportes",
+ "pap.h": "Papelera y datos de demo",
+ "pap.intro": "Lo que se borra queda aquí 30 días y se puede restaurar.",
+ "pap.n": "En la papelera: {n}",
+ "pap.t_parcela": "parcela",
+ "pap.t_cultivo": "cultivo",
+ "pap.caduca": "se borra el {f}",
+ "pap.restaurar": "Restaurar",
+ "pap.restaurado": "«{n}» restaurado.",
+ "pap.demo": "Restaurar datos de demo",
+ "pap.demo_nota": "Deja las 9 parcelas de ejemplo, los cultivos base y la calibración como estaban. Lo agregado va a la papelera.",
+ "pap.demo_confirmar": "¿Restaurar los datos de demo? Las parcelas y cultivos agregados irán a la papelera (30 días).",
+ "pap.demo_ok": "Datos de demo restaurados."
 }

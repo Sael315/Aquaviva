@@ -120,12 +120,10 @@ $vistas = [
     'alerta'     => 'frontend/views/alerta.php',
     'asociacion' => 'frontend/views/asociacion.php',
     'prototipos' => 'frontend/views/prototipos.php',
-    'moderacion' => 'frontend/views/moderacion.php',   // solo equipo; sin sesión, mensaje neutro
+    'moderacion' => 'frontend/views/moderacion.php',
     'fuentes'    => 'frontend/views/fuentes.php',
     'sobre'      => 'paginas_externas/sobre.php',
     'contacto'   => 'paginas_externas/contacto.php',
-    'login'      => 'login.php',
-    'registro'   => 'registro.php',
     'recuperar'  => 'recuperar.php',
 ];
 

@@ -494,7 +494,6 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <button type="button" class="mp-ico flex-none" @click="cerrarForm()" aria-label="<?= e(t('mapa.cerrar')) ?>">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
               </div>
-              <p class="mt-2 text-sm" x-show="!esEquipo" x-text="t('pp.rotulo_largo')"></p>
               <p class="mt-2 text-sm" x-show="formEstado === 'cargando'"><?= t('mapa.sen_cargando') ?></p>
 
               <!-- Resultado -->
@@ -580,7 +579,6 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <p class="rounded-2xl bg-tierra-700 px-4 py-3 text-sm text-arena" x-show="formError" x-text="formError" role="alert"></p>
                 <button type="submit" class="btn-pill btn-pill-claro w-full" :disabled="formEstado === 'guardando'"
                         x-text="formEstado === 'guardando' ? t('pp.calculando_corto') : (esEquipo ? (form.id ? t('pp.guardar_cambios') : t('pp.guardar')) : t('pp.probar'))"></button>
-                <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" x-show="esEquipo && !form.id" @click="enviarForm('probar')"><?= t('pp.solo_probar') ?></button>
               </form>
             </div>
           </template>
@@ -808,7 +806,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
               </template>
 
               <a :href="fichaUrl(sel.id)" class="btn-pill btn-pill-claro mt-6 w-full"><?= t('mapa.ver_ficha') ?> <span aria-hidden="true">→</span></a>
-              <div class="mt-3 flex flex-wrap gap-x-6" x-show="esEquipo && !sel.es_demo">
+              <div class="mt-3 flex flex-wrap gap-x-6">
                 <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="abrirForm(sel)"><?= t('pp.editar') ?></button>
                 <button type="button" class="inline-flex min-h-[44px] items-center text-base font-medium underline underline-offset-4" @click="borrarParcela(sel)"><?= t('pp.borrar') ?></button>
               </div>

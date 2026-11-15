@@ -10,17 +10,8 @@ $lang = av_lang();
 $titulo = $titulo ?? t('app.nombre');
 $descripcion = $descripcion ?? t('app.lema');
 $bodyClass = $bodyClass ?? '';
-// Sesión del equipo (solo si hay cookie): habilita guardar y calibrar. Ver no la necesita.
-require_once AV_RAIZ . '/backend/utils/sesion.php';
+// App de un solo usuario (sin login): cualquiera puede editar; las escrituras van por el servidor con límite por IP.
 $avSesion = null;
-if (isset($_COOKIE[AV_COOKIE_AT]) || isset($_COOKIE[AV_COOKIE_RT])) {
-    header('Cache-Control: private, no-store');
-    try {
-        $avSesion = sesionActual();
-    } catch (Throwable) {
-        $avSesion = null;
-    }
-}
 ?><!doctype html>
 <html lang="<?= e($lang) ?>">
 <head>
@@ -71,7 +62,7 @@ if (isset($_COOKIE[AV_COOKIE_AT]) || isset($_COOKIE[AV_COOKIE_RT])) {
       $avNombresCultivos = [];
   }
   ?>
-  <script>window.AV_I18N = Object.assign(<?= json_encode((object)$avNombresCultivos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>, window.AV_I18N || {}); window.AV_EQUIPO = <?= json_encode($avSesion ? ['correo' => $avSesion['correo']] : null, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.AV_RAIZ = <?= json_encode(url(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;</script>
+  <script>window.AV_I18N = Object.assign(<?= json_encode((object)$avNombresCultivos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>, window.AV_I18N || {}); window.AV_EQUIPO = true; window.AV_RAIZ = <?= json_encode(url(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;</script>
 
   <script defer src="<?= e(asset('js/app.js')) ?>"></script>
   <?= $headExtra ?? '' ?>

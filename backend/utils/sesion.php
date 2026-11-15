@@ -201,3 +201,80 @@ function rpcEquipo(string $fn, array $params, string $token)
     error_log('[AquaViva] rpc ' . $fn . ' HTTP ' . $c . ' ' . $estado);
     throw new GestionError('No se pudo guardar.', 500, $estado);
 }
+
+/* ======================================================================
+ * App de un solo usuario (2026-11-15): SIN login. Cualquiera puede escribir, pero solo por el servidor:
+ * POST + JSON + mismo origen (CSRF) + límite por IP y minuto (RPC limite_escritura). Las RPC no son ejecutables
+ * desde el navegador (EXECUTE revocado a anon/authenticated); PHP las llama por su conexión con parámetros ligados.
+ * ==================================================================== */
+
+/** Escritura: POST + JSON + mismo origen + límite por IP. Si no, responde 403/429 y termina. */
+function exigirEscritura(): void
+{
+    header('Cache-Control: no-store');
+    exigirMetodo('POST');
+    if (!str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'application/json') || !avMismoOrigen()) {
+        errorJson('Petición no permitida.', 403, ['codigo' => 'origen']);
+    }
+    require_once AV_RAIZ . '/backend/config/database.php';
+    require_once AV_RAIZ . '/backend/models/Reportes.php';
+    try {
+        pdo()->prepare('select public.limite_escritura(:h)')->execute([':h' => Reportes::hmac('ip|' . Reportes::ipCliente())]);
+    } catch (PDOException $e) {
+        if ((string)$e->getCode() === 'AV429') {
+            header('Retry-After: 60');
+            errorJson('Demasiados cambios seguidos. Espera un minuto.', 429, ['codigo' => 'limite']);
+        }
+        throw $e;
+    }
+}
+
+/**
+ * Llama a una RPC por la conexión del servidor (notación con nombre). $casts: tipo Postgres por parámetro
+ * (jsonb, smallint[], text[], date, bigint…). Traduce los errores de la base a GestionError.
+ */
+function rpcServidor(string $fn, array $params, array $casts = [])
+{
+    if (!preg_match('/^[a-z_]+$/', $fn)) {
+        throw new GestionError('Función no válida.', 400);
+    }
+    $args = [];
+    $vals = [];
+    foreach ($params as $k => $v) {
+        if (!preg_match('/^p_[a-z_]+$/', $k)) {
+            throw new GestionError('Parámetro no válido.', 400);
+        }
+        $c = $casts[$k] ?? null;
+        if ($v !== null && ($c === 'jsonb' || is_array($v) || is_object($v)) && !in_array($c, ['smallint[]', 'text[]'], true)) {
+            $v = json_encode($v, JSON_UNESCAPED_UNICODE);
+            $c = 'jsonb';
+        } elseif ($v !== null && in_array($c, ['smallint[]', 'text[]'], true)) {
+            foreach ((array)$v as $x) {
+                if (!preg_match('/^[a-z0-9_.-]+$/', (string)$x)) {
+                    throw new GestionError('Valor no válido.', 422);
+                }
+            }
+            $v = '{' . implode(',', (array)$v) . '}';
+        } elseif (is_bool($v)) {
+            $v = $v ? 'true' : 'false';
+            $c ??= 'boolean';
+        }
+        $args[] = "$k => :$k" . ($c ? "::$c" : '');
+        $vals[":$k"] = $v;
+    }
+    try {
+        $st = pdo()->prepare("select public.$fn(" . implode(', ', $args) . ') as r');
+        $st->execute($vals);
+        $r = $st->fetchColumn();
+    } catch (PDOException $e) {
+        $estado = (string)$e->getCode();
+        $msg = preg_replace('/^SQLSTATE\[\w+\]: [^:]+: \d+ ERROR:\s*/', '', $e->getMessage());
+        $msg = trim(explode("\n", (string)$msg)[0]);
+        if (in_array($estado, ['22023', 'P0002', '23503', '23505', '22P02', '22007', '22008', '42501'], true)) {
+            throw new GestionError(mb_substr($msg, 0, 200), $estado === '42501' ? 403 : 422, $estado);
+        }
+        error_log('[AquaViva] rpc ' . $fn . ' ' . $estado);
+        throw new GestionError('No se pudo guardar.', 500, $estado);
+    }
+    return is_string($r) && $r !== '' && ($r[0] === '{' || $r[0] === '[') ? json_decode($r, true) : $r;
+}

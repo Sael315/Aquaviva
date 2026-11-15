@@ -23,7 +23,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
       this.cargando = true;
       fetch(avGestion.raiz('api/moderar'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(r => r.json().then(j => ({ s: r.status, j })))
-        .then(x => { this.cargando = false; if (x.s === 401 || x.s === 403 || (x.j && x.j.permitido === false)) { this.sinPermiso = true; return; } this.lista = (x.j && x.j.reportes) || []; })
+        .then(x => { this.cargando = false; this.lista = (x.j && x.j.reportes) || []; })
         .catch(() => { this.cargando = false; this.error = t('ges.err_red'); });
     },
     visibles() { return this.lista.filter(r => this.filtro === 'todos' || (this.filtro === 'ocultos' ? r.oculto : !r.oculto)); },
