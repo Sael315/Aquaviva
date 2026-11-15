@@ -40,5 +40,8 @@ if ($bytes === null) {
 header('Content-Type: image/jpeg');
 header('X-Content-Type-Options: nosniff');
 header('Content-Security-Policy: default-src \'none\'');
-header('Cache-Control: public, max-age=300');   // corto: si el equipo oculta el reporte, deja de verse pronto
+// Sin caché de la CDN (Vercel): al ocultar un reporte, su foto deja de servirse al momento. Solo el navegador la guarda 1 min.
+header('Cache-Control: private, max-age=60');
+header('Vercel-CDN-Cache-Control: no-store');
+header('CDN-Cache-Control: no-store');
 echo $bytes;
