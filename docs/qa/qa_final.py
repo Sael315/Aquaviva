@@ -19,7 +19,13 @@ with sync_playwright() as p:
                 pg.on('pageerror', lambda e, r=ruta: errs.append(f'{lang} {w} {r}: {e}'))
                 pg.on('console', lambda m, r=ruta: errs.append(f'{lang} {w} {r}: {m.text}') if m.type == 'error' else None)
                 url = f'{B}/?route={ruta}&lang={lang}' if ruta else f'{B}/?lang={lang}'
-                r = pg.goto(url, wait_until='domcontentloaded', timeout=120000)
+                r = None
+                for intento in range(4):   # la red local puede cortarse: reintenta la carga
+                    try:
+                        r = pg.goto(url, wait_until='domcontentloaded', timeout=120000)
+                        break
+                    except Exception:
+                        pg.wait_for_timeout(15000)
                 pg.wait_for_timeout(3000)
                 if not r or r.status != 200:
                     fallos.append(f'{url}: HTTP {r.status if r else "?"}')
