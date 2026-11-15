@@ -66,6 +66,21 @@
         this.f.prioridades = a; this.cambio();
       },
       /* Avisos repetidos unidos en una sola línea (sin duplicados). */
+      avisosLista: function () {
+        var r = (this.d && this.d.recomendacion) || {}, o = [];
+        (r.avisos || []).concat(r.aviso ? [r.aviso] : []).forEach(function (x) { if (x && o.indexOf(x) < 0) o.push(x); });
+        return o;
+      },
+      /* Dato NASA clave para el resumen: persistencia del agua en el radar DSWx-S1; si falta, lluvia IMERG */
+      datoNasa: function () {
+        var ind = (this.d && this.d.estado_hidrico && this.d.estado_hidrico.indicadores) || [];
+        var r = ind.filter(function (i) { return i.clave === 'dswx_persistencia' && i.valor; })[0];
+        var l = ind.filter(function (i) { return i.clave === 'lluvia' && i.valor && /IMERG/.test(i.fuente || ''); })[0];
+        var x = r || l; if (!x) return null;
+        var arroz = r && this.d.estado_hidrico.regla_arroz_aplicada ? t('parcela.dato_radar_arroz') : '';
+        return { texto: r ? t('parcela.dato_radar', { v: r.valor }) + arroz : t('parcela.dato_lluvia', { v: l.valor }),
+          fuente: x.fuente, fecha: x.fecha || '', enlace: x.enlace || '#' };
+      },
       avisoUnico: function () {
         var r = (this.d && this.d.recomendacion) || {}, o = [];
         (r.avisos || []).concat(r.aviso ? [r.aviso] : []).forEach(function (x) { if (x && o.indexOf(x) < 0) o.push(x); });

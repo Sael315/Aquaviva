@@ -146,6 +146,9 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-ico { display:inline-grid; place-items:center; width:44px; height:44px; border-radius:999px; border:2px solid #ECE2CC; color:#ECE2CC; background:transparent; cursor:pointer; }
   .mp-ico:hover { background:rgba(236,226,204,.16); }
   .mp-ico[aria-pressed="true"] { background:#ECE2CC; color:#113348; }
+  .mp-ctl-btn { display:none; align-items:center; gap:.5rem; min-height:48px; padding:0 18px 0 14px; border-radius:999px; background:rgba(17,51,72,.92); border:2px solid #ECE2CC; color:#ECE2CC; font-weight:600; font-size:1rem; box-shadow:0 8px 24px -10px rgba(17,51,72,.7); }
+  .mp-ctl-btn[aria-expanded="true"] { background:#ECE2CC; color:#113348; }
+  .mp-ctl-btn:focus-visible { outline:3px solid #A9B67F; outline-offset:2px; }
 
   /* ---- Leyenda flotante y aviso de una línea ---- */
   .mp-ley-card { position:absolute; z-index:800; left:12px; bottom:56px; width:min(19rem, calc(100% - 24px)); border-radius:24px; background:rgba(17,51,72,.92); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(236,226,204,.35); color:#ECE2CC; font-size:.875rem; }
@@ -175,9 +178,12 @@ require AV_RAIZ . '/frontend/partials/header.php';
   @media (max-width: 1199px) {
     .mp-escena { flex-direction:column; }
     .mp-ctl { flex-direction:column; align-items:stretch; gap:8px; }
-    .mp-izq, .mp-der { flex-wrap:nowrap; overflow-x:auto; max-width:none; justify-content:flex-start; scrollbar-width:none; }
-    .mp-izq::-webkit-scrollbar, .mp-der::-webkit-scrollbar { display:none; }
-    .mp-glass { flex:none; }
+    /* Móvil/tableta: un botón «Capas y escenario» abre los grupos, que se ajustan en filas (nada se sale de la pantalla) */
+    .mp-ctl-btn { display:inline-flex; align-self:flex-start; }
+    .mp-izq, .mp-der { display:none; flex-wrap:wrap; max-width:none; justify-content:flex-start; }
+    .mp-ctl.abierto .mp-izq, .mp-ctl.abierto .mp-der { display:flex; }
+    .mp-ctl.abierto { max-height:calc(100% - 7.5rem); overflow-y:auto; overscroll-behavior:contain; }
+    .mp-glass { flex-wrap:wrap; border-radius:24px; max-width:100%; }
     .mp-panel { position:fixed; left:0; right:0; bottom:0; z-index:60; border-radius:28px 28px 0 0; box-shadow:0 -12px 36px -10px rgba(0,0,0,.6); border-top:1px solid rgba(236,226,204,.35); padding-bottom:env(safe-area-inset-bottom); transition:height .22s ease; }
     .mp-panel[data-hoja="min"]  { height:6.25rem; }
     .mp-panel[data-hoja="med"]  { height:46dvh; }
@@ -202,8 +208,13 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <div id="mapa-el" role="application" aria-label="<?= e(t('mapa.mapa_aria')) ?>"></div>
 
       <!-- Controles flotantes -->
-      <div class="mp-ctl">
-        <div class="mp-izq">
+      <div class="mp-ctl" :class="ctlAbierto ? 'abierto' : ''">
+        <button type="button" class="mp-ctl-btn" @click="ctlAbierto = !ctlAbierto; if (ctlAbierto && !escritorio) { hoja = 'min'; }" :aria-expanded="ctlAbierto ? 'true' : 'false'" aria-controls="mp-opciones">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg>
+          <span><?= t('mapa.opciones') ?>:</span> <span class="font-normal" x-text="t('mapa.capa_' + capa)"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" :style="ctlAbierto ? 'transform:rotate(180deg)' : ''"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="mp-izq" id="mp-opciones">
           <div class="mp-glass mp-capas" role="group" aria-label="<?= e(t('mapa.selector_capa')) ?>">
             <button type="button" class="mp-tog" :aria-pressed="capa === 'estado'" @click="setCapa('estado')"><?= $ck ?><?= t('mapa.capa_estado') ?></button>
             <button type="button" class="mp-tog" :aria-pressed="capa === 'cultivos'" @click="setCapa('cultivos')"><?= $ck ?><?= t('mapa.capa_cultivos') ?></button>

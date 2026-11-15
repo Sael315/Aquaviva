@@ -106,5 +106,6 @@
  "mapa.pantalla_salir": "Exit full screen",
  "mapa.tab_parcela": "Plot",
  "mapa.tab_leyenda": "Legend",
- "mapa.tab_lista": "List"
+ "mapa.tab_lista": "List",
+ "mapa.opciones": "Layers"
 }

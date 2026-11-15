@@ -57,6 +57,12 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .vermas[open] > summary::after { transform:rotate(-135deg); }
   .vermas > summary:focus-visible { outline:2px solid #A9B67F; outline-offset:2px; border-radius:8px; }
   .tarjeta .vermas > summary:focus-visible { outline-color:#024B75; }
+  .aviso1 > summary { display:flex; align-items:center; gap:.5rem; min-height:44px; cursor:pointer; list-style:none; }
+  .aviso1 > summary::-webkit-details-marker { display:none; }
+  .aviso1-txt { min-width:0; flex:1 1 auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .aviso1-mas { flex:none; text-decoration:underline; text-underline-offset:3px; font-weight:500; }
+  .aviso1[open] .aviso1-mas { display:none; }
+  .aviso1 > summary:focus-visible { outline:2px solid #A9B67F; outline-offset:2px; border-radius:8px; }
 </style>
 <main id="contenido" class="contenedor pb-24 pt-28 sm:pt-32"
       x-data="parcelaVista({id: <?= $idParcela ?>, lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>', region: '<?= e($regionParcela) ?>'})">
@@ -113,6 +119,14 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <span x-text="d.recomendacion.ventana && d.recomendacion.ventana.texto"></span>
         </p>
 
+        <!-- Dato NASA clave que respalda la recomendación -->
+        <p class="mt-5 flex max-w-2xl items-start gap-2 text-base leading-normal" x-show="datoNasa()" x-cloak>
+          <svg class="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 16 0M7 10a5 5 0 0 1 10 0M10 10a2 2 0 0 1 4 0M12 12v9"/></svg>
+          <span><strong class="font-medium" x-text="datoNasa() && datoNasa().texto"></strong>
+            · <a class="underline decoration-arena/50 underline-offset-4 hover:decoration-arena" :href="datoNasa() ? datoNasa().enlace : '#'" target="_blank" rel="noopener noreferrer" x-text="datoNasa() && datoNasa().fuente"></a>,
+            <span x-text="datoNasa() && datoNasa().fecha"></span></span>
+        </p>
+
         <div class="mt-6 flex flex-wrap gap-2">
           <!-- máx. 2 chips: estado del agua (con la confianza dentro) y restricción -->
           <span class="chip" :class="'chip-' + estado()">
@@ -147,9 +161,17 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </details>
 
         <!-- Una sola línea de aviso discreta -->
-        <p class="mt-6 flex items-start gap-2 text-sm text-arena/90" role="note">
-          <svg class="mt-0.5 shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-          <span><span x-text="avisoUnico()"></span> <?= t('equipo.apoyo') ?></span></p>
+        <details class="aviso1 mt-6 text-sm text-arena/90" role="note">
+          <summary>
+            <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <span class="aviso1-txt"><?= t('ver.aviso_corto') ?></span>
+            <span class="aviso1-mas"><?= t('ver.mas') ?></span>
+          </summary>
+          <ul class="mt-2 grid list-disc gap-1 pl-8 leading-normal">
+            <template x-for="a in avisosLista()" :key="a"><li x-text="a"></li></template>
+            <li><?= t('equipo.apoyo') ?></li>
+          </ul>
+        </details>
       </section>
 
       <!-- ¿Y SI…? (plegado: una idea, un botón principal) -->

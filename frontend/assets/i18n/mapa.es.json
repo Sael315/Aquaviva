@@ -106,5 +106,6 @@
  "mapa.pantalla_salir": "Salir de pantalla completa",
  "mapa.tab_parcela": "Parcela",
  "mapa.tab_leyenda": "Leyenda",
- "mapa.tab_lista": "Lista"
+ "mapa.tab_lista": "Lista",
+ "mapa.opciones": "Capas"
 }

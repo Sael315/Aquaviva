@@ -11,6 +11,7 @@ with sync_playwright() as p:
         pg.goto('http://localhost:8765/?route=mapa',wait_until='networkidle'); pg.wait_for_timeout(1200)
         pg.locator('.leaflet-marker-icon .m-pin').first.click(); shot(pg,f'int_mapa_pin_{w}')
         if w==375:
+            pg.locator('.mp-ctl-btn').click(); shot(pg,f'int_mapa_capas_{w}'); pg.locator('.mp-ctl-btn').click()
             pg.locator('.mp-asa').click(); shot(pg,f'int_mapa_hojafull_{w}')
         pg.locator('#tab-lista').click(); shot(pg,f'int_mapa_lista_{w}')
         pg.locator('#tab-leyenda').click(); shot(pg,f'int_mapa_leyenda_{w}')

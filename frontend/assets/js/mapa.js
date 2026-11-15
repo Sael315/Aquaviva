@@ -79,7 +79,7 @@
       cargando: true, error: false,
       capa: 'estado', vista: 'parcelas', base: 'gris', agua: false, aguaDisp: false, aguaMeta: null,
       cultivo: '', selId: null, hoja: 'min', escritorio: true,
-      tab: 'parcela', panelAbierto: true, pantalla: false, simulada: false,
+      tab: 'parcela', panelAbierto: true, ctlAbierto: false, pantalla: false, simulada: false,
       datos: null, parcelas: [], bounds: null, visIds: [],
 
       /* ---------- ciclo de vida ---------- */
