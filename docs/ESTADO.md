@@ -220,7 +220,7 @@ Al responder, marcar la casilla y anotar la decisión.
 - [ ] Opcional: tarea diaria que borre `cron.job_run_details` viejos (crece ~1.440 filas/día); mover `pg_net` al esquema `extensions` (rechazado por ahora).
 - [ ] Confirmar la frase de uso de IA en `ENTREGA_SpaceApps.md` («[TEAM] confirm how the team reviewed and tested it»).
 - [ ] Decidir de dónde salen las imágenes del video (sin metraje propio de Mao: stock con crédito; IA solo con marca de agua).
-- [ ] Antes de hacer público el repo: revisar `git ls-files docs/` (hay documentos internos: `RESUMEN_AquaRescue_Contexto.md`, `Arquitectura_FincaViva.docx`, capturas `antes_*`).
+- [ ] Antes de hacer público el repo: revisar `git ls-files docs/` (en git están `PLAN.md`, `ESTADO.md`, `DISENO.md`, `CONTRATO_MOTOR.md`, `docs/qa/` y las capturas; el prompt, `RESUMEN_AquaRescue_Contexto.md` y `Arquitectura_FincaViva.docx` no están en git).
 - [ ] **Confirmar el paso a producción** (`dev` → `main`); después: variables de entorno de Production en Vercel (incluido `GEMINI_MODEL`), acceso en incógnito, bloque de IA y AR-001 «En línea» en producción.
 
 ## Firma de la checklist §15 (2026-11-15 00:40)
