@@ -172,15 +172,16 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <ul class="tarjeta mt-6 divide-y divide-azul-900/15 bg-arena-50 px-6">
           <template x-for="x in prototipos().filter(function (q) { return q.activo; })" :key="x.codigo">
             <li class="py-4" x-data="{
-                abierto: false, vivo: { distancia: undefined, temperatura: null, humedad: null }, hora: null, mq: 'apagado', cerrar: null,
+                abierto: false, vivo: { distancia: undefined, temperatura: null, humedad: null }, hora: null, mq: 'apagado', cerrar: null, ahora: Date.now(),
+                init() { setInterval(() => { this.ahora = Date.now(); }, 5000); },
                 alternar() {
                   this.abierto = !this.abierto;
                   if (this.abierto && !this.cerrar) {
-                    this.cerrar = avVivo.conectar((k, v) => { this.vivo[k] = v; this.hora = new Date(); }, (e) => { this.mq = e; });
+                    this.cerrar = avVivo.conectar((k, v) => { this.vivo[k] = v; this.hora = new Date(); this.ahora = Date.now(); }, (e) => { this.mq = e; });
                     this.$nextTick(() => { if (window.avSensor && x.serie_24h) { avSensor.dibujar('dash-graf-' + x.codigo, x.serie_24h, x.estado_sensor); } });
                   }
                 },
-                get hayVivo() { return !!this.hora && (Date.now() - this.hora.getTime()) < 120000; },
+                get hayVivo() { return !!this.hora && (this.ahora - this.hora.getTime()) < 300000; },
                 nivelVivo() { const c = x.estado_sensor && x.estado_sensor.calibracion; if (this.vivo.distancia === undefined || !c || c.altura_cm == null) return null;
                   return this.vivo.distancia === null ? 0 : Math.max(0, Math.round((c.altura_cm - this.vivo.distancia) * 10) / 10); }
               }">
@@ -189,7 +190,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
                   <span class="block pl-6 text-sm" x-text="'<?= e(t('dash.p.ultima')) ?>: ' + lecturaProto(x)"></span></span>
                 <span class="dchip w-fit flex-none" :class="'dchip-' + claveProto(x)"><span x-text="nProto(x)"></span></span>
               </button>
-              <div x-show="abierto" x-cloak class="mt-4 grid min-w-0 grid-cols-1 gap-5 pl-0 sm:pl-6">
+              <div :style="abierto ? '' : 'display:none'" style="display:none" class="mt-4 grid min-w-0 grid-cols-1 gap-5 pl-0 sm:pl-6">
                 <!-- EN VIVO -->
                 <div>
                   <p class="flex items-center gap-2 text-sm font-medium"><span class="dp-punto" :class="hayVivo ? 'dp-punto-on' : ''" aria-hidden="true"></span>
