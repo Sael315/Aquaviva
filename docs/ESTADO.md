@@ -26,7 +26,7 @@
 | 6 Hardware | ✅ cerrada: AR-001 guarda lecturas con el **puente en la nube** (Edge Function `puente-mqtt` + pg_cron cada minuto), sin laptop; `.bat` de respaldo; calibración cuando se instale en su lugar final |
 | 7 IA Gemini | ✅ `GeminiService` + `api/ia`, bloque «En palabras simples» y plan personalizado, respaldo sin IA |
 | 8 Extras | ⏭️ saltada por decisión del equipo |
-| 9 Cierre y entrega | 🔄 checklist, preproceso, `docs/ENTREGA_SpaceApps.md`; **no** pasar a `main` sin confirmación |
+| 9 Cierre y entrega | ✅ producción en https://aquaviva-agro-byte.vercel.app (`main` = `dev` b08ac37); faltan los pendientes del equipo |
 
 > El detalle cronológico de cada paso está en las secciones de abajo.
 
@@ -221,7 +221,9 @@ Al responder, marcar la casilla y anotar la decisión.
 - [ ] Confirmar la frase de uso de IA en `ENTREGA_SpaceApps.md` («[TEAM] confirm how the team reviewed and tested it»).
 - [ ] Decidir de dónde salen las imágenes del video (sin metraje propio de Mao: stock con crédito; IA solo con marca de agua).
 - [ ] Antes de hacer público el repo: revisar `git ls-files docs/` (en git están `PLAN.md`, `ESTADO.md`, `DISENO.md`, `CONTRATO_MOTOR.md`, `docs/qa/` y las capturas; el prompt, `RESUMEN_AquaRescue_Contexto.md` y `Arquitectura_FincaViva.docx` no están en git).
-- [ ] **Confirmar el paso a producción** (`dev` → `main`); después: variables de entorno de Production en Vercel (incluido `GEMINI_MODEL`), acceso en incógnito, bloque de IA y AR-001 «En línea» en producción.
+- [x] Paso a producción hecho y verificado (2026-11-15).
+- [ ] Secretos de GitHub Actions para el job NASA diario: GitHub → repo Aquaviva → Settings → Secrets and variables → Actions → New repository secret: `EARTHDATA_TOKEN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD` (los mismos valores del `.env`). Luego Actions → «Datos NASA diarios» → Run workflow.
+- [ ] Ejecutar `database/migraciones/mantenimiento_cron.sql` en el SQL Editor de Supabase.
 
 ## Firma de la checklist §15 (2026-11-15 00:40)
 
@@ -231,3 +233,11 @@ Al responder, marcar la casilla y anotar la decisión.
 - `api/parcelas` y `api/mapa` ya no devuelven el nivel del sensor sin calibrar.
 - IA en el preview: 18/18 con IA (3.5-flash y flash-lite) y 18/18 desde caché en la segunda pasada. La caché se renueva cuando cambia el pronóstico (~1 vez por hora por parcela visitada); si se agota la cuota, sale la plantilla.
 - Nota técnica: `database/schema.sql` no refleja las migraciones de hoy (`lectura_sin_eco`, `puente_nube`); están en `database/migraciones/`.
+
+## Automatización y producción (2026-11-15 madrugada)
+
+- **Datos NASA diarios:** `backend/utils/preproceso/actualizar_nasa.py` (IMERG, SMAP, DSWx-S1, NDVI; 3 intentos con esperas de 2 y 5 min; escribe solo si el valor es nuevo o cambió: `where valor is distinct from`) + `.github/workflows/nasa-diario.yml` (10:30 UTC = 6:30 a. m. RD, y botón «Run workflow»). Va en GitHub Actions porque el preproceso necesita Python con rasterio/h5py. Prueba local: 4/4 OK, 0 filas escritas (no había datos nuevos). 🧑 **Faltan los secretos en GitHub** (ver pendientes) para la primera corrida en la nube.
+- **Mantenimiento del cron:** SQL en `database/migraciones/mantenimiento_cron.sql` (borra registros de más de 7 días). Mi migración fue rechazada por el control de permisos → 🧑 ejecutarlo en el SQL Editor.
+- **Pausa del plan gratuito:** la doc oficial solo dice «actividad de base de datos de usuarios» y «llamadas a la API» (no menciona pg_cron ni Edge Functions). El puente hace 2 llamadas REST por minuto, pero salen de la propia infraestructura de Supabase: no está confirmado que cuenten. Lo que sí cuenta según la doc: el job diario de GitHub Actions (consulta la API REST y escribe en la base desde fuera) y las visitas a la app (Vercel consulta la base). Con el job diario activo queda cubierto.
+- **Calibración:** `database/calibrar_prototipo.php` (simulación por defecto, `--aplicar` para guardar). Mientras tanto: «calibración pendiente».
+- **Producción:** `main` avanzado a `dev` (fast-forward). Verificado en https://aquaviva-agro-byte.vercel.app: 15/15 variables de Production (incluida `GEMINI_MODEL`), BD conectada, 10 rutas sin login (200), IA desde caché, AR-001 «En línea», fechas NASA actuales, y `fase9_ui.py` OK (recorridos, capa de cultivos, textos ES/EN, consola limpia).

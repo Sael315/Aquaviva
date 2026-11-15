@@ -69,6 +69,16 @@ AR-001 tiene valores de semilla (altura 200 cm, umbral 150 cm) que **no son medi
 - `ubicacion_verificada = false` → la app rotula la ubicación «sin verificar», el nivel de agua «calibración pendiente», y el motor **no** usa el sensor.
 - Hace falta: **altura de montaje** (cm, del sensor al suelo), **umbral de desborde** (cm desde el suelo) y **coordenadas GPS**.
 
+### Cómo cargar la calibración (cuando se mida en el sitio)
+
+Desde `C:\AquaViva`, primero en simulación (no guarda nada):
+
+```
+C:/xampp/php/php.exe -d extension=pdo_pgsql database/calibrar_prototipo.php AR-001 --altura=<cm> --umbral=<cm> --lat=<grados> --lon=<grados>
+```
+
+Si lo que muestra es correcto, repetir con `--aplicar`. Valida rangos (altura 10–400 cm, umbral > 0 y < altura, GPS dentro de RD), marca `ubicacion_verificada = true` y recalcula `nivel_agua_cm` de las lecturas con distancia. Desde ese momento la app muestra el nivel de agua y el motor lo usa (lecturas de menos de 2 h).
+
 ## 5. Límites conocidos
 
 - **Broker público**: cualquiera puede publicar en `aquaviva/…`; el puente lo guardaría como AR-001. La RPC limita rango y frecuencia, pero no autentica al publicador MQTT. La app rotula las lecturas como «prototipo en prueba».

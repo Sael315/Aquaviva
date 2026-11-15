@@ -22,7 +22,7 @@ In Mao, in the Yaque del Norte valley, rice, plantain and banana farms alternate
 ## Project details
 
 ### How it works
-1. **Data layer.** Python preprocessing (Earthdata login) extracts per-plot and per-region values from NASA products and stores them in Supabase (Postgres): OPERA DSWx-S1 water passes per plot (12 months), NASADEM elevation, slope and relative height, HLS NDVI monthly, IMERG Late daily rainfall per region, a 2001–2025 IMERG monthly climatology spread to weeks, and SMAP soil moisture per region. NASA POWER (root-zone moisture, temperature) and the NOAA GFS/GEFS forecast are read live with caching.
+1. **Data layer.** Python preprocessing (Earthdata login) extracts per-plot and per-region values from NASA products and stores them in Supabase (Postgres): OPERA DSWx-S1 water passes per plot (12 months), NASADEM elevation, slope and relative height, HLS NDVI monthly, IMERG Late daily rainfall per region, a 2001–2025 IMERG monthly climatology spread to weeks, and SMAP soil moisture per region. A GitHub Actions job refreshes IMERG, SMAP, DSWx-S1 and NDVI every day (with retries, writing only new values). NASA POWER (root-zone moisture, temperature) and the NOAA GFS/GEFS forecast are read live with caching.
 2. **Water state.** Six weighted indicators (radar water persistence 30 %, sensor 20 %, rainfall 7/30 days vs. the IMERG normal 15 %, root-zone moisture 15 %, low-lying terrain 10 %, forecast 10 %; the sensor only counts once its location is verified, otherwise the other weights are renormalized) give a 0–100 index: dry, optimal, wet or saturated, with a confidence level. A rice rule treats radar water during the rice cycle as irrigation, not flooding, unless the sensor or extreme rain confirms a flood.
 3. **Recommendation engine.** Rules (marked "initial proposal, to validate with local technicians") pick the next crop and compare ≥ 3 strategies (including the current one) on water fit, nitrogen, organic matter, erosion, pests, income and forage, each with evidence, benefits, missing information and risks.
 4. **Planting calendar (52 weeks)** per crop, combining the IMERG climatology, the months when the radar saw water, the hurricane season, POWER and the 16-day GFS/GEFS forecast.
@@ -83,7 +83,7 @@ PHP 8 (API and server-rendered views), JavaScript (Alpine.js, Leaflet, Chart.js)
 - **Next:** weight calibration with field data, farmer reports with photos, WhatsApp alerts, more valleys.
 
 ## Links
-- **App:** **[TEAM]** production URL after the merge to `main` (preview today: https://aquaviva-git-dev-agro-byte.vercel.app).
+- **App:** https://aquaviva-agro-byte.vercel.app (public, no login).
 - **Repository:** https://github.com/Sael315/Aquaviva — **[TEAM]** currently *private*: make it public before submitting, or confirm the submission does not require it.
 - **Demo video:** **[TEAM]** link.
 
