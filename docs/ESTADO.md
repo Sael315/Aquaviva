@@ -316,3 +316,26 @@ El equipo desconectó el sensor hasta mañana. **No se pasó nada a producción*
 2. Authentication → Users → **Add user** (correo y contraseña, «Auto confirm») para cada miembro. Luego, en el SQL Editor:
    `insert into public.equipo (user_id, nombre) select id, 'Nombre' from auth.users where email = '<correo>';`
 3. Entrar en `?route=login` y probar: guardar una parcela, un cultivo y una calibración de maqueta (y borrarlos si eran de prueba).
+
+## Tanda 2026-11-15 (tarde): guardado real, app pública, probabilidad, reportes y Gota — en `dev`, NO en producción
+
+**0. Cuenta del equipo y guardado real.** Verificado: 1 miembro en `public.equipo` (confirmado y activo) y `disable_signup: true`. Con la sesión abierta por el dueño en el panel del navegador se probó de verdad: parcela creada, editada y borrada; cultivo guardado y borrado; AR-001 calibrado como maqueta (antes/después) y devuelto a provisional; borrar una parcela de ejemplo → 403. **Fallo encontrado y corregido:** `guardar_cultivo` daba 500 porque PostgREST (safeupdate) exige `WHERE` en `DELETE` (caché). La prueba de maqueta había dejado AR-001 con altura/umbral guardados en 100/40: restaurado a 200/150 y su nivel guardado recalculado. Quedan 2 filas reales en el historial de calibraciones (la prueba).
+
+**1. App 100 % pública.** Ningún botón ni enlace para visitantes pide login; «Acceso del equipo» solo como enlace pequeño en el pie (con sesión: «Salir» y «Moderación de reportes» en el pie, no en la barra). `docs/qa/publico.py`: 18 vistas sin login en incógnito en local y en el preview; en producción también abren todas (solo falta el enlace del pie hasta fusionar, esperado).
+
+**2. Probabilidad de inundación** (`ProbabilidadService`, `api/probabilidad`, capa «Inundación» del mapa, método en Fuentes):
+- Frecuencia histórica **medida**: radar OPERA DSWx-S1 desde el **25-ago-2024** (primer gránulo de la zona en CMR; no hay desde dic. 2023). Historial en un producto aparte `DSWX_S1_HIST` que el motor y producción no leen (migración `dswx_historial.sql`): 104 pasadas por parcela.
+- Probabilidad a 7 días: base estacional (± 45 días) encogida hacia la zona + ajustes con tope (NOAA GFS/GEFS, IMERG + suelo con tope compartido, sensor < 2 h con tope bajo si no es real, reportes solo suben). 1-95 %, redondeo a 5, desglose y confianza; arroz en ciclo → nota de riego; perennes → nota de follaje. Sector/región: promedio por área; sin parcelas → «sin datos».
+- **Calibración honesta** (`calibrar_probabilidad.py`, `probabilidad_calibracion.json`): 420 pares (143 eventos) ajustados hasta nov. 2025 y probados en el año siguiente (204). La lluvia y el suelo **no mejoran** a la base (log-loss 0,4127 vs 0,4091); mis pesos iniciales empeoraban (0,4411) → bajados a 0,15 / 0,5 (0,4138). GEFS, sensor y reportes: propuesta sin calibrar (rotulado).
+- Pruebas `probabilidad_test.php` 19/19; QA `probabilidad_ui.py` (ES/EN, 375/1366); en Vercel 200 y ~0,35 s con caché.
+
+**3. Reportes de agricultores** (público, sin login; migración `reportes_campo.sql`):
+- Tablas sin grants; RPC `crear_reporte`/`registrar_foto` solo las llama PHP (anon/authenticated sin EXECUTE); límites atómicos: 3/h por dispositivo, 6/h por IP (HMAC del servidor, borrado a las 48 h), 200/h global → 429.
+- Fotos: comprimidas en el navegador y **recodificadas con GD en el servidor (sin EXIF/GPS)**, bucket privado `reportes`, servidas por proxy `api/foto` (id opaco; reporte oculto → 404; sin caché de CDN). Nombre y contacto en tabla privada; coordenada pública redondeada ~100 m.
+- Mapa: botón «Reportar» (también en Panel y ficha), capas «Reportes» y «Calor de reportes», ranking «Zonas con más reportes de inundación (últimos 30 días)» con tendencia y fuentes distintas (mín. dispositivo/IP); al tocar una zona, sus reportes y fotos. Moderación (`?route=moderacion`, solo equipo; sin sesión, mensaje neutro).
+- Entran en la probabilidad con peso limitado y en el cruce con el radar («N agricultores reportaron agua aquí esta semana; el radar no la detectó…»).
+- Pruebas `reportes_seguridad_test.php` **25/25 en local y en el preview de Vercel** (bug de caché de CDN de las fotos encontrado y corregido allí); QA `reportes_ui.py`. 0 filas y 0 objetos de prueba al terminar.
+
+**4. Gota.** «Análisis de Gota» con la gota del logo; transparencia siempre visible en el análisis y el plan; «Generado con IA» / «Plantilla sin IA» («Gota no está disponible ahora: plantilla automática»); prompt «Te llamas Gota…» con las mismas reglas; caché de IA con versión del prompt (`gota-1`): se regenera parcela a parcela (lanzada en el preview, 1 cada 45 s). Panel y mapa no tienen bloque de IA; no hay PDF. Sobre y ENTREGA actualizados.
+
+⚠️ Antes de producción: confirmar el paso de `dev` a `main` (comparten la base; las migraciones nuevas son aditivas y producción sigue en 200).
