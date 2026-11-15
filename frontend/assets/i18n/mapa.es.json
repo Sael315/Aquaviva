@@ -97,5 +97,14 @@
  "mapa.med_generica": "Todavía no hay medidas específicas para este cultivo. Consulta a un técnico agrícola.",
  "mapa.lista_t": "Lista de parcelas",
  "mapa.lista_d": "La misma información del mapa en formato de lista, para usar con teclado o lector de pantalla.",
- "mapa.agua_enlace": "Ver el producto"
+ "mapa.agua_enlace": "Ver el producto",
+ "mapa.fondo": "Fondo del mapa",
+ "mapa.agua_radar_corto": "Agua del radar",
+ "mapa.aviso_unico": "Parcelas de ejemplo y polígonos aproximados; las zonas son estimaciones a validar en campo.",
+ "mapa.panel_alternar": "Mostrar u ocultar el panel",
+ "mapa.pantalla": "Pantalla completa",
+ "mapa.pantalla_salir": "Salir de pantalla completa",
+ "mapa.tab_parcela": "Parcela",
+ "mapa.tab_leyenda": "Leyenda",
+ "mapa.tab_lista": "Lista"
 }

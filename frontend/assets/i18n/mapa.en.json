@@ -97,5 +97,14 @@
  "mapa.med_generica": "There are no specific measures for this crop yet. Ask an agricultural technician.",
  "mapa.lista_t": "Parcel list",
  "mapa.lista_d": "The same information as the map, as a list for keyboard or screen-reader use.",
- "mapa.agua_enlace": "View the product"
+ "mapa.agua_enlace": "View the product",
+ "mapa.fondo": "Map background",
+ "mapa.agua_radar_corto": "Radar water",
+ "mapa.aviso_unico": "Example plots with approximate outlines; zones are estimates to be checked in the field.",
+ "mapa.panel_alternar": "Show or hide the panel",
+ "mapa.pantalla": "Full screen",
+ "mapa.pantalla_salir": "Exit full screen",
+ "mapa.tab_parcela": "Plot",
+ "mapa.tab_leyenda": "Legend",
+ "mapa.tab_lista": "List"
 }

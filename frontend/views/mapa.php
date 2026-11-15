@@ -93,8 +93,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   /* ---- Escena: el mapa ocupa la ventana menos la barra superior ---- */
   main.vista-mapa { padding: 0; --mp-top: 88px; }
   body.esc-sim main.vista-mapa { padding-top: 0; --mp-top: 144px; }
-  .mp-escena { position: relative; display: flex; margin-top: var(--mp-top); height: 70dvh; min-height: 440px; background: #113348; }
-  @media (min-width: 1200px) { .mp-escena { height: calc(100dvh - var(--mp-top)); min-height: 560px; } }
+  .mp-escena { position: relative; display: flex; margin-top: var(--mp-top); height: calc(100dvh - var(--mp-top)); min-height: 480px; background: #113348; }
   .mp-escena:fullscreen, .mp-escena.mp-sim { position: fixed; inset: 0; z-index: 55; margin: 0; height: 100dvh; width: 100vw; }
   .mp-mapa { position: relative; flex: 1 1 auto; min-width: 0; background: #D9D4C5; }
   #mapa-el { position: absolute; inset: 0; }
@@ -185,7 +184,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
     .mp-panel[data-hoja="full"] { height:86dvh; }
     .mp-asa { display:flex; }
     .mp-escena:fullscreen .mp-panel, .mp-escena.mp-sim .mp-panel { z-index:60; }
-    body.vista-app main.vista-mapa + footer, .mp-pie-espacio { margin-bottom:6.5rem; }
+    .mp-aviso { bottom: calc(6.25rem + 8px); font-size:.875rem; padding:4px 12px; }
+    #mapa-el .leaflet-bottom { margin-bottom: calc(6.25rem + 64px); }
+    body:has(main.vista-mapa) .rec-fab { bottom: calc(6.25rem + 64px); }
+    body.vista-app main.vista-mapa + footer { margin-bottom:6.5rem; }
   }
   @media (prefers-reduced-motion: reduce) { .mp-panel, .m-pin { transition:none !important; } }
 </style>
@@ -224,6 +226,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </div>
 
         <div class="mp-der" x-data="escenarioSel()">
+          <div class="esc-franja" x-show="esc !== 'actual'" x-cloak role="status" aria-live="polite">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>
+            <span><?= t('esc.franja') ?></span>
+          </div>
           <div class="mp-glass" role="group" aria-label="<?= e(t('esc.titulo')) ?>">
             <?php foreach (['actual', 'lluvias', 'crecida'] as $k): ?>
               <button type="button" class="mp-tog" :aria-pressed="esc === '<?= $k ?>'" @click="poner('<?= $k ?>')"><?= $ck ?><?= t('esc.' . $k) ?></button>
@@ -338,7 +344,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <ul class="mt-3 grid gap-2" x-show="infoCultivo.enRestr.length">
                   <template x-for="p in infoCultivo.enRestr" :key="p.id">
                     <li class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-arena/40 p-2 pl-3 text-sm">
-                      <span x-text="p.nombre.replace(/^Parcela de ejemplo /, '#') + ' · ' + t('mapa.rest_' + nivelRest(p))"></span>
+                      <span x-text="nombreCorto(p) + ' · ' + t('mapa.rest_' + nivelRest(p))"></span>
                       <a class="enlace inline-flex min-h-[44px] items-center" :href="fichaUrl(p.id)"><?= t('mapa.ver_ficha') ?></a>
                     </li>
                   </template>
@@ -380,7 +386,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
                 <button type="button" class="mp-fila-b" @click="seleccionar(p.id, true)" :aria-current="sel && sel.id === p.id ? 'true' : null">
                   <span class="grid h-8 w-8 flex-none place-items-center rounded-full p-[6px] text-white" :style="'background:' + colorParcela(p)" x-html="icono(capaTipo(), claveCapa(p))"></span>
                   <span class="min-w-0 flex-1">
-                    <span class="block text-base leading-snug" x-text="p.nombre.replace(/^Parcela de ejemplo /, '#')"></span>
+                    <span class="block text-base leading-snug" x-text="nombreCorto(p)"></span>
                     <span class="block text-sm opacity-90" x-text="etiquetaParcela(p)"></span>
                   </span>
                 </button>

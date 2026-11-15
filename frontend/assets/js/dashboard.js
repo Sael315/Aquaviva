@@ -103,6 +103,9 @@
         return tieneT(k) ? tt(k) : (p.restriccion && p.restriccion.etiqueta) || tt('dash.sin_info');
       },
       nParcelas: function (n) { return n === 1 ? tt('dash.n_parcelas_1') : tt('dash.n_parcelas', { n: n }); },
+      fraseVentana: function (p) { return p && p.ventana && p.ventana.texto ? p.ventana.texto : ''; },
+      /* Parcelas mixtas (arrozal con otros usos dentro del polígono): el dato del radar mezcla señales */
+      avisoCalidad: function (p) { return /parcela mixta|mixed plot/i.test(String(p && p.nombre || '')) ? t('dash.calidad_mixta') : ''; },
       nombreCorto: function (p) { return String(p.nombre || '').replace(/^Parcela de ejemplo\s*\d*\s*·\s*/i, '').replace(/^Example plot\s*\d*\s*·\s*/i, ''); },
       mostrando: function () { return tt('dash.mostrando', { n: this.filtradas().length, total: this.parcelas().length }); },
       fechaHoy: function () {

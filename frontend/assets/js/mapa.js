@@ -78,17 +78,21 @@
       cfg: cfg, COL_ESTADO: COL_ESTADO, COL_REST: COL_REST, SENS: {},
       cargando: true, error: false,
       capa: 'estado', vista: 'parcelas', base: 'gris', agua: false, aguaDisp: false, aguaMeta: null,
-      cultivo: '', selId: null, hoja: 'med', escritorio: true,
+      cultivo: '', selId: null, hoja: 'min', escritorio: true,
+      tab: 'parcela', panelAbierto: true, pantalla: false, simulada: false,
       datos: null, parcelas: [], bounds: null, visIds: [],
 
       /* ---------- ciclo de vida ---------- */
       init: function () {
         var self = this;
-        var mq = window.matchMedia('(min-width: 1024px)');
+        var mq = window.matchMedia('(min-width: 1200px)');
         this.escritorio = mq.matches;
-        var fn = function (e) { self.escritorio = e.matches; setTimeout(function () { if (map) { map.invalidateSize(); } }, 60); };
+        var fn = function (e) { self.escritorio = e.matches; self.refrescar(); };
         if (mq.addEventListener) { mq.addEventListener('change', fn); }
         this.leerUrl();
+        if (!this.escritorio && this.selId) { this.hoja = 'med'; }
+        document.addEventListener('fullscreenchange', function () { self.pantalla = document.fullscreenElement === self.$refs.escena; self.refrescar(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && self.simulada) { self.simulada = false; self.refrescar(); } });
         window.addEventListener('av:escenario', function () { self.cargar(); });
         this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); });
       },
@@ -127,7 +131,8 @@
         var self = this;
         var el = document.getElementById('mapa-el');
         if (!window.L || !el) { this.error = true; this.cargando = false; return; }
-        map = L.map(el, { zoomControl: true, zoomSnap: 0.25, keyboard: true });
+        map = L.map(el, { zoomControl: false, zoomSnap: 0.25, keyboard: true });
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
         if (this._vista0) { map.setView(this._vista0.c, this._vista0.z); } else { map.fitBounds(VALVERDE); }
         map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
         [['rios', 405], ['regiones', 410], ['sectores', 420], ['parcelas', 430], ['proto', 620], ['etiquetas', 395]].forEach(function (p) {
@@ -374,7 +379,7 @@
       setCapa: function (c) { this.capa = c; if (c !== 'cultivos') { /* el filtro se conserva pero no se muestra */ } this.dibujar(); this.sincUrl(); },
       setVista: function (v) { this.vista = v; this.dibujar(); this.sincUrl(); },
       setBase: function (b) { this.base = b; this.ponerBase(); this.sincUrl(); },
-      setCultivo: function (c) { this.cultivo = c; this.dibujar(); this.sincUrl(); if (c && !this.escritorio) { this.hoja = 'min'; } },
+      setCultivo: function (c) { this.cultivo = c; this.dibujar(); this.sincUrl(); if (c) { this.tab = 'parcela'; if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; } } },
       setAgua: function (v) {
         this.agua = v;
         if (!map) { return; }
@@ -389,13 +394,14 @@
 
       seleccionar: function (id, centrar) {
         this.selId = id;
-        if (!this.escritorio) { this.hoja = 'med'; }
+        this.tab = 'parcela';
+        if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
+        if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }
         this.dibujar();
         var p = this.sel;
         if (!centrar && this.escritorio && marcas[id] && marcas[id]._icon) { marcas[id]._icon.focus({ preventScroll: true }); }
         if (!this.escritorio && !centrar && p && p._c && map) { this.subirMarca(p._c); }
         if (centrar && p && p._c && map) {
-          document.getElementById('mapa-el').scrollIntoView({ block: 'center', behavior: 'smooth' });
           map.setView(p._c, Math.max(map.getZoom(), 15));
         }
         this.sincUrl();
@@ -405,7 +411,6 @@
         var self = this;
         setTimeout(function () {
           var el = document.getElementById('mapa-el'), r = el.getBoundingClientRect();
-          window.scrollBy({ top: r.top - 84, behavior: 'auto' });
           var pt = map.latLngToContainerPoint(c);
           var objetivo = Math.min(r.height * 0.3, 170);
           if (pt.y > objetivo) { map.panBy([0, pt.y - objetivo], { animate: false }); }
@@ -422,15 +427,38 @@
           window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar);
           if (!movido) { return; }
           var dy = e.clientY - y0, orden = ['min', 'med', 'full'], i = orden.indexOf(self.hoja);
-          if (dy < -30 && i < 2) { self.hoja = orden[i + 1]; } else if (dy > 30) { if (i > 0) { self.hoja = orden[i - 1]; } else { self.cerrarSel(); self.cultivo = ''; } }
+          if (dy < -30 && i < 2) { self.hoja = orden[i + 1]; } else if (dy > 30 && i > 0) { self.hoja = orden[i - 1]; }
           self._clicSuprimido = true; setTimeout(function () { self._clicSuprimido = false; }, 50);
         };
         window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar);
       },
 
+      /* Pestañas del panel (Parcela / Leyenda / Lista), con flechas izquierda/derecha */
+      setTab: function (t0) { this.tab = t0; if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; } },
+      moverTab: function (d) {
+        var o = ['parcela', 'leyenda', 'lista'], i = (o.indexOf(this.tab) + d + o.length) % o.length;
+        this.setTab(o[i]);
+        this.$nextTick(function () { var b = document.getElementById('tab-' + o[i]); if (b) { b.focus(); } });
+      },
+      /* Escritorio: plegar/desplegar el panel lateral */
+      plegarPanel: function () { this.panelAbierto = !this.panelAbierto; this.refrescar(); },
+      /* Pantalla completa real; si el navegador no la permite (iOS), pantalla completa simulada con CSS */
+      alternarPantalla: function () {
+        var el = this.$refs.escena;
+        if (document.fullscreenElement) { document.exitFullscreen(); return; }
+        if (this.simulada) { this.simulada = false; this.refrescar(); return; }
+        if (el && el.requestFullscreen && document.fullscreenEnabled) {
+          var self = this;
+          el.requestFullscreen().catch(function () { self.simulada = true; self.refrescar(); });
+        } else { this.simulada = true; this.refrescar(); }
+      },
+      refrescar: function () { setTimeout(function () { if (map) { map.invalidateSize(); } }, 260); },
+      capaTipo: function () { return this.capa === 'estado' ? 'estado' : (this.capa === 'cultivos' ? 'cultivo' : 'rest'); },
+      nombreCorto: function (p) { return String(p.nombre || '').replace(/^(Parcela de ejemplo|Example plot) /, '#'); },
+
       /* ---------- derivados ---------- */
       get sel() { var id = this.selId; return id ? (this.parcelas.find(function (p) { return p.id === id; }) || null) : null; },
-      get panelVisible() { return this.escritorio || !!this.sel || (!!this.cultivo && this.capa === 'cultivos'); },
+      get panelVisible() { return this.escritorio ? this.panelAbierto : true; },
       get cultivosPresentes() {
         var s = {}; this.parcelas.forEach(function (p) { if (p.cultivo_actual) { s[p.cultivo_actual] = 1; } });
         return Object.keys(s).sort();
