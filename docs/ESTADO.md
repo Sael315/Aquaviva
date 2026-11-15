@@ -275,3 +275,10 @@ El equipo desconectó el sensor hasta mañana. **No se pasó nada a producción*
 2. Prueba en vivo (§4c de `INTEGRACION_ESP01.md`) y decidir la histéresis del plan.
 3. Fusión sensor + satélite.
 4. Confirmar el paso a producción de `dev`.
+
+## Panel del sensor en el mapa (2026-11-15)
+
+- Al tocar la gota de un prototipo en el Mapa, el panel lateral (hoja inferior en móvil) muestra el desglose: encabezado «Sensor AR-001» con En línea / Sin conexión y la hora de la última lectura; distancia, nivel, temperatura y humedad (se actualizan solos por MQTT con la etiqueta «en vivo»; mqtt.js se carga solo al abrir el panel y se desconecta al cerrarlo); uso en el cálculo (sí/no y por qué, peso y puntos, índice sin el sensor); calibración (provisional automática / maqueta de prueba / real, con altura y umbral); gráfica de 24 h con las lecturas sin eco; parcela vinculada (estado, cultivo sugerido, botón a la ficha); enlace «Ver en Prototipos». Sin lecturas en 2 h: «Sensor sin conexión desde [hora]. La parcela usa solo datos satelitales.» Prototipos inactivos (AR-002/003): mensaje propio.
+- Datos: `api/recomendacion` de la parcela vinculada (bloque `sensor`); `api/mapa` añade `parcela_id` y `en_linea` (la gota y su etiqueta ya no dicen «con conexión» si el sensor lleva > 5 min sin lecturas).
+- **Satélite + sensor (confianza cruzada): aún no implementada**, se añade al panel con la fusión de mañana.
+- QA: `docs/qa/mapa_sensor.py` (ES/EN, 1366 y 375 px, sin errores de consola, sin desborde) y `mapa_int.py` sin errores. Capturas `docs/capturas/mapa_sensor_*`.

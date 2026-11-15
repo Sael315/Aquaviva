@@ -67,7 +67,15 @@
     return [y / n, x / n];
   }
 
+  /* MQTT en vivo (solo se muestra, no se guarda): mismos temas y rangos físicos que la vista Prototipos */
+  var BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+  var MQTT_JS = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+  var TEMAS = { 'aquaviva/Humedad': 'humedad', 'aquaviva/Temperatura': 'temperatura', 'aquaviva/Distancia': 'distancia' };
+  var RANGO = { humedad: [0, 100], temperatura: [-20, 60], distancia: [2, 400] };
+  function vivoVacio() { return { distancia: null, temperatura: null, humedad: null, sinEco: false, hora: '' }; }
+
   window.mapaVista = function (cfg) {
+    var cliente = null, temporizador = null;
     var map = null, base = null, baseRef = null, rend = null, overlayAgua = null;
     var gReg = null, gSec = null, gPar = null, gProto = null, gRios = null;
     var marcas = {};   // id parcela -> marker
@@ -81,6 +89,8 @@
       cultivo: '', selId: null, hoja: 'min', escritorio: true,
       tab: 'parcela', panelAbierto: true, ctlAbierto: false, pantalla: false, simulada: false,
       datos: null, parcelas: [], bounds: null, visIds: [],
+      // Sensor seleccionado (clic en la gota): propiedades del mapa + bloque «sensor» de api/recomendacion de su parcela
+      protoSel: null, sen: null, senCargando: false, senError: false, vivo: vivoVacio(), mqEstado: 'apagado',
 
       /* ---------- ciclo de vida ---------- */
       init: function () {
@@ -295,22 +305,25 @@
         // Prototipos
         d.prototipos.features.forEach(function (f) {
           var pr = f.properties, c = f.geometry.coordinates;
-          var activo = pr.activo && pr.ultima_conexion;
+          pr._lat = c[1]; pr._lng = c[0];
+          var activo = pr.activo && pr.en_linea;
+          var elegido = self.protoSel && self.protoSel.codigo === pr.codigo;
           var color = activo ? '#024B75' : '#6B7378';
           var marca = activo
             ? '<path d="M9 18q2.500-2.500 5 0t5 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
             : '<path d="M9 16l10 10M19 16L9 26" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>';
-          var html = '<svg class="m-gota" viewBox="0 0 28 36" width="28" height="36" aria-hidden="true"><path d="M14 2C14 2 4 14 4 22a10 10 0 0 0 20 0C24 14 14 2 14 2z" fill="' + color + '" stroke="#F6F1E4" stroke-width="2"' + (activo ? '' : ' stroke-dasharray="4 3"') + '/>' + marca + '</svg>';
+          var html = '<svg class="m-gota' + (elegido ? ' m-gota-sel' : '') + '" viewBox="0 0 28 36" width="28" height="36" aria-hidden="true"><path d="M14 2C14 2 4 14 4 22a10 10 0 0 0 20 0C24 14 14 2 14 2z" fill="' + color + '" stroke="#F6F1E4" stroke-width="2"' + (activo ? '' : ' stroke-dasharray="4 3"') + '/>' + marca + '</svg>';
           var m = L.marker([c[1], c[0]], {
-            pane: 'proto', keyboard: true,
-            title: pr.codigo + ' · ' + pr.nombre,
+            pane: 'proto', keyboard: true, zIndexOffset: elegido ? 1000 : 0,
+            title: pr.codigo + ' · ' + pr.nombre + ' — ' + t('mapa.sen_abrir'),
             icon: L.divIcon({ className: '', html: html, iconSize: [28, 36], iconAnchor: [14, 34], tooltipAnchor: [12, -18] })
           });
           var tt = '<strong>' + esc(pr.codigo) + ' · ' + esc(pr.nombre) + '</strong><br>'
             + esc(activo ? t('mapa.proto_on') : t('mapa.proto_off')) + '<br>'
             + esc(t('mapa.proto_nivel')) + ': ' + (pr.nivel_agua_cm != null ? esc(pr.nivel_agua_cm) + ' cm' + (pr.ubicacion_verificada ? '' : ' (' + esc(t('sen.prov_corto')) + ')') : esc(t('mapa.sin_info')))
             + (pr.ubicacion_verificada ? '' : '<br><em>' + esc(t('mapa.proto_sinverif')) + '</em>');
-          m.bindTooltip(tt);
+          if (self.escritorio) { m.bindTooltip(tt + '<br><em>' + esc(t('mapa.sen_tt_clic')) + '</em>'); }
+          m.on('click', function () { self.seleccionarProto(pr); });
           m.addTo(gProto);
         });
       },
@@ -394,6 +407,7 @@
       },
 
       seleccionar: function (id, centrar) {
+        if (this.protoSel) { this.cerrarProto(true); }
         this.selId = id;
         this.tab = 'parcela';
         if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
@@ -418,6 +432,126 @@
         }, 30);
       },
       cerrarSel: function () { this.selId = null; this.dibujar(); this.sincUrl(); },
+
+      /* ---------- sensor (clic en la gota del prototipo) ---------- */
+      seleccionarProto: function (pr) {
+        var self = this;
+        this.selId = null;
+        this.protoSel = pr; this.sen = null; this.senError = false; this.vivo = vivoVacio();
+        var cuerpo = document.querySelector('.mp-cuerpo'); if (cuerpo) { cuerpo.scrollTop = 0; }
+        this.tab = 'parcela';
+        if (!this.panelAbierto) { this.panelAbierto = true; this.refrescar(); }
+        if (!this.escritorio && this.hoja === 'min') { this.hoja = 'med'; }
+        this.dibujar();
+        if (!this.escritorio && map) { this.subirMarca(L.latLng(pr._lat, pr._lng)); }
+        this.cargarSensor();
+        if (pr.activo) { this.conectarVivo(); }
+        clearInterval(temporizador);
+        temporizador = setInterval(function () { if (self.protoSel) { self.cargarSensor(true); } }, 60000);
+        this.sincUrl();
+      },
+      cerrarProto: function (sinRedibujar) {
+        this.protoSel = null; this.sen = null; this.vivo = vivoVacio();
+        clearInterval(temporizador); temporizador = null;
+        this.desconectarVivo();
+        if (!sinRedibujar) { this.dibujar(); }
+      },
+      /* Estado del sensor, aporte al índice, calibración y serie de 24 h: api/recomendacion de la parcela vinculada */
+      cargarSensor: function (silencioso) {
+        var self = this, pr = this.protoSel;
+        if (!pr) { return; }
+        if (!pr.activo) { return; }                      // prototipo inactivo: la plantilla lo explica
+        if (!pr.parcela_id) { this.senError = true; return; }
+        if (!silencioso) { this.senCargando = true; }
+        var url = cfg.reco + (cfg.reco.indexOf('?') >= 0 ? '&' : '?') + 'id=' + encodeURIComponent(pr.parcela_id);
+        fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) {
+          if (!r.ok) { throw new Error('http'); }
+          return r.json();
+        }).then(function (d) {
+          if (!self.protoSel || self.protoSel.codigo !== pr.codigo) { return; }
+          self.senCargando = false;
+          if (!d || !d.ok || !d.sensor || d.sensor.codigo !== pr.codigo) { self.senError = true; return; }
+          self.senError = false;
+          self.sen = d.sensor;
+          self.$nextTick(function () { if (window.avSensor) { window.avSensor.dibujar('sen-graf-mapa', d.sensor.serie_24h || [], d.sensor); } });
+        }).catch(function () { self.senCargando = false; if (!self.sen) { self.senError = true; } });
+      },
+      /* MQTT en vivo: carga mqtt.js solo al abrir el sensor y se desconecta al cerrarlo */
+      conectarVivo: function () {
+        var self = this;
+        if (cliente) { return; }
+        this.mqEstado = 'conectando';
+        var arrancar = function () {
+          if (!window.mqtt || !self.protoSel) { self.mqEstado = self.protoSel ? 'error' : 'apagado'; return; }
+          try {
+            cliente = window.mqtt.connect(BROKER, { reconnectPeriod: 5000, connectTimeout: 10000, clientId: 'aquaviva_mapa_' + Math.random().toString(16).slice(2, 10) });
+          } catch (e) { self.mqEstado = 'error'; return; }
+          cliente.on('connect', function () {
+            self.mqEstado = 'conectado';
+            cliente.subscribe(Object.keys(TEMAS), function (err) { if (err) { self.mqEstado = 'error'; } });
+          });
+          cliente.on('close', function () { if (self.mqEstado === 'conectado') { self.mqEstado = 'conectando'; } });
+          cliente.on('message', function (topic, msg) {
+            var k = TEMAS[topic], n = parseFloat(String(msg).trim());
+            if (!k || !isFinite(n)) { return; }
+            var v = Object.assign({}, self.vivo);
+            if (k === 'distancia') {
+              var ok = n >= RANGO.distancia[0] && n <= RANGO.distancia[1];
+              v.distancia = ok ? n : null; v.sinEco = !ok;     // 999 = sin eco
+            } else if (n >= RANGO[k][0] && n <= RANGO[k][1]) { v[k] = n; } else { return; }
+            v.hora = new Date().toISOString();
+            self.vivo = v;
+          });
+        };
+        if (window.mqtt) { arrancar(); return; }
+        var sc = document.createElement('script');
+        sc.src = MQTT_JS; sc.async = true;
+        sc.onload = arrancar;
+        sc.onerror = function () { self.mqEstado = 'error'; };
+        document.head.appendChild(sc);
+      },
+      desconectarVivo: function () {
+        if (cliente) { try { cliente.end(true); } catch (e) { /* ya cerrado */ } cliente = null; }
+        this.mqEstado = 'apagado';
+      },
+
+      /* Derivados del sensor para la plantilla */
+      get senEnLinea() { return !!(this.sen && this.sen.estado !== 'sin_conexion'); },
+      get senHayVivo() { return !!this.vivo.hora && this.mqEstado === 'conectado'; },
+      senEsVivo: function (k) {
+        if (!this.senHayVivo) { return false; }
+        if (k === 'distancia' || k === 'nivel') { return this.vivo.distancia !== null || this.vivo.sinEco; }
+        return this.vivo[k] !== null;
+      },
+      senValor: function (k) {
+        var s = this.sen, u = s && s.ultima, cal = s && s.calibracion, vivo = this.senEsVivo(k);
+        if (k === 'distancia') {
+          if (vivo) { return this.vivo.sinEco ? t('sen.sin_eco_corto') : this.vivo.distancia + ' cm'; }
+          return !u ? '—' : (u.distancia_cm === null ? t('sen.sin_eco_corto') : u.distancia_cm + ' cm');
+        }
+        if (k === 'nivel') {
+          if (vivo && cal && cal.altura_cm !== null) {
+            return (this.vivo.sinEco ? 0 : Math.max(0, Math.round((cal.altura_cm - this.vivo.distancia) * 10) / 10)) + ' cm';
+          }
+          return !u || u.nivel_agua_cm === null || u.nivel_agua_cm === undefined ? '—' : u.nivel_agua_cm + ' cm';
+        }
+        if (k === 'temperatura') {
+          if (vivo) { return this.vivo.temperatura + ' °C'; }
+          return !u || u.temperatura_c === null ? '—' : u.temperatura_c + ' °C';
+        }
+        if (vivo) { return this.vivo.humedad + ' %'; }
+        return !u || u.humedad_rel === null ? '—' : u.humedad_rel + ' %';
+      },
+      senTipoCalib: function () {
+        var m = this.sen && this.sen.calibracion ? this.sen.calibracion.modo : '';
+        return m ? t('mapa.sen_cal_' + m) : '';
+      },
+      senHora: function (iso) { return window.avSensor ? window.avSensor.hora(iso) : String(iso || ''); },
+      get senParcela() {
+        var id = this.protoSel && this.protoSel.parcela_id;
+        return id ? (this.parcelas.find(function (p) { return p.id === id; }) || null) : null;
+      },
+      protoUrl: function () { return cfg.prototipos; },
 
       /* Hoja inferior (móvil): clic en el asa recorre min → med → full → min; arrastre vertical */
       ciclarHoja: function () { this.hoja = this.hoja === 'min' ? 'med' : (this.hoja === 'med' ? 'full' : 'min'); },

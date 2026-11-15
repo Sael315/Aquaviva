@@ -14,6 +14,7 @@ $titulo = t('mapa.titulo');
 $descripcion = t('mapa.descripcion');
 $headExtra = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">'
     . '<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>'
+    . '<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>'
     . '<script defer src="' . e(asset('js/mapa.js')) . '"></script>';
 
 $cfg = [
@@ -22,6 +23,8 @@ $cfg = [
     'ficha' => url('parcela'),
     'calendario' => url('calendario'),
     'reglas' => url('api/reglas', ['lang' => av_lang()]),
+    'reco' => url('api/recomendacion', ['lang' => av_lang()]),
+    'prototipos' => url('prototipos'),
     'rios' => asset('geo/rios.geojson'),
     'aguaJson' => asset('geo/dswx_frecuencia.json'),
     'aguaPng' => asset('geo/dswx_frecuencia.png'),
@@ -164,6 +167,10 @@ require AV_RAIZ . '/frontend/partials/header.php';
   .mp-asa { display:none; justify-content:center; align-items:center; width:100%; min-height:28px; touch-action:none; cursor:grab; }
   .mp-asa span { width:44px; height:5px; border-radius:999px; background:rgba(236,226,204,.55); }
   .mp-card { border-radius:24px; background:#F6F1E4; color:#113348; padding:16px; }
+  .mp-dato { padding:12px 14px; border-radius:20px; }
+  .mp-vivo { display:inline-flex; align-items:center; gap:.4rem; min-height:36px; padding:4px 12px; border-radius:999px; border:1.5px solid #ECE2CC; font-weight:600; font-size:.875rem; }
+  .mp-vivo-punto { width:8px; height:8px; border-radius:50%; background:#ECE2CC; }
+  .m-gota-sel { transform:scale(1.3); transform-origin:50% 95%; filter:drop-shadow(0 0 0 #113348) drop-shadow(0 4px 8px rgba(17,51,72,.6)); }
   .mp-fila { display:flex; align-items:stretch; gap:4px; border-radius:20px; border:1.5px solid rgba(236,226,204,.35); }
   .mp-fila[data-sel="true"] { border-color:#ECE2CC; background:rgba(236,226,204,.16); }
   .mp-fila-b { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 8px 6px 10px; text-align:left; border-radius:20px; }
@@ -299,10 +306,113 @@ require AV_RAIZ . '/frontend/partials/header.php';
       <div class="mp-cuerpo">
         <!-- PARCELA -->
         <div id="pan-parcela" role="tabpanel" aria-labelledby="tab-parcela" x-show="tab === 'parcela'">
-          <div x-show="!sel && !(cultivo && capa === 'cultivos')">
+          <div x-show="!protoSel && !sel && !(cultivo && capa === 'cultivos')">
             <h2 class="font-display text-xl font-medium"><?= t('mapa.panel_vacio_t') ?></h2>
             <p class="mt-2 text-base leading-normal"><?= t('mapa.panel_vacio') ?></p>
           </div>
+
+          <!-- SENSOR del prototipo (clic en la gota) -->
+          <template x-if="protoSel">
+            <div class="mp-sen">
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-sm" x-text="protoSel.nombre"></p>
+                <button type="button" class="mp-ico flex-none" @click="cerrarProto()" aria-label="<?= e(t('mapa.cerrar')) ?>">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
+              <h2 class="mt-1 font-display text-2xl font-medium" x-text="t('mapa.sen_titulo', {c: protoSel.codigo})"></h2>
+
+              <template x-if="!protoSel.activo">
+                <div>
+                  <span class="sen-chip sen-chip-sin_conexion mt-3">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="avSensor.icono('sin_conexion')"></svg>
+                    <span><?= t('mapa.sen_sin_conexion') ?></span></span>
+                  <div class="mp-card mt-4 text-base leading-normal" role="status"><p class="font-medium"><?= t('mapa.sen_inactivo') ?></p></div>
+                </div>
+              </template>
+              <p class="mt-4 text-base" x-show="senCargando && !sen"><?= t('mapa.sen_cargando') ?></p>
+              <p class="mt-4 text-base" x-show="senError && !sen" x-cloak><?= t('mapa.sen_error') ?></p>
+
+              <template x-if="sen">
+                <div>
+                  <!-- 1. Estado y última lectura -->
+                  <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <span class="sen-chip" :class="senEnLinea ? 'sen-chip-usado' : 'sen-chip-sin_conexion'">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="avSensor.icono(senEnLinea ? 'usado' : 'sin_conexion')"></svg>
+                      <span x-text="senEnLinea ? t('mapa.sen_en_linea') : t('mapa.sen_sin_conexion')"></span></span>
+                    <span class="mp-vivo" x-show="senHayVivo" x-cloak><span class="mp-vivo-punto" aria-hidden="true"></span><?= t('mapa.sen_vivo') ?></span>
+                  </div>
+                  <p class="mt-2 text-sm" x-show="sen.ultima" x-text="sen.ultima ? t('mapa.sen_ultima', {h: senHora(sen.ultima.ts), m: sen.ultima.edad_min, f: t('sen.f.' + sen.ultima.fuente)}) : ''"></p>
+
+                  <!-- 9. Sin lecturas recientes -->
+                  <div class="mp-card mt-4 text-base leading-normal" x-show="!senEnLinea && !sen.en_calculo" role="status">
+                    <p class="font-medium" x-text="t('mapa.sen_sin_desde', {h: sen.ultima ? senHora(sen.ultima.ts) : '—'})"></p>
+                  </div>
+
+                  <!-- 2. Valores actuales -->
+                  <h3 class="mt-6 text-sm font-medium uppercase tracking-wide"><?= t('mapa.sen_valores') ?></h3>
+                  <dl class="mt-2 grid grid-cols-2 gap-2">
+                    <template x-for="k in ['distancia', 'nivel', 'temperatura', 'humedad']" :key="k">
+                      <div class="mp-card mp-dato">
+                        <dt class="text-sm" x-text="t('mapa.sen_v_' + k)"></dt>
+                        <dd class="mt-1 font-display text-2xl font-medium leading-tight" x-text="senValor(k)"></dd>
+                        <dd class="mt-1 text-xs font-semibold" x-show="senEsVivo(k)"><?= t('mapa.sen_vivo') ?></dd>
+                      </div>
+                    </template>
+                  </dl>
+                  <p class="mt-2 text-sm" x-text="senHayVivo ? t('mapa.sen_vivo_nota') : (mqEstado === 'conectado' ? t('mapa.sen_vivo_espera') : t('mapa.sen_guardado_nota'))"></p>
+
+                  <!-- 3. Uso en el cálculo -->
+                  <h3 class="mt-6 text-sm font-medium uppercase tracking-wide"><?= t('mapa.sen_calculo') ?></h3>
+                  <div class="mp-card mt-2 text-base leading-normal">
+                    <p class="font-medium" x-text="sen.en_calculo ? t('sen.porque_si') : t('sen.porque_no')"></p>
+                    <p class="mt-1 text-sm" x-text="avSensor.detalle(sen)"></p>
+                    <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
+                      <div><dt><?= t('mapa.sen_peso') ?></dt><dd class="font-display text-xl font-medium" x-text="(sen.en_calculo ? sen.peso_efectivo_pct : 0) + ' %'"></dd></div>
+                      <div><dt><?= t('mapa.sen_puntos') ?></dt><dd class="font-display text-xl font-medium" x-text="(sen.en_calculo ? sen.aporte_puntos : 0) + ' / 100'"></dd></div>
+                    </dl>
+                    <p class="mt-2 text-sm" x-show="sen.indice_sin_sensor !== undefined && sen.indice_sin_sensor !== null" x-text="t('sen.sin_sensor', {i: sen.indice_sin_sensor})"></p>
+                  </div>
+
+                  <!-- 4. Calibración -->
+                  <h3 class="mt-6 text-sm font-medium uppercase tracking-wide"><?= t('mapa.sen_calibracion') ?></h3>
+                  <div class="mp-card mt-2 text-base leading-normal">
+                    <p class="font-medium" x-text="senTipoCalib()"></p>
+                    <dl class="mt-2 grid grid-cols-2 gap-2 text-sm" x-show="sen.calibracion && sen.calibracion.altura_cm !== null">
+                      <div><dt><?= t('mapa.sen_altura') ?></dt><dd class="font-display text-xl font-medium" x-text="sen.calibracion ? sen.calibracion.altura_cm + ' cm' : ''"></dd></div>
+                      <div><dt><?= t('mapa.sen_umbral') ?></dt><dd class="font-display text-xl font-medium" x-text="sen.calibracion ? sen.calibracion.umbral_cm + ' cm' : ''"></dd></div>
+                    </dl>
+                    <p class="mt-2 text-sm" x-text="t('mapa.sen_cal_nota_' + (sen.calibracion ? sen.calibracion.modo : 'sin_datos'))"></p>
+                  </div>
+
+                  <!-- 6. Últimas 24 h -->
+                  <h3 class="mt-6 text-sm font-medium uppercase tracking-wide" x-show="(sen.serie_24h || []).length"><?= t('sen.grafica_t') ?></h3>
+                  <div class="mp-card mt-2" x-show="(sen.serie_24h || []).length">
+                    <div class="relative h-44"><canvas id="sen-graf-mapa" role="img" aria-label="<?= e(t('sen.grafica_aria')) ?>"></canvas></div>
+                    <p class="mt-1 text-sm"><?= t('sen.grafica_nota') ?></p>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 7. Parcela vinculada -->
+              <template x-if="senParcela">
+                <div>
+                  <h3 class="mt-6 text-sm font-medium uppercase tracking-wide"><?= t('mapa.sen_parcela') ?></h3>
+                  <p class="mt-2 text-base font-medium" x-text="senParcela.nombre"></p>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    <span class="chip" :class="'chip-' + senParcela.estado">
+                      <span class="h-4 w-4" x-html="icono('estado', senParcela.estado)"></span>
+                      <span x-text="t('mapa.estado_' + senParcela.estado)"></span></span>
+                  </div>
+                  <p class="mt-3 text-sm"><?= t('mapa.sugerido') ?>: <strong class="font-medium" x-text="senParcela.cultivo_sugerido_nombre || nombreCultivo(senParcela.cultivo_sugerido)"></strong></p>
+                  <p class="mt-1 text-sm leading-normal" x-text="senParcela.ventana && senParcela.ventana.texto ? senParcela.ventana.texto : ''"></p>
+                  <a :href="fichaUrl(senParcela.id)" class="btn-pill btn-pill-claro mt-4 w-full"><?= t('mapa.sen_ver_ficha') ?> <span aria-hidden="true">→</span></a>
+                </div>
+              </template>
+
+              <!-- 8. Prototipos -->
+              <a :href="protoUrl()" class="mt-3 inline-flex min-h-[44px] items-center gap-1 text-base font-medium underline underline-offset-4"><?= t('mapa.sen_ver_proto') ?> <span aria-hidden="true">→</span></a>
+            </div>
+          </template>
 
           <template x-if="sel">
             <div>
