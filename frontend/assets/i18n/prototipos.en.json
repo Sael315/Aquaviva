@@ -61,5 +61,6 @@
  "proto.rec3_t": "Live view",
  "proto.rec3_x": "Values straight from the sensor over MQTT. They are not saved and do not count for the recommendation.",
  "proto.rec4_t": "Satellite and sensor",
- "proto.rec4_x": "Explains why the sensor complements the radar."
+ "proto.rec4_x": "Explains why the sensor complements the radar.",
+ "proto.ver_mas": "See more"
 }

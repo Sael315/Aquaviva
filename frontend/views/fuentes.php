@@ -51,61 +51,66 @@ $usoCelda = [
 
 $headExtra = '<style>.fte-dl dt{font-weight:500;font-size:.875rem;color:#6B4C37}.fte-dl dd{margin:2px 0 14px;line-height:1.6}.fte-dl dd:last-child{margin-bottom:0}'
     . '.fte-barra{height:14px;border-radius:7px}'
-    . '.fte-ancla{scroll-margin-top:110px}</style>';
+    . '.fte-ancla{scroll-margin-top:110px}'
+    . 'body.vista-app main.contenedor{max-width:1200px;padding-bottom:96px}'
+    . 'body.vista-app main.contenedor section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section){background:transparent;padding:0;border-radius:0;margin-top:64px}'
+    . '@media(min-width:1024px){body.vista-app main.contenedor section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section){margin-top:96px}}'
+    . '.fte-mas>summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;font-weight:500;text-decoration:underline;text-underline-offset:4px}.fte-mas>summary::-webkit-details-marker{display:none}'
+    . '.fte-mas>summary::after{content:"+";font-size:1.25rem;line-height:1}.fte-mas[open]>summary::after{content:"\2212"}</style>';
 
 require AV_RAIZ . '/frontend/partials/head.php';
 require AV_RAIZ . '/frontend/partials/header.php';
 ?>
-<main id="contenido" class="contenedor pb-20 pt-28 sm:pt-32" x-data="fuentesVista({raiz: '<?= e(url()) ?>', lang: '<?= e(av_lang()) ?>'})">
+<main id="contenido" class="contenedor pt-28 sm:pt-32" x-data="fuentesVista({raiz: '<?= e(url()) ?>', lang: '<?= e(av_lang()) ?>'})">
 
   <!-- Encabezado -->
   <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-12" aria-labelledby="fte-h1">
     <h1 id="fte-h1" class="max-w-3xl font-display text-[clamp(2.25rem,6vw,4rem)] font-light leading-[1.05]"><?= t('fte.h1') ?></h1>
-    <p class="mt-5 max-w-2xl text-lg leading-relaxed"><?= t('fte.intro') ?></p>
-    <p class="mt-4 flex max-w-2xl items-start gap-2 rounded-2xl bg-arena px-4 py-3 text-azul-900">
-      <svg class="mt-0.5 shrink-0 text-tierra-700" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
+    <p class="lectura mt-5 text-lg leading-relaxed"><?= t('fte.intro') ?></p>
+    <p class="mt-6 flex max-w-2xl items-start gap-2 text-base">
+      <svg class="mt-1 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.500 20h19L12 4ZM12 10v4M12 17h.01"/></svg>
       <span><?= t('fte.aviso_noaa') ?></span></p>
-    <h2 class="mt-8 font-display text-base font-medium"><?= t('fte.tipos_titulo') ?></h2>
-    <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <?php foreach (array_keys($tipoIcono) as $tp): ?>
-        <li class="rounded-2xl bg-azul-700/60 p-3 ring-1 ring-arena/25">
-          <?= fte_tipo($tp, $tipoIcono, $tipoClase) ?>
-          <p class="mt-2 text-sm leading-snug"><?= t('fte.tipo.' . $tp . '_t') ?></p>
-        </li>
-      <?php endforeach; ?>
-    </ul>
+    <details class="fte-mas mt-6">
+      <summary><?= t('fte.tipos_titulo') ?></summary>
+      <ul class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <?php foreach (array_keys($tipoIcono) as $tp): ?>
+          <li class="rounded-2xl bg-azul-700/60 p-6 ring-1 ring-arena/25">
+            <?= fte_tipo($tp, $tipoIcono, $tipoClase) ?>
+            <p class="mt-3 text-base leading-normal"><?= t('fte.tipo.' . $tp . '_t') ?></p>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </details>
   </section>
 
   <!-- Fuentes por grupo -->
   <?php foreach ($grupos as $g): ?>
-    <section class="mt-14" aria-labelledby="g-<?= $g ?>">
+    <section aria-labelledby="g-<?= $g ?>">
       <h2 id="g-<?= $g ?>" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('fte.g.' . $g) ?></h2>
-      <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <?php foreach ($fuentes as $id => [$grupo, $tipo, $ficha, $doi, $clave]): if ($grupo !== $g) { continue; } ?>
-          <article id="<?= $id ?>" class="fte-ancla tarjeta flex min-w-0 flex-col [overflow-wrap:anywhere] bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-7">
+          <article id="<?= $id ?>" class="fte-ancla tarjeta flex min-w-0 flex-col [overflow-wrap:anywhere] bg-arena-50 p-6 ring-1 ring-azul-900/10">
             <div class="flex flex-wrap items-center gap-2"><?= fte_tipo($tipo, $tipoIcono, $tipoClase) ?></div>
             <h3 class="mt-3 font-display text-xl font-medium leading-snug"><?= t('fte.' . $id . '.n') ?></h3>
-            <dl class="fte-dl mt-4">
-              <dt><?= t('fte.l.que') ?></dt><dd><?= t('fte.' . $id . '.que') ?></dd>
-              <dt><?= t('fte.l.org') ?></dt><dd><?= t('fte.' . $id . '.org') ?></dd>
-              <dt><?= t('fte.l.res') ?></dt><dd><?= t('fte.' . $id . '.res') ?></dd>
-              <dt><?= t('fte.l.frec') ?></dt><dd><?= t('fte.' . $id . '.frec') ?></dd>
-              <dt><?= t('fte.l.uso') ?></dt><dd><?= t('fte.' . $id . '.uso') ?></dd>
-              <dt><?= t('fte.l.lim') ?></dt><dd><?= t('fte.' . $id . '.lim') ?></dd>
-            </dl>
+            <p class="mt-3 text-base leading-normal"><?= t('fte.' . $id . '.que') ?></p>
+            <p class="mt-4 rounded-2xl bg-arena px-4 py-3 text-sm" role="status">
+              <span class="font-medium"><?= t('fte.l.ultimo') ?>:</span>
+              <span x-text="ultimo('<?= e($clave) ?>')"><?= t('fte.ult.cargando') ?></span>
+            </p>
             <div class="mt-auto pt-4">
-              <p class="rounded-2xl bg-arena px-4 py-3 text-sm" role="status">
-                <span class="font-medium"><?= t('fte.l.ultimo') ?>:</span>
-                <span x-text="ultimo('<?= e($clave) ?>')"><?= t('fte.ult.cargando') ?></span>
-              </p>
-              <p class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                <?php if ($ficha): ?><a class="enlace inline-flex min-h-[32px] items-center" href="<?= e($ficha) ?>" target="_blank" rel="noopener noreferrer"><?= t('fte.l.ficha') ?></a><?php endif; ?>
-                <?php if ($doi): ?><a class="enlace inline-flex min-h-[32px] items-center" href="https://doi.org/<?= e($doi) ?>" target="_blank" rel="noopener noreferrer"><?= t('fte.l.doi') ?>: <?= e($doi) ?></a><?php endif; ?>
-              </p>
-              <details class="mt-2 text-sm">
-                <summary class="min-h-[32px] cursor-pointer py-1 font-medium"><?= t('fte.l.cita') ?></summary>
-                <p class="mt-1 leading-relaxed"><?= t('fte.' . $id . '.cita') ?></p>
+              <details class="fte-mas">
+                <summary><?= t('fte.ver_mas') ?></summary>
+                <dl class="fte-dl mt-3">
+                  <dt><?= t('fte.l.org') ?></dt><dd><?= t('fte.' . $id . '.org') ?></dd>
+                  <dt><?= t('fte.l.res') ?></dt><dd><?= t('fte.' . $id . '.res') ?></dd>
+                  <dt><?= t('fte.l.frec') ?></dt><dd><?= t('fte.' . $id . '.frec') ?></dd>
+                  <dt><?= t('fte.l.uso') ?></dt><dd><?= t('fte.' . $id . '.uso') ?></dd>
+                  <dt><?= t('fte.l.lim') ?></dt><dd><?= t('fte.' . $id . '.lim') ?></dd>
+                </dl>
+                <?php if ($doi): ?><p class="text-sm"><a class="enlace inline-flex min-h-[32px] items-center" href="https://doi.org/<?= e($doi) ?>" target="_blank" rel="noopener noreferrer"><?= t('fte.l.doi') ?>: <?= e($doi) ?></a></p><?php endif; ?>
+                <p class="mt-3 text-sm leading-relaxed"><span class="font-medium"><?= t('fte.l.cita') ?>:</span> <?= t('fte.' . $id . '.cita') ?></p>
               </details>
+              <?php if ($ficha): ?><p class="mt-1 text-base"><a class="enlace inline-flex min-h-[44px] items-center" href="<?= e($ficha) ?>" target="_blank" rel="noopener noreferrer"><?= t('fte.l.ficha') ?>&nbsp;<span aria-hidden="true">↗</span></a></p><?php endif; ?>
             </div>
           </article>
         <?php endforeach; ?>
@@ -114,16 +119,21 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <?php endforeach; ?>
 
   <!-- Satélite vs tierra -->
-  <section class="mt-16" aria-labelledby="s-tierra">
+  <section aria-labelledby="s-tierra">
     <h2 id="s-tierra" class="max-w-3xl font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light leading-tight"><?= t('fte.sec_tierra.t') ?></h2>
-    <div class="mt-5 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-      <div class="max-w-xl space-y-3 leading-relaxed">
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+      <div class="lectura space-y-4 text-lg leading-relaxed">
         <p><?= t('fte.sec_tierra.a') ?></p>
-        <p><?= t('fte.sec_tierra.b') ?></p>
-        <p class="font-medium"><?= t('fte.sec_tierra.c') ?></p>
+        <details class="fte-mas">
+          <summary><?= t('fte.ver_mas') ?></summary>
+          <div class="mt-2 space-y-4 text-base">
+            <p><?= t('fte.sec_tierra.b') ?></p>
+            <p class="font-medium"><?= t('fte.sec_tierra.c') ?></p>
+          </div>
+        </details>
       </div>
       <div class="tarjeta overflow-hidden bg-arena-50 ring-1 ring-azul-900/10">
-        <table class="w-full text-left text-sm sm:text-base">
+        <table class="w-full text-left text-base">
           <thead><tr class="bg-azul-700 text-arena">
             <th scope="col" class="p-3 font-medium"><span class="sr-only"><?= t('fte.l.nivel_estado') ?></span></th>
             <th scope="col" class="p-3 font-medium"><?= t('fte.col_sat') ?></th>
@@ -142,13 +152,16 @@ require AV_RAIZ . '/frontend/partials/header.php';
   </section>
 
   <!-- Resoluciones -->
-  <section class="mt-16" aria-labelledby="s-res">
+  <section aria-labelledby="s-res">
     <h2 id="s-res" class="max-w-3xl font-display text-[clamp(1.75rem,4vw,2.75rem)] font-light leading-tight"><?= t('fte.sec_res.t') ?></h2>
-    <p class="mt-4 max-w-2xl leading-relaxed"><?= t('fte.sec_res.a') ?></p>
-    <ul class="mt-3 max-w-2xl list-disc space-y-1 pl-5 leading-relaxed">
-      <li><?= t('fte.sec_res.b1') ?></li><li><?= t('fte.sec_res.b2') ?></li>
-    </ul>
-    <div class="tarjeta mt-6 bg-arena-50 p-5 ring-1 ring-azul-900/10 sm:p-7">
+    <p class="lectura mt-4 text-lg leading-relaxed"><?= t('fte.sec_res.a') ?></p>
+    <details class="fte-mas mt-2">
+      <summary><?= t('fte.ver_mas') ?></summary>
+      <ul class="lectura mt-2 list-disc space-y-2 pl-5 leading-relaxed">
+        <li><?= t('fte.sec_res.b1') ?></li><li><?= t('fte.sec_res.b2') ?></li>
+      </ul>
+    </details>
+    <div class="tarjeta mt-8 bg-arena-50 p-6 ring-1 ring-azul-900/10">
       <ul class="grid gap-4">
         <?php foreach ($celdas as [$id, $m, $porParcela]): ?>
           <li class="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[11rem_1fr_9rem]">
@@ -164,54 +177,68 @@ require AV_RAIZ . '/frontend/partials/header.php';
           </li>
         <?php endforeach; ?>
       </ul>
-      <p class="mt-5 text-sm"><?= t('fte.sec_res.escala') ?></p>
+      <p class="mt-6 text-sm"><?= t('fte.sec_res.escala') ?></p>
     </div>
   </section>
 
   <!-- Incertidumbre y límites -->
-  <div class="mt-16 grid gap-6 lg:grid-cols-2">
-    <section class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:p-8" aria-labelledby="s-inc">
-      <h2 id="s-inc" class="font-display text-2xl font-light leading-tight sm:text-3xl"><?= t('fte.sec_inc.t') ?></h2>
+  <div class="mt-16 grid gap-6 lg:mt-24 lg:grid-cols-2">
+    <section class="tarjeta bg-arena-50 p-6 ring-1 ring-azul-900/10" aria-labelledby="s-inc">
+      <h2 id="s-inc" class="font-display text-2xl font-light leading-tight"><?= t('fte.sec_inc.t') ?></h2>
       <ul class="mt-4 list-disc space-y-3 pl-5 leading-relaxed">
-        <?php foreach (['i1', 'i2', 'i3', 'i4', 'i5'] as $k): ?><li><?= t('fte.sec_inc.' . $k) ?></li><?php endforeach; ?>
+        <?php foreach (['i1', 'i2'] as $k): ?><li><?= t('fte.sec_inc.' . $k) ?></li><?php endforeach; ?>
       </ul>
+      <details class="fte-mas mt-2">
+        <summary><?= t('fte.ver_mas') ?></summary>
+        <ul class="mt-2 list-disc space-y-3 pl-5 leading-relaxed">
+          <?php foreach (['i3', 'i4', 'i5'] as $k): ?><li><?= t('fte.sec_inc.' . $k) ?></li><?php endforeach; ?>
+        </ul>
+      </details>
     </section>
-    <section class="on-dark tarjeta bg-azul-900 p-6 text-arena sm:p-8" aria-labelledby="s-no">
-      <h2 id="s-no" class="font-display text-2xl font-light leading-tight sm:text-3xl"><?= t('fte.sec_no.t') ?></h2>
+    <section class="on-dark tarjeta bg-azul-900 p-6 text-arena" aria-labelledby="s-no">
+      <h2 id="s-no" class="font-display text-2xl font-light leading-tight"><?= t('fte.sec_no.t') ?></h2>
       <ul class="mt-4 space-y-3 leading-relaxed">
-        <?php foreach (['n1', 'n2', 'n3', 'n4'] as $k): ?>
+        <?php foreach (['n1', 'n2', 'n3', 'n4'] as $j => $k): if ($j === 2): ?>
+      </ul>
+      <details class="fte-mas mt-2">
+        <summary><?= t('fte.ver_mas') ?></summary>
+        <ul class="mt-2 space-y-3 leading-relaxed">
+        <?php endif; ?>
           <li class="flex items-start gap-3">
             <svg class="mt-1 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/></svg>
             <span><?= t('fte.sec_no.' . $k) ?></span></li>
         <?php endforeach; ?>
-      </ul>
-      <p class="mt-5 leading-relaxed"><?= t('fte.sec_no.cierre') ?></p>
+        </ul>
+        <p class="mt-4 leading-relaxed"><?= t('fte.sec_no.cierre') ?></p>
+      </details>
     </section>
   </div>
 
   <!-- IA -->
-  <section class="mt-16 max-w-3xl" aria-labelledby="s-ia">
+  <section aria-labelledby="s-ia">
     <h2 id="s-ia" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('fte.sec_ia.t') ?></h2>
-    <div class="mt-4 space-y-3 leading-relaxed">
+    <div class="lectura mt-4 space-y-4 text-lg leading-relaxed">
       <p><?= t('fte.sec_ia.a') ?> <span class="ia-etiqueta"><?= t('fte.sec_ia.etq') ?></span></p>
-      <p><?= t('fte.sec_ia.b') ?></p>
-      <p><?= t('fte.sec_ia.c') ?></p>
+      <details class="fte-mas">
+        <summary><?= t('fte.ver_mas') ?></summary>
+        <div class="mt-2 space-y-4 text-base"><p><?= t('fte.sec_ia.b') ?></p><p><?= t('fte.sec_ia.c') ?></p></div>
+      </details>
     </div>
   </section>
 
   <!-- Próxima versión -->
-  <section class="prox mt-16" aria-labelledby="s-prox">
+  <section class="prox" aria-labelledby="s-prox">
     <span class="prox-et"><?= t('fte.sec_prox.t') ?></span>
     <h2 id="s-prox" class="sr-only"><?= t('fte.sec_prox.t') ?></h2>
-    <ul class="grid gap-3 leading-relaxed md:grid-cols-2">
-      <?php foreach (['p2', 'p3', 'p4'] as $k): ?><li class="rounded-2xl bg-arena-50 p-4 ring-1 ring-azul-900/10"><?= t('fte.sec_prox.' . $k) ?></li><?php endforeach; ?>
+    <ul class="grid gap-6 leading-relaxed md:grid-cols-2">
+      <?php foreach (['p2', 'p3', 'p4'] as $k): ?><li class="rounded-2xl bg-arena-50 p-6 ring-1 ring-azul-900/10"><?= t('fte.sec_prox.' . $k) ?></li><?php endforeach; ?>
     </ul>
   </section>
 
   <!-- Atribuciones -->
-  <section class="mt-14 max-w-3xl" aria-labelledby="s-atr">
+  <section aria-labelledby="s-atr">
     <h2 id="s-atr" class="font-display text-xl font-medium"><?= t('fte.sec_atr.t') ?></h2>
-    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed sm:text-base">
+    <ul class="lectura mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
       <li><a class="enlace" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"><?= t('fte.sec_atr.a') ?></a></li>
       <?php foreach (['b', 'c', 'd'] as $k): ?><li><?= t('fte.sec_atr.' . $k) ?></li><?php endforeach; ?>
     </ul>

@@ -59,6 +59,18 @@
         return p.join('&');
       },
       hayCambios: function () { return this.qSim() !== ''; },
+      prioActiva: function (p) { return this.f.prioridades.indexOf(p) >= 0; },
+      togglePrio: function (p) {
+        var a = this.f.prioridades.slice(), i = a.indexOf(p);
+        if (i >= 0) a.splice(i, 1); else a.push(p);
+        this.f.prioridades = a; this.cambio();
+      },
+      /* Avisos repetidos unidos en una sola línea (sin duplicados). */
+      avisoUnico: function () {
+        var r = (this.d && this.d.recomendacion) || {}, o = [];
+        (r.avisos || []).concat(r.aviso ? [r.aviso] : []).forEach(function (x) { if (x && o.indexOf(x) < 0) o.push(x); });
+        return o.join(' · ');
+      },
       cargar: function () {
         var self = this, tk = ++this._tk;
         if (this.d) this.calculando = true;

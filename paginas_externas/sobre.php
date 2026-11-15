@@ -37,39 +37,44 @@ $iaEstado = [
     'no'   => ['bg-azul-700 text-arena', 'M12 3l8 4v5c0 5-3.500 8-8 9-4.500-1-8-4-8-9V7l8-4Z'],
 ];
 
+$headExtra = '<style>'
+    . 'body.vista-app main.contenedor{max-width:1200px;padding-bottom:96px}'
+    . 'body.vista-app main.contenedor section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section){background:transparent;padding:0;border-radius:0;margin-top:64px}'
+    . '@media(min-width:1024px){body.vista-app main.contenedor section[aria-labelledby]:not(.on-dark):not(.tarjeta):not(.tarjeta section){margin-top:96px}}'
+    . '.sob-mas>summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;font-weight:500;text-decoration:underline;text-underline-offset:4px}.sob-mas>summary::-webkit-details-marker{display:none}'
+    . '.sob-mas>summary::after{content:"+";font-size:1.25rem;line-height:1}.sob-mas[open]>summary::after{content:"\\2212"}</style>';
+
 require AV_RAIZ . '/frontend/partials/head.php';
 require AV_RAIZ . '/frontend/partials/header.php';
 ?>
-<main id="contenido" class="contenedor pb-24 pt-28 sm:pt-32">
+<main id="contenido" class="contenedor pt-28 sm:pt-32">
 
   <!-- Encabezado con foto en marco redondeado -->
   <section class="on-dark relative isolate overflow-hidden rounded-[28px] bg-azul-900 text-arena sm:rounded-[32px]" aria-labelledby="sob-h1" data-recorrido="1">
     <img src="<?= e(asset('public/images/hero.jpg')) ?>" alt="<?= e(t('hero.foto_alt')) ?>" class="absolute inset-0 -z-20 h-full w-full object-cover" width="2000" height="1125" loading="eager">
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-azul-900/70 via-azul-900/60 to-azul-900/95" aria-hidden="true"></div>
     <div class="px-6 pb-8 pt-16 sm:px-10 sm:pt-24 lg:px-14">
-      <h1 id="sob-h1" class="max-w-4xl font-display text-[clamp(2rem,5.5vw,3.75rem)] font-light leading-[1.1] texto-balance">
-        <?= t('sobre.a') ?> <span class="font-medium text-oliva-300"><?= t('sobre.b') ?></span><?= t('sobre.c') ?>
-      </h1>
-      <p class="mt-8 max-w-2xl text-lg leading-relaxed"><?= t('sob.lead') ?></p>
-      <p class="mt-10 text-xs text-arena/90"><?= t('hero.foto_credito', ['autor' => $fotoAutor]) ?></p>
+      <h1 id="sob-h1" class="max-w-4xl font-display text-[clamp(2rem,5.5vw,3.75rem)] font-light leading-[1.1] texto-balance"><?= t('sob.h1') ?></h1>
+      <p class="lectura mt-6 text-lg leading-relaxed"><?= t('sob.lead') ?></p>
+      <p class="mt-10 text-sm text-arena/90"><?= t('hero.foto_credito', ['autor' => $fotoAutor]) ?></p>
       <!-- REEMPLAZAR por foto propia de Mao (public/images/hero.jpg; créditos en docs/REFERENCIAS.md) -->
     </div>
   </section>
 
   <!-- Aviso destacado: no afiliación -->
-  <aside class="tarjeta mt-6 flex items-start gap-4 border-4 border-arena bg-arena-50 p-5 sm:p-7" aria-label="<?= e(t('sob.aviso_et')) ?>" role="note">
+  <aside class="tarjeta mt-6 flex items-start gap-4 border-4 border-arena bg-arena-50 p-6" aria-label="<?= e(t('sob.aviso_et')) ?>" role="note">
     <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-azul-900 text-arena" aria-hidden="true"><?= $ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 26) ?></span>
-    <p class="font-display text-lg font-medium leading-snug sm:text-xl"><?= t('aviso.no_afiliacion') ?></p>
+    <p class="font-display text-lg font-medium leading-snug"><?= t('aviso.no_afiliacion') ?></p>
   </aside>
 
   <!-- Reto -->
   <section aria-labelledby="sob-reto">
     <h2 id="sob-reto" class="font-display text-3xl font-light sm:text-4xl"><?= t('sob.reto.h') ?></h2>
-    <div class="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-      <p class="max-w-2xl text-lg leading-relaxed"><?= t('sob.reto.t') ?></p>
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <p class="lectura text-lg leading-relaxed"><?= t('sob.reto.t') ?></p>
       <div class="tarjeta bg-arena-50 p-6">
         <p class="font-display text-xl font-medium"><?= t('sob.reto.nombre') ?></p>
-        <p class="mt-2 text-sm leading-relaxed"><?= t('sob.reto.pregunta') ?></p>
+        <p class="mt-2 text-base leading-relaxed"><?= t('sob.reto.pregunta') ?></p>
         <p class="mt-4"><a class="enlace" href="<?= e($urlReto) ?>" target="_blank" rel="noopener noreferrer"><?= t('sob.reto.enlace') ?></a></p>
       </div>
     </div>
@@ -78,16 +83,16 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <!-- Historia -->
   <section aria-labelledby="sob-historia" data-recorrido="2">
     <h2 id="sob-historia" class="font-display text-3xl font-light sm:text-4xl"><?= t('sob.hist.h') ?></h2>
-    <div class="mt-5 grid gap-5 md:grid-cols-2">
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
       <article class="tarjeta bg-arena-50 p-6">
         <h3 class="font-display text-xl font-medium"><?= t('sob.hist.mao_h') ?></h3>
         <p class="mt-3 leading-relaxed"><?= t('sob.hist.mao') ?></p>
-        <p class="mt-3 leading-relaxed"><?= t('sob.hist.mao2') ?></p>
+        <details class="sob-mas mt-2"><summary><?= t('sob.ver_mas') ?></summary><p class="mt-1 leading-relaxed"><?= t('sob.hist.mao2') ?></p></details>
       </article>
       <article class="tarjeta bg-arena-50 p-6">
         <h3 class="font-display text-xl font-medium"><?= t('sob.hist.radar_h') ?></h3>
         <p class="mt-3 leading-relaxed"><?= t('sob.hist.radar') ?></p>
-        <p class="mt-3 text-sm leading-relaxed"><?= t('sob.hist.radar_lim') ?></p>
+        <details class="sob-mas mt-2"><summary><?= t('sob.ver_mas') ?></summary><p class="mt-1 leading-relaxed"><?= t('sob.hist.radar_lim') ?></p></details>
       </article>
     </div>
   </section>
@@ -95,7 +100,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <!-- Cómo se hizo -->
   <section aria-labelledby="sob-como">
     <h2 id="sob-como" class="font-display text-3xl font-light sm:text-4xl"><?= t('sob.como.h') ?></h2>
-    <div class="mt-5 grid gap-5 md:grid-cols-3">
+    <div class="mt-8 grid gap-6 md:grid-cols-3">
       <?php foreach ($como as [$k, $p]): ?>
         <article class="tarjeta bg-arena-50 p-6">
           <span class="grid h-12 w-12 place-items-center rounded-2xl bg-tierra-700 text-arena" aria-hidden="true"><?= $ico('<path d="' . $p . '"/>', 26) ?></span>
@@ -104,14 +109,15 @@ require AV_RAIZ . '/frontend/partials/header.php';
         </article>
       <?php endforeach; ?>
     </div>
-    <p class="mt-4"><a class="enlace" href="<?= e(url('fuentes')) ?>"><?= t('sob.como.fuentes') ?></a> · <a class="enlace" href="<?= e(url('rotacion')) ?>"><?= t('sob.como.reglas') ?></a></p>
+    <p class="mt-6"><a class="enlace" href="<?= e(url('fuentes')) ?>"><?= t('sob.como.fuentes') ?></a> · <a class="enlace" href="<?= e(url('rotacion')) ?>"><?= t('sob.como.reglas') ?></a></p>
   </section>
 
   <!-- Equipo -->
   <section aria-labelledby="sob-equipo" data-recorrido="3">
     <h2 id="sob-equipo" class="font-display text-3xl font-light sm:text-4xl"><?= t('equipo.titulo') ?></h2>
-    <p class="mt-3 max-w-2xl text-lg leading-relaxed"><?= t('sob.equipo.texto') ?></p>
-    <div class="mt-6 grid gap-5 md:grid-cols-2">
+    <p class="lectura mt-4 text-lg leading-relaxed"><?= t('sob.equipo.texto') ?></p>
+    <p class="lectura mt-3 text-base leading-relaxed"><?= t('equipo.apoyo') ?></p>
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
       <div class="tarjeta bg-arena-50 p-6">
         <img src="<?= e(asset('img/logo_agrobyterd.png')) ?>" alt="<?= e(t('equipo.logo_alt')) ?>" class="h-20 w-auto" width="240" height="81" loading="lazy">
         <ul class="mt-5 space-y-2" role="list">
@@ -139,7 +145,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
             </li>
           <?php endforeach; ?>
         </ul>
-        <p class="mt-3 text-sm"><?= t('sob.equipo.pendiente_t') ?></p>
+        <p class="mt-4 text-sm"><?= t('sob.equipo.pendiente_t') ?></p>
       </div>
     </div>
   </section>
@@ -147,8 +153,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <!-- Uso de IA declarado -->
   <section aria-labelledby="sob-ia" data-recorrido="4">
     <h2 id="sob-ia" class="font-display text-3xl font-light sm:text-4xl"><?= t('sob.ia.h') ?></h2>
-    <p class="mt-3 max-w-2xl text-lg leading-relaxed"><?= t('sob.ia.intro') ?></p>
-    <div class="mt-6 grid gap-5 md:grid-cols-2">
+    <p class="lectura mt-4 text-lg leading-relaxed"><?= t('sob.ia.intro') ?></p>
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
       <?php foreach ($ia as [$k, $est, $p]): [$cl, $ep] = $iaEstado[$est]; ?>
         <article class="tarjeta bg-arena-50 p-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -169,19 +175,18 @@ require AV_RAIZ . '/frontend/partials/header.php';
       </figure>
       <p class="leading-relaxed"><?= t('sob.ia.logo_t') ?></p>
     </div>
-    <p class="mt-4 max-w-2xl rounded-2xl bg-oliva-700 px-5 py-3 text-arena"><?= t('sob.ia.principio') ?></p>
+    <p class="mt-6 max-w-2xl rounded-2xl bg-oliva-700 px-5 py-3 text-base text-arena"><?= t('sob.ia.principio') ?></p>
   </section>
 
   <!-- Créditos -->
   <section aria-labelledby="sob-cred">
     <h2 id="sob-cred" class="font-display text-3xl font-light sm:text-4xl"><?= t('sob.cred.h') ?></h2>
-    <ul class="mt-4 max-w-3xl space-y-3 leading-relaxed" role="list">
+    <ul class="lectura mt-6 space-y-3 text-base leading-relaxed" role="list">
       <li><?= t('sob.cred.foto') ?> <a class="enlace" href="https://unsplash.com/@eyestetix_studio" target="_blank" rel="noopener noreferrer"><?= e($fotoAutor) ?></a> · <a class="enlace" href="https://unsplash.com/photos/an-aerial-view-of-a-lush-green-rice-field-V8_5LeatPdE" target="_blank" rel="noopener noreferrer">Unsplash</a> (<a class="enlace" href="https://unsplash.com/license" target="_blank" rel="noopener noreferrer"><?= t('sob.cred.licencia') ?></a>)</li>
       <li><?= t('sob.cred.datos') ?> <a class="enlace" href="<?= e(url('fuentes')) ?>"><?= t('sob.cred.ver_fuentes') ?></a></li>
       <li><?= t('sob.cred.meteo') ?> <a class="enlace" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (CC BY 4.0)</li>
     </ul>
   </section>
 
-  <p class="mt-10 max-w-2xl rounded-2xl bg-oliva-700 px-5 py-3 text-arena"><?= t('equipo.apoyo') ?></p>
 </main>
 <?php require AV_RAIZ . '/frontend/partials/footer.php'; ?>

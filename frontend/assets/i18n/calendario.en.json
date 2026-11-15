@@ -1,6 +1,6 @@
 {
   "cal.titulo": "Smart planting calendar",
-  "cal.sub": "Pick a plot and up to six crops: each cell is a planting week and shows whether water and typical rainfall favor it.",
+  "cal.sub": "Pick a plot and up to six crops: green weeks are good for sowing, striped weeks are risky.",
   "cal.parcela": "Plot",
   "cal.cultivos": "Crops",
   "cal.max6": "You can compare up to 6 crops at once.",
@@ -24,5 +24,6 @@
   "cal.rec.3.t": "The context rows",
   "cal.rec.3.x": "Above, the hurricane season and the water the radar detected. Below, typical rainfall for each week, in the same columns.",
   "cal.rec.4.t": "Compare with your plan and sources",
-  "cal.rec.4.x": "Enter your planting date to see its risk and the best nearby date. Below is where the data comes from."
+  "cal.rec.4.x": "Enter your planting date to see its risk and the best nearby date. Below is where the data comes from.",
+  "cal.ver_mas": "See more"
 }

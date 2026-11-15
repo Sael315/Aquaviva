@@ -58,6 +58,13 @@
         } catch (e) { /* sin history */ }
       },
       cambiaParcela: function () { this.sel = []; this.plan.slug = ''; this.cargando = !this.d; this.urlEstado(); this.cargar(); },
+      alternar: function (slug) {
+        var i = this.sel.indexOf(slug);
+        if (i >= 0) { if (this.sel.length <= 1) return; this.sel.splice(i, 1); }
+        else if (this.sel.length < this.max) { this.sel.push(slug); }
+        else { return; }
+        this.cambioCultivos();
+      },
       cambioCultivos: function () {
         var self = this; clearTimeout(this._deb);
         this._deb = setTimeout(function () { if (self.sel.length) { self.plan.slug = self.sel.indexOf(self.plan.slug) >= 0 ? self.plan.slug : self.sel[0]; self.urlEstado(); self.cargar(); } }, 350);

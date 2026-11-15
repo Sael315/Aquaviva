@@ -1,6 +1,6 @@
 {
   "cal.titulo": "Calendario inteligente de siembra",
-  "cal.sub": "Elige una parcela y hasta seis cultivos: cada casilla es una semana de siembra y muestra si el agua y la lluvia típica la favorecen.",
+  "cal.sub": "Elige una parcela y hasta seis cultivos: verde es buena semana para sembrar, rayado es riesgosa.",
   "cal.parcela": "Parcela",
   "cal.cultivos": "Cultivos",
   "cal.max6": "Puedes comparar hasta 6 cultivos a la vez.",
@@ -24,5 +24,6 @@
   "cal.rec.3.t": "Las filas de contexto",
   "cal.rec.3.x": "Arriba, la temporada ciclónica y el agua que detectó el radar. Abajo, la lluvia típica de cada semana, en las mismas columnas.",
   "cal.rec.4.t": "Comparar con tu plan y fuentes",
-  "cal.rec.4.x": "Escribe tu fecha de siembra para ver su riesgo y la mejor fecha cercana. Aquí abajo está de dónde salen los datos."
+  "cal.rec.4.x": "Escribe tu fecha de siembra para ver su riesgo y la mejor fecha cercana. Aquí abajo está de dónde salen los datos.",
+  "cal.ver_mas": "Ver más"
 }

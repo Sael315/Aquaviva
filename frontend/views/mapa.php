@@ -95,7 +95,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   body.esc-sim main.vista-mapa { padding-top: 0; --mp-top: 144px; }
   .mp-escena { position: relative; display: flex; margin-top: var(--mp-top); height: calc(100dvh - var(--mp-top)); min-height: 480px; background: #113348; }
   .mp-escena:fullscreen, .mp-escena.mp-sim { position: fixed; inset: 0; z-index: 55; margin: 0; height: 100dvh; width: 100vw; }
-  .mp-mapa { position: relative; flex: 1 1 auto; min-width: 0; background: #D9D4C5; }
+  .mp-mapa { position: relative; isolation: isolate; flex: 1 1 auto; min-width: 0; background: #D9D4C5; }
   #mapa-el { position: absolute; inset: 0; }
   #mapa-el.leaflet-container { font-family: 'Inter', system-ui, sans-serif; background: #D9D4C5; }
   #mapa-el .leaflet-control-attribution { font-size: 11px; background: rgba(246,241,228,.92); color: #113348; }

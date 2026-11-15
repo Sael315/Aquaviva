@@ -1,7 +1,9 @@
 {
+  "sob.h1": "Hecho en Mao, para el reto Field Shift",
+  "sob.ver_mas": "Ver más",
   "sob.titulo_pagina": "Sobre AquaViva",
   "sob.descripcion": "El equipo AgroByteRD, el reto Field Shift, cómo se hizo AquaViva y qué parte usa inteligencia artificial.",
-  "sob.lead": "Nació en Mao, donde el arroz, el plátano y el guineo dependen de acertar con el agua. Es un proyecto de AgroByteRD con INPONOR para NASA Space Apps Challenge 2026.",
+  "sob.lead": "Proyecto de AgroByteRD con INPONOR para NASA Space Apps Challenge 2026.",
   "sob.aviso_et": "Aviso de no afiliación",
   "sob.rec.1.t": "Sobre AquaViva",
   "sob.rec.1.x": "Quién hace AquaViva y por qué existe.",

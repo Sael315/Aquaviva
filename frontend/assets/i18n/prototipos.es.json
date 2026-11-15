@@ -61,5 +61,6 @@
  "proto.rec3_t": "Vista en vivo",
  "proto.rec3_x": "Valores directos del sensor por MQTT. No se guardan y no cuentan para la recomendación.",
  "proto.rec4_t": "Satélite y sensor",
- "proto.rec4_x": "Explica por qué el sensor complementa al radar."
+ "proto.rec4_x": "Explica por qué el sensor complementa al radar.",
+ "proto.ver_mas": "Ver más"
 }

@@ -65,5 +65,11 @@
   "p2.radar_gap_leg": "Sin pasadas del radar (no significa «sin agua»)",
   "p2.radar_siembra": "Fecha de siembra estimada a partir del radar (parcela de ejemplo)",
   "p2.sim_corto": "ESCENARIO SIMULADO",
-  "p2.wa_sim": "ESCENARIO SIMULADO: no son datos actuales"
+  "p2.wa_sim": "ESCENARIO SIMULADO: no son datos actuales",
+  "ver.mas": "Ver más",
+  "ver.indicadores": "indicadores, pesos y reglas",
+  "ver.fuente_limites": "fuente y límites del dato",
+  "ver.reglas_plan": "reglas fijas y origen del plan",
+  "ver.comparacion": "tabla y gráfico comparativos",
+  "ver.glosario": "glosario"
 }

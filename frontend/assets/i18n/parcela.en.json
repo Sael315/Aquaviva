@@ -65,5 +65,11 @@
   "p2.radar_gap_leg": "No radar passes (this does not mean \"no water\")",
   "p2.radar_siembra": "Sowing date estimated from the radar (example plot)",
   "p2.sim_corto": "SIMULATED SCENARIO",
-  "p2.wa_sim": "SIMULATED SCENARIO: not current data"
+  "p2.wa_sim": "SIMULATED SCENARIO: not current data",
+  "ver.mas": "See more",
+  "ver.indicadores": "indicators, weights and rules",
+  "ver.fuente_limites": "source and data limits",
+  "ver.reglas_plan": "fixed rules and plan origin",
+  "ver.comparacion": "comparison table and chart",
+  "ver.glosario": "glossary"
 }

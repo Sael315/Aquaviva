@@ -31,13 +31,13 @@ $col = "grid-template-columns: 7.5rem repeat(' + semanas().length + ', minmax(15
               </template>
               <?php if ($ganttClima): ?>
               <!-- temporada ciclónica (1 jun – 30 nov) -->
-              <div class="cal-lab text-xs"><?= t('cal.ciclonica') ?></div>
+              <div class="cal-lab text-sm"><?= t('cal.ciclonica') ?></div>
               <template x-for="(w, i) in semanas()" :key="'c' + i">
                 <div class="cal-agua" :class="ciclonica(w) ? 'cal-ciclon' : 'agua-0'" :title="ciclonica(w) ? '<?= e(t('cal.ciclonica_t')) ?>' : ''"></div>
               </template>
               <?php endif; ?>
               <!-- meses con agua detectada por el radar -->
-              <div class="cal-lab text-xs"><?= t('p2.cal_agua') ?></div>
+              <div class="cal-lab text-sm"><?= t('p2.cal_agua') ?></div>
               <template x-for="(w, i) in semanas()" :key="'a' + i">
                 <div class="cal-agua" :class="claseAgua(w)" :title="tituloAgua(w)"></div>
               </template>
@@ -55,7 +55,7 @@ $col = "grid-template-columns: 7.5rem repeat(' + semanas().length + ', minmax(15
               </template>
               <?php if ($ganttClima): ?>
               <!-- lluvia típica semanal: p50 barras, p90 línea (mismas 52 columnas) -->
-              <div class="cal-lab flex-col items-start justify-center text-xs"><span class="font-medium"><?= t('cal.lluvia') ?></span><span x-text="'0–' + climaMax() + ' mm'"></span></div>
+              <div class="cal-lab flex-col items-start justify-center text-sm"><span class="font-medium"><?= t('cal.lluvia') ?></span><span x-text="'0–' + climaMax() + ' mm'"></span></div>
               <div class="cal-clima" :style="'grid-column: 2 / span ' + semanas().length">
                 <svg class="h-full w-full" viewBox="0 0 52 60" preserveAspectRatio="none" role="img" aria-label="<?= e(t('cal.lluvia_aria')) ?>" x-html="climaSvg()"></svg>
               </div>
@@ -81,16 +81,16 @@ $col = "grid-template-columns: 7.5rem repeat(' + semanas().length + ', minmax(15
           <p class="mt-2 text-sm" x-show="!det"><?= t('p2.cal_toca') ?></p>
 
           <!-- mejores fechas -->
-          <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <template x-for="c in calLista()" :key="c.slug">
-              <li class="rounded-2xl bg-arena-50 p-3 text-sm ring-1 ring-azul-900/10"><span class="font-medium" x-text="c.nombre"></span>
+              <li class="rounded-2xl bg-arena-50 p-4 text-sm ring-1 ring-azul-900/10"><span class="font-medium" x-text="c.nombre"></span>
                 <span class="block" x-show="c.mejor_fecha"><?= t('p2.cal_mejor') ?>: <strong class="font-medium" x-text="c.mejor_fecha && fmtF(c.mejor_fecha.semana_siembra)"></strong> (<span x-text="c.mejor_fecha && c.mejor_fecha.puntaje"></span>/100)</span>
                 <span class="block" x-show="!c.mejor_fecha"><?= t('p2.cal_sin_mejor') ?></span></li>
             </template>
           </ul>
 
           <!-- comparar con mi plan -->
-          <form class="mt-6 grid gap-4 rounded-2xl bg-arena-50 p-4 ring-1 ring-azul-900/10 sm:grid-cols-2 sm:p-6" @submit.prevent data-gantt-cmp>
+          <form class="mt-8 grid gap-6 rounded-2xl bg-arena-50 p-6 ring-1 ring-azul-900/10 sm:grid-cols-2" @submit.prevent data-gantt-cmp>
             <h3 class="font-display text-xl font-medium sm:col-span-2"><?= t('p2.cmp_titulo') ?></h3>
             <label class="grid gap-1.5"><span class="font-medium"><?= t('p2.cmp_cultivo') ?></span>
               <select class="campo" x-model="plan.slug"><template x-for="c in calLista()" :key="c.slug"><option :value="c.slug" x-text="c.nombre"></option></template></select></label>

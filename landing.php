@@ -16,6 +16,8 @@ $fuentes = [
     ['fuentes.gfs', 'fuentes.gfs_t', 'https://open-meteo.com/en/docs/gfs-api', 'fuentes.noaa'],
 ];
 
+$headExtra = '<style>main .seccion{padding-block:64px}@media(min-width:1024px){main .seccion{padding-block:96px}}main .contenedor{max-width:1200px}.lectura{max-width:65ch}</style>';
+
 require AV_RAIZ . '/frontend/partials/head.php';
 require AV_RAIZ . '/frontend/partials/header.php';
 ?>
@@ -41,13 +43,13 @@ require AV_RAIZ . '/frontend/partials/header.php';
           <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-arena/15" aria-hidden="true">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 3.5c3 4 5.5 6.6 5.5 9.8a5.5 5.5 0 0 1-11 0C6.5 10.100 9 7.500 12 3.500Z"/><path d="M9.5 14.500c1 1 4 1 5 0"/></svg>
           </span>
-          <p class="text-sm leading-snug sm:text-base"><span class="font-display text-3xl font-medium sm:text-4xl">9</span> <?= t('hero.dato') ?></p>
+          <p class="text-base leading-snug"><span class="font-display text-3xl font-medium sm:text-4xl">9</span> <?= t('hero.dato') ?></p>
         </div>
         <div class="lg:justify-self-end">
           <p class="max-w-md text-base leading-relaxed text-arena"><?= t('hero.parrafo') ?></p>
           <a href="<?= e(url('', ['route' => 'dashboard'])) ?>" class="btn-pill mt-4 w-full sm:w-auto" data-recorrido="4"><?= t('hero.cta') ?> <span aria-hidden="true">→</span></a>
         </div>
-        <p class="text-xs text-arena/90 lg:col-span-2"><?= t('hero.foto_credito', ['autor' => $fotoAutor]) ?></p>
+        <p class="text-sm text-arena/90 lg:col-span-2"><?= t('hero.foto_credito', ['autor' => $fotoAutor]) ?></p>
       </div>
     </div>
   </section>
@@ -73,8 +75,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <section class="seccion on-dark bg-azul-900 text-arena" id="problema">
     <div class="contenedor">
       <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('problema.titulo') ?></h2>
-      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-arena/90"><?= t('problema.intro') ?></p>
-      <div class="mt-10 grid gap-4 md:grid-cols-3">
+      <p class="lectura mt-4 text-lg leading-relaxed text-arena/90"><?= t('problema.intro') ?></p>
+      <div class="mt-10 grid gap-6 md:grid-cols-3">
         <?php foreach ([['problema.arroz', 'problema.arroz_t'], ['problema.platano', 'problema.platano_t'], ['problema.guineo', 'problema.guineo_t']] as [$a, $b]): ?>
           <article class="tarjeta border border-arena/20 bg-azul-700/50 p-6">
             <h3 class="font-display text-xl font-medium"><?= t($a) ?></h3>
@@ -89,7 +91,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <section class="seccion bg-arena" id="como-funciona">
     <div class="contenedor">
       <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('como.titulo') ?></h2>
-      <ol class="mt-10 grid gap-4 md:grid-cols-3">
+      <ol class="mt-10 grid gap-6 md:grid-cols-3">
         <?php
         $pasos = [
             ['como.agua', 'como.agua_t', 'bg-azul-700 text-arena', '<path d="M12 3.500c3 4 5.500 6.600 5.500 9.800a5.500 5.500 0 0 1-11 0C6.500 10.100 9 7.500 12 3.500Z"/>'],
@@ -116,8 +118,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
   <section class="seccion on-dark bg-azul-700 text-arena" id="fuentes">
     <div class="contenedor">
       <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('fuentes.titulo') ?></h2>
-      <p class="mt-4 max-w-2xl text-lg leading-relaxed"><?= t('fuentes.intro') ?></p>
-      <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <p class="lectura mt-4 text-lg leading-relaxed"><?= t('fuentes.intro') ?></p>
+      <ul class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <?php foreach ($fuentes as [$n, $d, $href, $org]): ?>
           <li class="tarjeta flex flex-col bg-azul-900 p-6">
             <p class="text-sm text-arena/80"><?= t($org) ?></p>
@@ -126,10 +128,8 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <a href="<?= e($href) ?>" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex min-h-[44px] items-center gap-1 self-start underline decoration-arena/50 underline-offset-4 hover:decoration-arena"><?= t('fuentes.origen') ?> <span aria-hidden="true">↗</span></a>
           </li>
         <?php endforeach; ?>
-        <li class="tarjeta flex flex-col justify-end border border-arena/30 p-6">
-          <a href="<?= e(url('fuentes')) ?>" class="btn-pill btn-pill-claro self-start"><?= t('fuentes.ver_todas') ?> <span aria-hidden="true">→</span></a>
-        </li>
       </ul>
+      <p class="mt-10"><a href="<?= e(url('fuentes')) ?>" class="btn-pill btn-pill-claro"><?= t('fuentes.ver_todas') ?> <span aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
@@ -138,7 +138,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
     <div class="contenedor grid items-center gap-10 lg:grid-cols-[1fr_auto]">
       <div>
         <h2 class="font-display text-[clamp(1.75rem,4vw,3rem)] font-light leading-tight"><?= t('equipo.titulo') ?></h2>
-        <p class="mt-4 max-w-xl text-lg leading-relaxed"><?= t('equipo.texto') ?></p>
+        <p class="lectura mt-4 text-lg leading-relaxed"><?= t('equipo.texto') ?></p>
         <p class="mt-6 inline-flex items-center gap-2 rounded-full bg-oliva-700 px-5 py-3 text-arena">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
           <span><?= t('equipo.apoyo') ?></span>

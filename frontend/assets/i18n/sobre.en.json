@@ -1,7 +1,9 @@
 {
+  "sob.h1": "Made in Mao, for the Field Shift challenge",
+  "sob.ver_mas": "See more",
   "sob.titulo_pagina": "About AquaViva",
   "sob.descripcion": "The AgroByteRD team, the Field Shift challenge, how AquaViva was made and which parts use artificial intelligence.",
-  "sob.lead": "It was born in Mao, where rice, plantain and banana depend on getting the water right. It is a project by AgroByteRD with INPONOR for NASA Space Apps Challenge 2026.",
+  "sob.lead": "A project by AgroByteRD with INPONOR for NASA Space Apps Challenge 2026.",
   "sob.aviso_et": "Non-affiliation notice",
   "sob.rec.1.t": "About AquaViva",
   "sob.rec.1.x": "Who makes AquaViva and why it exists.",
