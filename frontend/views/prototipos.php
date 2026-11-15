@@ -134,7 +134,7 @@ require AV_RAIZ . '/frontend/partials/header.php';
             <div class="mt-4 rounded-2xl bg-arena p-4">
               <p class="text-sm"><?= t('proto.ultima_guardada') ?> · <span x-text="fecha(ultima(p).ts)"></span></p>
               <dl class="mt-2 grid grid-cols-3 gap-2 text-sm">
-                <div><dt><?= t('proto.distancia') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).distancia_cm === null ? t('proto.sin_eco') : ultima(p).distancia_cm + ' cm'"></dd></div>
+                <div><dt><?= t('proto.distancia') ?></dt><dd class="font-display font-medium" :class="ultima(p).distancia_cm === null ? 'text-base leading-snug' : 'text-lg'" x-text="ultima(p).distancia_cm === null ? t('proto.sin_eco') : ultima(p).distancia_cm + ' cm'"></dd></div>
                 <div><dt><?= t('proto.temperatura') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).temperatura_c === null ? '—' : ultima(p).temperatura_c + ' °C'"></dd></div>
                 <div><dt><?= t('proto.humedad') ?></dt><dd class="font-display text-lg font-medium" x-text="ultima(p).humedad_rel === null ? '—' : ultima(p).humedad_rel + ' %'"></dd></div>
               </dl>

@@ -2,7 +2,7 @@
 
 > Léelo primero si retomas el trabajo desde otra cuenta o sesión. Se actualiza en cada parada.
 
-**Última actualización:** 2026-11-14 noche (sesión 3) · Fases 0–5 hechas. Siguiente: Fase 6 (hardware), Fase 7 (Gemini), Fase 9 (entrega).
+**Última actualización:** 2026-11-14 23:30 (sesión 3) · Fases 0–7 hechas (Fase 6 a falta de calibración en campo). Siguiente: medidas de AR-001, Fase 9 (entrega).
 
 ## Cómo retomar
 
@@ -23,8 +23,8 @@
 | 4 Motor de rotación | ✅ estado hídrico, recomendación, 3+ estrategias; `api/recomendacion` |
 | 4B Innovación | ✅ calendario 52 semanas, zonas de restricción, plan de preparación, climatología IMERG |
 | 5 Interfaz | ✅ 9 vistas + pasada de diseño (DISENO.md), QA 375/768/1366 ES/EN sin errores de consola |
-| 6 Hardware | ⏳ pendiente (temas MQTT del equipo ya anotados) |
-| 7 IA Gemini | ⏳ pendiente (`GEMINI_MODEL=gemini-3.8-flash`) |
+| 6 Hardware | ✅ AR-001 guarda lecturas vía puente MQTT (`iniciar_puente.bat`); 🧑 falta altura, umbral y GPS |
+| 7 IA Gemini | ✅ `GeminiService` + `api/ia`, bloque «En palabras simples» y plan personalizado, respaldo sin IA |
 | 8 Extras | recortable |
 | 9 Cierre y entrega | ⏳ |
 
@@ -163,3 +163,12 @@ Al responder, marcar la casilla y anotar la decisión.
 - API en inglés: `traducirEn()` (backend/utils/http.php + backend/config/traducciones_en.php) cubre nombres de parcelas, límites del pronóstico GFS/POWER, climatología, reglas, avisos, prototipos, mercado y errores. Barrido de 26 respuestas con `lang=en`: solo quedan nombres propios (sectores) y `nombre_es` (campo en español a propósito).
 - QA: `docs/qa/` (capturas.py, mapa_int.py, barrido_en.py, proporcion.py). Capturas en `docs/capturas/` (`<vista>_<ancho>.png`, `_en`, `antes_*`, `int_mapa_*`). 60-30-10 (azul/arena/acento, 1366 px): landing 58/32/10, panel 54/37/9, ficha 69/24/6, calendario 67/23/10, rotación 70/24/6, prototipos 76/18/6, fuentes 65/28/6, sobre 65/28/7; mapa 36/48/16 (domina el mapa base).
 - Pendiente de pulido (no bloquea): en la ficha la línea de aviso única ocupa ~3 líneas en parcelas con varios avisos; el bloque superior de la ficha no muestra un dato NASA; en móvil los grupos Satélite/Escala del mapa quedan fuera de pantalla con scroll horizontal sin indicio.
+
+## Ficha, Fase 7 y Fase 6 (2026-11-14, sesión 3, tarde-noche)
+
+- Ficha: dato NASA junto a la recomendación («Agua detectada por radar en N de M pasadas · NASA OPERA DSWx-S1, fecha», con enlace; si falta, lluvia IMERG). Aviso en una línea con «Ver más». Mapa móvil: botón «Capas» que despliega los grupos ajustados en filas.
+- Preview de `dev` **público** (Vercel Authentication desactivada por el equipo; verificado con curl: 200 sin login).
+- **Fase 7:** clave «AQ.» válida. `backend/services/GeminiService.php` + `api/ia` (salida estructurada §8, caché en `analisis_ia` por parcela/idioma/hash de datos, sin la fecha para que no caduque a diario). Cadena de modelos: `GEMINI_MODEL` (o `gemini-3.8-flash`, hoy 503 por demanda) → `gemini-3.5-flash` (cuota gratuita agotada hoy por la precarga: 429) → `gemini-3.5-flash-lite`. Presupuesto total 45 s (< maxDuration 60). Reglas fijas tras la respuesta: nivel de atención del motor, «No entrar en canales, ríos ni terrenos inundados» siempre primero en «Durante», filtro de frases peligrosas, aviso «no es oficial». Escenarios simulados y «¿Y si…?» → plantilla sin IA. Etiquetas visibles «Generado con IA (Gemini)» / «Plantilla sin IA».
+- ⚠️ `GEMINI_MODEL` está vacío en el `.env` local (el código usa `gemini-3.8-flash` por defecto). En Vercel sí está definido.
+- **Fase 6:** ver `docs/INTEGRACION_ESP01.md`. Puente revisado (firma de la RPC, `mqtt` permitido, ventana 15 s ≥ 10 s, clave solo en `apikey`). Node v25.6.1. `.env` del puente creado (ignorado). `mqtts:8883` funciona. Migración `lectura_sin_eco`: distancia 999/fuera de rango → vacía; esas lecturas no cuentan para el nivel ni el motor (`Repositorio::sensor` usa la última con nivel). Prueba de 2 min: 6 lecturas `mqtt`, sin duplicados ni 4xx, todas «sin eco» (el sensor sigue publicando 999). `iniciar_puente.bat` con reinicio a los 10 s; mi copia detenida.
+- 🧑 Pendiente: altura de montaje, umbral de desborde y GPS de AR-001 (hoy semilla 200/150 cm, `ubicacion_verificada=false`); revisar por qué el ultrasónico da 999.
