@@ -308,6 +308,9 @@ El equipo desconectó el sensor hasta mañana. **No se pasó nada a producción*
 
 ⚠️ **Antes de pasar a producción:** `main` comparte la base. Si el equipo crea parcelas con un cultivo nuevo antes de fusionar, el código viejo de `main` no conoce ese cultivo (podría fallar la ficha de esa parcela). Crear parcelas y cultivos reales solo después de pasar `dev` a `main`.
 
+**Revisión final (asesor) y verificación en el preview de `dev`:** `gestion_http_test.py` contra Vercel **19/19**; login con datos falsos → 401 «Correo o contraseña incorrectos»; las 5 RPC llamadas por REST solo con la clave pública → 42501 (firmas correctas, visitante fuera); producción (misma base) sigue en 200 y AR-001 sigue en provisional con la parcela 1. Arreglos: `curl_close()` quitado (PHP 8.5 de Vercel lo avisaba y rompía la respuesta), confianza «baja» con datos de la zona, al cambiar el polígono se borran sus datos NASA, sin selector de escenario en la parcela de prueba.
+**Pendiente / no hecho:** NDVI de una parcela nueva hasta el relleno diario; «Meses en que se inunda» se guarda pero el motor aún no lo usa; no probados: relleno diario, guardado real con login, «usar la lectura actual» con sensor encendido.
+
 ### 🧑 TU TURNO (gestión)
 1. Supabase → Authentication → **Sign In / Providers → desactivar «Allow new users to sign up»** (hoy está activado; `GET /auth/v1/settings` da `disable_signup: false`). Aunque quede abierto, nadie fuera de `equipo` puede escribir.
 2. Authentication → Users → **Add user** (correo y contraseña, «Auto confirm») para cada miembro. Luego, en el SQL Editor:
