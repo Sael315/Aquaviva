@@ -1,0 +1,60 @@
+<?php
+/**
+ * Traducciones ES → EN de textos fijos que algunos servicios y datos devuelven solo en español
+ * (límites de POWER/GFS, climatología, reglas de rotación y nombres de las parcelas de ejemplo).
+ * Las aplica traducirEn() en las APIs cuando lang=en. Coincidencia exacta de la cadena completa,
+ * salvo los nombres de parcela, que se traducen por prefijo «Parcela de ejemplo N · …».
+ */
+declare(strict_types=1);
+
+return [
+    'exactas' => [
+        // GFS / NOAA
+        'pronosticado (modelo)' => 'forecast (model)',
+        '~13-25 km, hasta 16 días' => '~13-25 km, up to 16 days',
+        'La precisión baja mucho después de 5–7 días.' => 'Accuracy drops sharply after 5–7 days.',
+        'Celdas de ~13–25 km: no distingue parcelas.' => '~13–25 km cells: it cannot tell plots apart.',
+        'No es un aviso oficial: para alertas, INDOMET y COE.' => 'Not an official warning: for alerts, follow INDOMET and COE.',
+        'Open-Meteo no informa la hora de la corrida del GFS; se muestra la hora de consulta (obtenido_en).' => 'Open-Meteo does not report the GFS run time; the query time (obtenido_en) is shown.',
+        // POWER
+        'estimado (modelo)' => 'estimated (model)',
+        '~55 km, regional' => '~55 km, regional',
+        'Dato regional (celda de ~55 km, toda Valverde cae en una o dos celdas), no de la parcela.' => 'Regional value (~55 km cell; all of Valverde falls in one or two cells), not plot-level.',
+        'Humedad del suelo MODELADA, no medida en campo; no es nivel freático ni reemplaza un análisis de suelo.' => 'MODELED soil moisture, not measured in the field; it is not the water table and does not replace a soil analysis.',
+        'Los últimos días suelen venir sin dato (-999 en POWER); se tratan como faltantes y se muestra la fecha real del último valor.' => 'The last days usually come without data (-999 in POWER); they are treated as missing and the real date of the last value is shown.',
+        'La lluvia de POWER/MERRA-2 es una estimación de modelo; no es NASA IMERG.' => 'POWER/MERRA-2 rainfall is a model estimate; it is not NASA IMERG.',
+        // Climatología
+        'Lluvia: NASA GPM IMERG mensual V07 (GPM_3IMERGM, 2001-2025), repartida a semanas por interpolación lineal; humedad de raíz y temperatura: NASA POWER (GWETROOT, T2M_MAX)'
+            => 'Rainfall: NASA GPM IMERG monthly V07 (GPM_3IMERGM, 2001-2025), spread to weeks by linear interpolation; root-zone moisture and temperature: NASA POWER (GWETROOT, T2M_MAX)',
+        'Lluvia 2001-2025 (297 meses, celda 0.1°); POWER 2001-2026' => 'Rainfall 2001-2025 (297 months, 0.1° cell); POWER 2001-2026',
+        // Reglas de rotación
+        'Estado saturado o encharcamiento recurrente (fuera del ciclo de arroz)' => 'Saturated state or recurrent waterlogging (outside the rice cycle)',
+        'Arroz 2 o más ciclos seguidos y estado óptimo o húmedo' => 'Rice for 2 or more cycles in a row and optimal or wet state',
+        'Estado óptimo y prioridad ingreso' => 'Optimal state and income priority',
+        'Estado seco y prioridad ahorrar agua (o sin riego)' => 'Dry state and water-saving priority (or no irrigation)',
+        'Plátano o guineo en zona con encharcamiento recurrente o estado húmedo/saturado' => 'Plantain or banana in an area with recurrent waterlogging or a wet/saturated state',
+        'Más de 50 mm en 3 días con probabilidad mayor de 60 %' => 'More than 50 mm in 3 days with a probability above 60 %',
+        'Zona de restricción por inundación «restringida» o «no sembrar»' => 'Flood restriction zone «restricted» or «do not plant»',
+        'Plátano, guineo y la mayoría de las leguminosas sufren con raíces encharcadas.' => 'Plantain, banana and most legumes suffer with waterlogged roots.',
+        'Una leguminosa fija nitrógeno y rompe el ciclo de plagas y enfermedades del arroz.' => 'A legume fixes nitrogen and breaks the pest and disease cycle of rice.',
+        'Buen drenaje. (*) El perenne solo si la parcela no es zona baja y no hay restricción.' => 'Good drainage. (*) The perennial only if the plot is not a low-lying area and there is no restriction.',
+        'El arroz necesita mucha agua; las leguminosas y raíces de bajo consumo aguantan mejor.' => 'Rice needs a lot of water; legumes and low-water root crops cope better.',
+        'Riesgo para la plantación (asfixia de raíces y enfermedades de suelo): revisar drenaje y no ampliar la siembra ahí.' => 'Risk for the plantation (root asphyxia and soil diseases): check drainage and do not expand planting there.',
+        'Riesgo de perder la semilla o de arrastre de suelo.' => 'Risk of losing the seed or of soil wash-off.',
+        'No se propone plátano ni guineo nuevos; con «no sembrar» se espera a que baje el agua.' => 'No new plantain or banana is proposed; with «do not plant», wait for the water to go down.',
+        'Estimación del equipo a partir de literatura agronómica general. A validar con técnicos locales.' => 'Team estimate based on general agronomic literature. To be validated with local technicians.',
+        'Propuesta inicial. Validar con técnicos del Ministerio de Agricultura, IDIAF o la asociación de productores.' => 'Initial proposal. Validate with technicians from the Ministry of Agriculture, IDIAF or the producers association.',
+    ],
+    // Nombres de las parcelas de ejemplo (sin el prefijo «Parcela de ejemplo N · »).
+    'parcelas' => [
+        'Platanal al este de Mao' => 'Plantain field east of Mao',
+        'Campos de maíz al este de Mao' => 'Maize fields east of Mao',
+        'Bananal de Amina' => 'Banana plantation in Amina',
+        'Guineal de Amina' => 'Banana field in Amina',
+        'Arrozal de Esperanza (parcela mixta)' => 'Rice field in Esperanza (mixed plot)',
+        'Bananal de Esperanza' => 'Banana plantation in Esperanza',
+        'Platanal de Laguna Salada' => 'Plantain field in Laguna Salada',
+        'Platanal de Jaibón' => 'Plantain field in Jaibón',
+        'Arrozal de Boca de Mao (parcela mixta)' => 'Rice field in Boca de Mao (mixed plot)',
+    ],
+];

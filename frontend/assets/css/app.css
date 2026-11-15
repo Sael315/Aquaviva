@@ -156,10 +156,6 @@ body.vista-app .cal-lab { background: #F6F1E4; color: #113348; }
 body.vista-app .border-azul-900\/15, body.vista-app .border-azul-900\/10 { border-color: rgba(17,51,72,.18); }
 
 /* ---- Escenarios simulados y recorrido guiado ---- */
-.esc-pila { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:0 16px; border-radius:999px;
-  border:1.5px solid rgba(236,226,204,.6); color:#ECE2CC; background:transparent; font-weight:500; font-size:.9375rem; }
-.esc-pila:hover { background: rgba(236,226,204,.12); }
-.esc-pila[aria-pressed="true"] { background:#ECE2CC; color:#113348; border-color:#ECE2CC; }
 .esc-franja { position:fixed; top:0; left:0; right:0; z-index:60; display:flex; align-items:center; justify-content:center; gap:.6rem; padding:10px 16px;
   background: repeating-linear-gradient(135deg, #6B4C37 0 14px, #5A3F2D 14px 28px); color:#ECE2CC; font-weight:600; text-align:center; border-bottom:3px solid #ECE2CC; }
 .rec-fab { position:fixed; right:16px; bottom:16px; z-index:70; display:inline-flex; align-items:center; gap:.5rem; min-height:48px; padding:0 18px;
@@ -222,3 +218,50 @@ body.vista-app .tarjeta .border-azul-900\/40, body.vista-app .bg-arena .border-a
 body.vista-app .m-panel .border-azul-900\/50, body.vista-app .bg-arena-50 .border-azul-900\/40 { border-color: rgba(17,51,72,.45); }
 body.vista-app .tarjeta-oscura .text-azul-900\/90 { color: rgba(236,226,204,.92); }
 body.vista-app .m-panel .text-azul-900, body.vista-app .m-leyenda .text-azul-900 { color: #113348; }
+
+/* =====================================================================
+   PÍLDORAS SELECCIONABLES (docs/DISENO.md §1)  —  .pill-toggle y .segmented
+   Uso:   <div class="segmented" role="group" aria-label="…">
+            <button type="button" class="pill-toggle" aria-pressed="true|false">Texto</button> …
+          </div>
+   - Activo ([aria-pressed="true"], [aria-selected="true"], [aria-current] o .is-active):
+     fondo arena #ECE2CC, texto azul-900 #113348 (10.26:1) y check a la izquierda (se dibuja solo con ::before).
+   - Inactivo sobre azul: borde arena 2 px, texto arena, fondo transparente.
+   - Sobre arena (dentro de .tarjeta, .bg-arena, .bg-arena-50, .m-panel) se invierte solo:
+     inactivo = borde y texto azul-900; activo = fondo azul-900 y texto arena. Sobre .tarjeta-oscura vuelve a la versión azul.
+   - Forzar variante: .pill-toggle.sobre-arena  /  .pill-toggle.sobre-azul.  Tamaño compacto: .pill-toggle.compacto.
+   - Foco visible: anillo de 2 px oliva-300 (#A9B67F, 6.09:1 sobre azul-900) o azul-700 sobre arena. Objetivo táctil >= 44 px.
+   Utilidades de escala: .contenido (ancho máx. 1200 px, centrado), .lectura (máx. 65ch).
+   ===================================================================== */
+.pill-toggle { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; padding:0 18px; border-radius:999px;
+  border:2px solid #ECE2CC; background:transparent; color:#ECE2CC; font-size:1rem; line-height:1.25; font-weight:500; cursor:pointer; text-decoration:none;
+  transition: background .15s, color .15s; }
+.pill-toggle::before { content:""; display:none; flex:none; width:1.125rem; height:1.125rem; background:currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pill-toggle:hover { background: rgba(236,226,204,.16); }
+.pill-toggle:focus-visible { outline: 2px solid #A9B67F; outline-offset: 2px; }
+.pill-toggle[aria-pressed="true"], .pill-toggle[aria-selected="true"], .pill-toggle[aria-current]:not([aria-current="false"]), .pill-toggle.is-active { background:#ECE2CC; color:#113348; border-color:#ECE2CC; }
+.pill-toggle[aria-pressed="true"]::before, .pill-toggle[aria-selected="true"]::before, .pill-toggle[aria-current]:not([aria-current="false"])::before, .pill-toggle.is-active::before { display:inline-block; }
+.pill-toggle.compacto { min-height:40px; padding:0 14px; }
+.segmented { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+/* versión sobre arena */
+.pill-toggle.sobre-arena, .tarjeta .pill-toggle, .bg-arena .pill-toggle, .bg-arena-50 .pill-toggle, .m-panel .pill-toggle { border-color:#113348; color:#113348; background:transparent; }
+.pill-toggle.sobre-arena:hover, .tarjeta .pill-toggle:hover, .bg-arena .pill-toggle:hover, .bg-arena-50 .pill-toggle:hover, .m-panel .pill-toggle:hover { background: rgba(17,51,72,.09); }
+.pill-toggle.sobre-arena:focus-visible, .tarjeta .pill-toggle:focus-visible, .bg-arena .pill-toggle:focus-visible, .bg-arena-50 .pill-toggle:focus-visible { outline-color:#024B75; }
+.pill-toggle.sobre-arena[aria-pressed="true"], .pill-toggle.sobre-arena.is-active, .pill-toggle.sobre-arena[aria-current]:not([aria-current="false"]),
+.tarjeta .pill-toggle[aria-pressed="true"], .tarjeta .pill-toggle.is-active, .bg-arena .pill-toggle[aria-pressed="true"], .bg-arena .pill-toggle.is-active,
+.bg-arena-50 .pill-toggle[aria-pressed="true"], .bg-arena-50 .pill-toggle.is-active, .m-panel .pill-toggle[aria-pressed="true"], .m-panel .pill-toggle.is-active { background:#113348; color:#ECE2CC; border-color:#113348; }
+/* versión forzada sobre azul (también dentro de tarjetas oscuras) */
+.pill-toggle.sobre-azul, .tarjeta-oscura .pill-toggle { border-color:#ECE2CC; color:#ECE2CC; background:transparent; }
+.pill-toggle.sobre-azul:hover, .tarjeta-oscura .pill-toggle:hover { background: rgba(236,226,204,.16); }
+.pill-toggle.sobre-azul[aria-pressed="true"], .pill-toggle.sobre-azul.is-active, .tarjeta-oscura .pill-toggle[aria-pressed="true"], .tarjeta-oscura .pill-toggle.is-active { background:#ECE2CC; color:#113348; border-color:#ECE2CC; }
+.pill-toggle.sobre-azul:focus-visible, .tarjeta-oscura .pill-toggle:focus-visible { outline-color:#A9B67F; }
+
+/* escala (docs/DISENO.md §2-3) */
+.contenido { width:100%; max-width:1200px; margin-inline:auto; padding-inline:16px; }
+@media (min-width: 640px) { .contenido { padding-inline:24px; } }
+.lectura { max-width:65ch; }
+body p, body li { line-height:1.5; }
+body .text-xs { font-size:.875rem; line-height:1.5; }
+.contenedor { max-width:1200px; }

@@ -95,6 +95,11 @@
           return window.AV_I18N && window.AV_I18N[k] ? tt(k) : slug;
         }).join(', ');
       },
+      fuentesReglas: function () {
+        var out = [];
+        ((this.r && this.r.reglas_rotacion) || []).forEach(function (x) { if (x.fuente_agronomica && out.indexOf(x.fuente_agronomica) < 0) out.push(x.fuente_agronomica); });
+        return out;
+      },
       hayCondicional: function () {
         return ((this.r && this.r.reglas_rotacion) || []).some(function (x) { return (x.sugerencia || []).some(function (s) { return /\*$/.test(s); }); });
       },

@@ -29,11 +29,11 @@ $otro = av_lang() === 'es' ? 'en' : 'es';
       </ul>
 
       <div class="flex items-center gap-2">
-        <div class="hidden items-center rounded-full bg-azul-900/5 p-1 text-sm font-medium lg:flex" role="group" aria-label="<?= e(t('nav.idioma')) ?>">
+        <div class="segmented hidden lg:flex" role="group" aria-label="<?= e(t('nav.idioma')) ?>" style="gap:4px">
           <?php foreach (['es' => 'ES', 'en' => 'EN'] as $cod => $et): ?>
             <a href="<?= e(av_url_idioma($cod)) ?>" hreflang="<?= $cod ?>" lang="<?= $cod ?>"
                <?= av_lang() === $cod ? 'aria-current="true"' : '' ?>
-               class="lang-op <?= av_lang() === $cod ? 'lang-op-activo' : '' ?>"><?= $et ?></a>
+               class="pill-toggle sobre-arena compacto <?= av_lang() === $cod ? 'is-active' : '' ?>"><?= $et ?></a>
           <?php endforeach; ?>
         </div>
         <a href="<?= e(url('dashboard')) ?>" class="btn-pill hidden sm:inline-flex"><?= t('nav.cta') ?> <span aria-hidden="true">→</span></a>
@@ -57,11 +57,11 @@ $otro = av_lang() === 'es' ? 'en' : 'es';
         <?php endforeach; ?>
       </ul>
       <div class="mt-3 flex items-center justify-between gap-3">
-        <div class="flex items-center rounded-full bg-azul-900/5 p-1 text-sm font-medium" role="group" aria-label="<?= e(t('nav.idioma')) ?>">
+        <div class="segmented" role="group" aria-label="<?= e(t('nav.idioma')) ?>" style="gap:4px">
           <?php foreach (['es' => 'ES', 'en' => 'EN'] as $cod => $et): ?>
             <a href="<?= e(av_url_idioma($cod)) ?>" hreflang="<?= $cod ?>" lang="<?= $cod ?>"
                <?= av_lang() === $cod ? 'aria-current="true"' : '' ?>
-               class="lang-op <?= av_lang() === $cod ? 'lang-op-activo' : '' ?>"><?= $et ?></a>
+               class="pill-toggle sobre-arena compacto <?= av_lang() === $cod ? 'is-active' : '' ?>"><?= $et ?></a>
           <?php endforeach; ?>
         </div>
         <a href="<?= e(url('dashboard')) ?>" class="btn-pill"><?= t('nav.cta') ?> <span aria-hidden="true">→</span></a>

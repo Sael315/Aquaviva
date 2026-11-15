@@ -37,170 +37,192 @@ $criterios = ['agua', 'nitrogeno', 'materia_organica', 'erosion', 'plagas', 'ing
 require AV_RAIZ . '/frontend/partials/head.php';
 require AV_RAIZ . '/frontend/partials/header.php';
 ?>
-<main id="contenido" class="contenedor pb-24 pt-28 sm:pt-32"
+<style>
+  /* Respaldo local de .pill-toggle (mismos colores de docs/DISENO.md) y ritmo de 8 px entre bloques. */
+  .rot-pt { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; padding:0 18px; border-radius:999px; border:2px solid #ECE2CC;
+    color:#ECE2CC; background:transparent; font-weight:500; font-size:1rem; }
+  .rot-pt:hover { background:rgba(236,226,204,.12); }
+  .rot-pt[aria-pressed="true"] { background:#ECE2CC; color:#113348; }
+  .rot-pt:focus-visible { outline:2px solid #A9B67F; outline-offset:3px; }
+  .rot-pt-claro { border-color:#113348; color:#113348; }
+  .rot-pt-claro:hover { background:rgba(17,51,72,.08); }
+  .rot-pt-claro[aria-pressed="true"] { background:#113348; color:#ECE2CC; }
+  body.vista-app main section.rot-sec { margin-top:64px !important; padding:24px !important; }
+  @media (min-width:640px) { body.vista-app main section.rot-sec { padding:40px !important; margin-top:80px !important; } }
+  details.rot-mas > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:.5rem; min-height:44px; font-weight:500; }
+  details.rot-mas > summary::-webkit-details-marker { display:none; }
+  details.rot-mas[open] .rot-chev { transform:rotate(180deg); }
+  .rot-chev { transition: transform .15s; }
+</style>
+<main id="contenido" class="mx-auto w-full max-w-[1200px] px-4 pb-24 pt-28 sm:px-6 sm:pt-32"
       x-data="rotacionVista({lang: '<?= e(av_lang()) ?>', raiz: '<?= e(url()) ?>'})">
-  <!-- Encabezado -->
+
+  <!-- Encabezado: la pregunta y el camino de tres pasos -->
   <section class="on-dark rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-10" aria-labelledby="rot-h1" data-recorrido="1">
-    <h1 id="rot-h1" class="max-w-3xl font-display text-[clamp(2.25rem,6vw,3.75rem)] font-light leading-[1.05] texto-balance"><?= t('rot.h1') ?></h1>
-    <p class="mt-5 max-w-2xl text-lg leading-relaxed"><?= t('rot.intro') ?></p>
-    <p class="mt-6 flex max-w-2xl items-start gap-3 rounded-2xl bg-arena px-4 py-3 text-azul-900"><span class="text-tierra-700"><?= $aviso ?></span>
+    <h1 id="rot-h1" class="max-w-3xl font-display text-[clamp(2.25rem,6vw,3.75rem)] font-light leading-[1.1] texto-balance"><?= t('rot.h1') ?></h1>
+    <p class="mt-4 max-w-[65ch] text-lg leading-normal"><?= t('rot.intro') ?></p>
+    <ol class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center" role="list">
+      <?php foreach ([['rot-p1', 'agua'], ['rot-p2', 'reglas'], ['rot-p3', 'estr']] as $n => [$id, $k]): ?>
+        <li class="flex items-center gap-3">
+          <a href="#<?= $id ?>" class="rot-pt"><span class="grid h-6 w-6 place-items-center rounded-full bg-arena text-sm font-semibold text-azul-900" aria-hidden="true"><?= $n + 1 ?></span><?= t('rot.paso.' . $k) ?></a>
+          <?php if ($n < 2): ?><svg class="hidden shrink-0 text-arena sm:block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+    </ol>
+    <p class="mt-6 flex max-w-[65ch] items-start gap-2 text-base leading-normal"><span class="mt-0.5 text-arena"><?= $aviso ?></span>
       <span><strong class="font-medium"><?= t('rot.validar_t') ?></strong> <?= t('rot.validar') ?></span></p>
-    <p class="mt-4 max-w-2xl text-sm text-arena/90"><?= t('rot.decide_ia') ?></p>
   </section>
 
-  <div x-show="cargando" class="tarjeta mt-6 bg-arena-50 p-8 text-center" role="status"><p class="font-display text-xl"><?= t('rot.cargando') ?></p></div>
+  <div x-show="cargando" class="tarjeta mt-8 bg-arena-50 p-8 text-center" role="status"><p class="font-display text-xl"><?= t('rot.cargando') ?></p></div>
 
-  <div x-show="error && !r" x-cloak class="tarjeta mt-6 border-2 border-tierra-700 bg-arena-50 p-8" role="alert">
+  <div x-show="error && !r" x-cloak class="tarjeta mt-8 border-2 border-tierra-700 bg-arena-50 p-8" role="alert">
     <div class="flex items-start gap-3"><span class="text-tierra-700"><?= $aviso ?></span>
       <div><h2 class="font-display text-2xl font-medium"><?= t('rot.sin_info') ?></h2>
-        <p class="mt-2 max-w-xl leading-relaxed"><?= t('rot.error_api') ?></p>
+        <p class="mt-2 max-w-[65ch] text-base leading-normal"><?= t('rot.error_api') ?></p>
         <button type="button" class="btn-pill mt-4" @click="cargar()"><?= t('rot.reintentar') ?></button></div></div>
   </div>
 
   <template x-if="r">
   <div>
-    <!-- PASO 1: estado hídrico -->
-    <section aria-labelledby="rot-p1" data-recorrido="2">
+    <!-- PASO 1: agua -->
+    <section class="rot-sec" aria-labelledby="rot-p1" data-recorrido="2">
       <h2 id="rot-p1" class="font-display text-3xl font-light sm:text-4xl"><?= t('rot.p1.h') ?></h2>
-      <p class="mt-3 max-w-2xl leading-relaxed"><?= t('rot.p1.intro') ?></p>
+      <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('rot.p1.frase') ?></p>
 
-      <div class="mt-6 grid gap-5 lg:grid-cols-2">
-        <!-- Pesos: barras de una sola magnitud, ordenadas, con valor escrito -->
+      <div class="mt-8 grid gap-6 lg:grid-cols-2">
         <div class="tarjeta bg-arena-50 p-6">
           <h3 class="font-display text-xl font-medium"><?= t('rot.p1.pesos') ?></h3>
-          <p class="mt-1 text-sm"><?= t('rot.p1.pesos_t') ?></p>
           <ul class="mt-5 space-y-4" role="list">
             <template x-for="k in ordenPesos" :key="k">
               <li>
                 <div class="flex items-baseline justify-between gap-3">
-                  <span class="text-sm font-medium" x-text="window.t('rot.ind.' + k)"></span>
+                  <span class="text-base font-medium" x-text="window.t('rot.ind.' + k)"></span>
                   <span class="font-display text-lg font-medium" x-text="pesoPct(k) + ' %'"></span>
                 </div>
                 <div class="mt-1 h-3 rounded-full bg-azul-900/10" role="img" :aria-label="window.t('rot.ind.' + k) + ': ' + pesoPct(k) + ' %'">
                   <div class="h-3 rounded-full bg-azul-700" :style="'width:' + pesoAncho(k) + '%'"></div>
                 </div>
-                <p class="mt-1 text-xs" x-text="window.t('rot.fte.' + k)"></p>
+                <p class="mt-1 text-sm leading-normal" x-text="window.t('rot.fte.' + k)"></p>
               </li>
             </template>
           </ul>
-          <p class="mt-5 text-xs"><?= t('rot.p1.suma') ?> <span x-text="sumaPesos() + ' %'"></span>. <?= t('rot.p1.calibrar') ?></p>
         </div>
 
-        <!-- Umbrales -->
         <div class="tarjeta bg-arena-50 p-6">
-          <h3 class="font-display text-xl font-medium"><?= t('rot.p1.umbrales') ?> <?= rot_info('balance') ?></h3>
-          <p class="mt-1 text-sm"><?= t('rot.p1.umbrales_t') ?></p>
+          <h3 class="font-display text-xl font-medium"><?= t('rot.p1.umbrales') ?></h3>
           <div class="mt-5 flex h-12 overflow-hidden rounded-2xl" role="img" :aria-label="window.t('rot.p1.umbrales')">
             <template x-for="s in tramos()" :key="s.k">
-              <div class="flex items-center justify-center gap-1 text-arena" :class="s.cls" :style="s.estilo + 'width:' + s.ancho + '%'">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="s.icono"></svg>
+              <div class="flex items-center justify-center text-arena" :class="s.cls" :style="s.estilo + 'width:' + s.ancho + '%'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="s.icono"></svg>
               </div>
             </template>
           </div>
-          <ul class="mt-4 space-y-2" role="list">
+          <ul class="mt-5 space-y-3" role="list">
             <template x-for="s in tramos()" :key="s.k">
-              <li class="flex items-start gap-3 text-sm">
-                <span class="mt-0.5 inline-block h-4 w-4 shrink-0 rounded" :class="s.cls" :style="s.estilo" aria-hidden="true"></span>
-                <span><strong class="font-medium" x-text="window.t('rot.est.' + s.k)"></strong>: <span x-text="s.desde + '–' + s.hasta"></span> <span class="opacity-80">(<span x-text="window.t('rot.est.' + s.k + '_t')"></span>)</span></span>
+              <li class="flex items-start gap-3 text-base leading-normal">
+                <span class="mt-1 inline-block h-4 w-4 shrink-0 rounded" :class="s.cls" :style="s.estilo" aria-hidden="true"></span>
+                <span><strong class="font-medium" x-text="window.t('rot.est.' + s.k)"></strong>: <span x-text="s.desde + '–' + s.hasta"></span> <span class="text-sm">(<span x-text="window.t('rot.est.' + s.k + '_t')"></span>)</span></span>
               </li>
             </template>
           </ul>
-          <p class="mt-3 text-xs"><?= t('rot.p1.indice') ?></p>
-        </div>
-
-        <!-- Cobertura y confianza -->
-        <div class="tarjeta bg-arena-50 p-6">
-          <h3 class="font-display text-xl font-medium"><?= t('rot.p1.conf') ?></h3>
-          <p class="mt-2 text-sm leading-relaxed"><?= t('rot.p1.cobertura') ?>
-            <strong class="font-medium" x-text="pct(r.cobertura_minima) + ' %'"></strong>. <?= t('rot.p1.cobertura_t') ?></p>
-          <dl class="mt-4 space-y-2 text-sm">
-            <div class="flex items-start gap-3"><dt class="min-w-[5.5rem] font-medium"><?= t('rot.conf.alta') ?></dt>
-              <dd><?= t('rot.p1.alta') ?> <strong class="font-medium" x-text="'≥ ' + pct(r.confianza.alta_cobertura) + ' %'"></strong> <?= t('rot.p1.y_datos') ?> <strong class="font-medium" x-text="r.confianza.frescura_dias"></strong> <?= t('rot.p1.dias') ?></dd></div>
-            <div class="flex items-start gap-3"><dt class="min-w-[5.5rem] font-medium"><?= t('rot.conf.media') ?></dt>
-              <dd><?= t('rot.p1.media') ?> <strong class="font-medium" x-text="'≥ ' + pct(r.confianza.media_cobertura) + ' %'"></strong></dd></div>
-            <div class="flex items-start gap-3"><dt class="min-w-[5.5rem] font-medium"><?= t('rot.conf.baja') ?></dt>
-              <dd><?= t('rot.p1.baja') ?></dd></div>
-          </dl>
-          <p class="mt-4 rounded-2xl bg-azul-900/10 px-4 py-3 text-sm"><?= t('rot.p1.insuf') ?></p>
-        </div>
-
-        <!-- Regla del arroz y sensor -->
-        <div class="tarjeta bg-arena-50 p-6">
-          <h3 class="font-display text-xl font-medium"><?= t('rot.p1.arroz') ?> <?= rot_info('sar') ?></h3>
-          <p class="mt-2 text-sm leading-relaxed"><?= t('rot.p1.arroz_t') ?></p>
-          <p class="mt-3 text-sm leading-relaxed"><?= t('rot.p1.arroz_salvo') ?></p>
-          <h3 class="mt-6 font-display text-xl font-medium"><?= t('rot.p1.sensor') ?></h3>
-          <p class="mt-2 text-sm leading-relaxed"><?= t('rot.p1.sensor_t') ?></p>
         </div>
       </div>
+
+      <details class="rot-mas mt-6">
+        <summary><svg class="rot-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><?= t('rot.mas') ?>: <?= t('rot.p1.mas') ?></summary>
+        <div class="mt-4 grid gap-6 md:grid-cols-3">
+          <div class="tarjeta bg-arena-50 p-6">
+            <h3 class="font-display text-lg font-medium"><?= t('rot.p1.conf') ?></h3>
+            <p class="mt-2 text-base leading-normal"><?= t('rot.p1.cobertura') ?> <strong class="font-medium" x-text="pct(r.cobertura_minima) + ' %'"></strong> <?= t('rot.p1.cobertura_t') ?></p>
+            <p class="mt-3 text-base leading-normal"><strong class="font-medium"><?= t('rot.conf.alta') ?>:</strong> <span x-text="'≥ ' + pct(r.confianza.alta_cobertura) + ' %'"></span> <?= t('rot.p1.y_datos') ?> <span x-text="r.confianza.frescura_dias"></span> <?= t('rot.p1.dias') ?>
+              <strong class="font-medium"><?= t('rot.conf.media') ?>:</strong> <span x-text="'≥ ' + pct(r.confianza.media_cobertura) + ' %'"></span>.</p>
+            <p class="mt-3 text-base leading-normal"><?= t('rot.p1.insuf') ?></p>
+          </div>
+          <div class="tarjeta bg-arena-50 p-6">
+            <h3 class="font-display text-lg font-medium"><?= t('rot.p1.arroz') ?> <?= rot_info('sar') ?></h3>
+            <p class="mt-2 text-base leading-normal"><?= t('rot.p1.arroz_t') ?></p>
+            <p class="mt-3 text-base leading-normal"><?= t('rot.p1.arroz_salvo') ?></p>
+          </div>
+          <div class="tarjeta bg-arena-50 p-6">
+            <h3 class="font-display text-lg font-medium"><?= t('rot.p1.sensor') ?></h3>
+            <p class="mt-2 text-base leading-normal"><?= t('rot.p1.sensor_t') ?></p>
+            <p class="mt-3 text-sm leading-normal"><?= t('rot.p1.suma') ?> <span x-text="sumaPesos() + ' %'"></span>. <?= t('rot.p1.calibrar') ?></p>
+          </div>
+        </div>
+      </details>
     </section>
 
-    <!-- PASO 2: reglas de rotación -->
-    <section aria-labelledby="rot-p2" data-recorrido="3">
+    <!-- PASO 2: reglas -->
+    <section class="rot-sec" aria-labelledby="rot-p2" data-recorrido="3">
       <h2 id="rot-p2" class="font-display text-3xl font-light sm:text-4xl"><?= t('rot.p2.h') ?></h2>
-      <p class="mt-3 max-w-2xl leading-relaxed"><?= t('rot.p2.intro') ?></p>
+      <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('rot.p2.frase') ?></p>
 
-      <div class="tarjeta mt-6 hidden overflow-hidden bg-arena-50 p-2 md:block">
-        <table class="w-full border-collapse text-left text-sm">
+      <div class="tarjeta mt-8 hidden bg-arena-50 p-2 md:block">
+        <table class="w-full border-collapse text-left text-base leading-normal">
           <caption class="sr-only"><?= t('rot.p2.h') ?></caption>
           <thead><tr class="border-b border-azul-900/20">
-            <th scope="col" class="px-4 py-3 font-medium"><?= t('rot.p2.cond') ?></th>
-            <th scope="col" class="px-4 py-3 font-medium"><?= t('rot.p2.sug') ?></th>
-            <th scope="col" class="px-4 py-3 font-medium"><?= t('rot.p2.porque') ?></th>
-            <th scope="col" class="px-4 py-3 font-medium"><?= t('rot.p2.fuente') ?></th>
+            <th scope="col" class="px-4 py-3 text-sm font-medium"><?= t('rot.p2.cond') ?></th>
+            <th scope="col" class="px-4 py-3 text-sm font-medium"><?= t('rot.p2.sug') ?></th>
+            <th scope="col" class="px-4 py-3 text-sm font-medium"><?= t('rot.p2.porque') ?></th>
           </tr></thead>
           <tbody>
             <template x-for="x in r.reglas_rotacion" :key="x.id">
               <tr class="border-b border-azul-900/10 align-top last:border-0">
-                <td class="px-4 py-3 leading-relaxed" x-text="x.condicion"></td>
+                <td class="px-4 py-3" x-text="x.condicion"></td>
                 <td class="px-4 py-3 font-medium" x-text="sugerencia(x)"></td>
-                <td class="px-4 py-3 leading-relaxed" x-text="x.porque"></td>
-                <td class="px-4 py-3 text-xs leading-relaxed"><span x-text="x.fuente_agronomica"></span> <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-tierra-700 px-2 py-0.5 text-arena"><?= t('rot.a_validar') ?></span></td>
+                <td class="px-4 py-3" x-text="x.porque"></td>
               </tr>
             </template>
           </tbody>
         </table>
       </div>
-      <ul class="mt-6 space-y-4 md:hidden" role="list">
+      <ul class="mt-8 space-y-4 md:hidden" role="list">
         <template x-for="x in r.reglas_rotacion" :key="x.id">
-          <li class="tarjeta bg-arena-50 p-5">
-            <p class="text-sm font-medium"><?= t('rot.p2.cond') ?></p>
-            <p class="leading-relaxed" x-text="x.condicion"></p>
-            <p class="mt-3 text-sm font-medium"><?= t('rot.p2.sug') ?></p>
-            <p class="font-medium" x-text="sugerencia(x)"></p>
-            <p class="mt-3 text-sm font-medium"><?= t('rot.p2.porque') ?></p>
-            <p class="text-sm leading-relaxed" x-text="x.porque"></p>
-            <p class="mt-3 text-xs leading-relaxed"><span x-text="x.fuente_agronomica"></span> <span class="inline-flex items-center gap-1 rounded-full bg-tierra-700 px-2 py-0.5 text-arena"><?= t('rot.a_validar') ?></span></p>
+          <li class="tarjeta bg-arena-50 p-6">
+            <p class="text-base leading-normal" x-text="x.condicion"></p>
+            <p class="mt-3 text-base font-medium leading-normal" x-text="'→ ' + sugerencia(x)"></p>
+            <p class="mt-2 text-base leading-normal" x-text="x.porque"></p>
           </li>
         </template>
       </ul>
-      <p class="mt-3 text-sm" x-show="hayCondicional()"><?= t('rot.p2.nota_cond') ?></p>
-      <p class="mt-4 max-w-2xl rounded-2xl bg-oliva-700 px-5 py-3 text-arena" x-text="r.aviso"></p>
+      <p class="mt-4 text-sm leading-normal" x-show="hayCondicional()"><?= t('rot.p2.nota_cond') ?></p>
+
+      <details class="rot-mas mt-6">
+        <summary><svg class="rot-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><?= t('rot.mas') ?>: <?= t('rot.p2.fuente') ?></summary>
+        <div class="tarjeta mt-4 bg-arena-50 p-6">
+          <ul class="space-y-2" role="list">
+            <template x-for="f in fuentesReglas()" :key="f">
+              <li class="flex flex-wrap items-center gap-2 text-base leading-normal"><span x-text="f"></span>
+                <span class="inline-flex min-h-[28px] items-center rounded-full bg-tierra-700 px-3 text-sm text-arena"><?= t('rot.a_validar') ?></span></li>
+            </template>
+          </ul>
+          <p class="mt-3 text-base leading-normal" x-text="r.aviso"></p>
+        </div>
+      </details>
     </section>
 
-    <!-- PASO 3: comparación de estrategias -->
-    <section aria-labelledby="rot-p3">
+    <!-- PASO 3: estrategias -->
+    <section class="rot-sec" aria-labelledby="rot-p3">
       <h2 id="rot-p3" class="font-display text-3xl font-light sm:text-4xl"><?= t('rot.p3.h') ?></h2>
-      <p class="mt-3 max-w-2xl leading-relaxed"><?= t('rot.p3.intro') ?></p>
-      <div class="mt-6 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+      <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('rot.p3.frase') ?></p>
+
+      <div class="mt-8 grid gap-6 lg:grid-cols-2">
         <div class="tarjeta bg-arena-50 p-6">
           <h3 class="font-display text-xl font-medium"><?= t('rot.p3.criterios') ?> <?= rot_info('nitrogeno') ?></h3>
-          <p class="mt-1 text-sm"><?= t('rot.p3.escala') ?></p>
-          <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <p class="mt-1 text-sm leading-normal"><?= t('rot.p3.escala') ?></p>
+          <ul class="mt-4 flex flex-wrap gap-2" role="list">
             <?php foreach ($criterios as $c): ?>
-              <div><dt class="font-medium"><?= t('rot.crit.' . $c) ?></dt><dd class="text-sm leading-relaxed"><?= t('rot.crit.' . $c . '_t') ?></dd></div>
+              <li class="inline-flex min-h-[36px] items-center rounded-full border-2 border-azul-900 px-4 text-base"><?= t('rot.crit.' . $c) ?></li>
             <?php endforeach; ?>
-          </dl>
-          <p class="mt-4 text-xs"><?= t('rot.p3.plagas') ?></p>
+          </ul>
         </div>
         <div class="tarjeta bg-arena-50 p-6">
           <h3 class="font-display text-xl font-medium"><?= t('rot.p3.puntaje') ?></h3>
-          <p class="mt-1 text-sm"><?= t('rot.p3.puntaje_t') ?></p>
           <ul class="mt-5 space-y-4" role="list">
             <template x-for="k in ['hidrico','rotacion','prioridades','restricciones']" :key="k">
               <li>
                 <div class="flex items-baseline justify-between gap-3">
-                  <span class="text-sm font-medium" x-text="window.t('rot.pun.' + k)"></span>
+                  <span class="text-base font-medium" x-text="window.t('rot.pun.' + k)"></span>
                   <span class="font-display text-lg font-medium" x-text="pct(r.puntaje_candidato[k]) + ' %'"></span>
                 </div>
                 <div class="mt-1 h-3 rounded-full bg-azul-900/10" role="img" :aria-label="window.t('rot.pun.' + k) + ': ' + pct(r.puntaje_candidato[k]) + ' %'">
@@ -211,129 +233,144 @@ require AV_RAIZ . '/frontend/partials/header.php';
           </ul>
         </div>
       </div>
-      <p class="mt-4 max-w-2xl text-sm"><?= t('rot.p3.ver_ficha') ?></p>
+
+      <details class="rot-mas mt-6">
+        <summary><svg class="rot-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><?= t('rot.mas') ?>: <?= t('rot.p3.mas') ?></summary>
+        <div class="tarjeta mt-4 bg-arena-50 p-6">
+          <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <?php foreach ($criterios as $c): ?>
+              <div><dt class="text-base font-medium"><?= t('rot.crit.' . $c) ?></dt><dd class="text-base leading-normal"><?= t('rot.crit.' . $c . '_t') ?></dd></div>
+            <?php endforeach; ?>
+          </dl>
+          <p class="mt-4 text-sm leading-normal"><?= t('rot.p3.plagas') ?> <?= t('rot.p3.ver_ficha') ?></p>
+        </div>
+      </details>
     </section>
 
-    <!-- Salud del suelo: cuatro tipos de cultivo -->
-    <section aria-labelledby="rot-suelo">
+    <!-- Salud del suelo -->
+    <section class="rot-sec" aria-labelledby="rot-suelo">
       <h2 id="rot-suelo" class="font-display text-3xl font-light sm:text-4xl"><?= t('rot.suelo.h') ?></h2>
-      <p class="mt-3 max-w-2xl leading-relaxed"><?= t('rot.suelo.intro') ?></p>
-      <div class="mt-6 grid gap-5 md:grid-cols-2">
+      <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('rot.suelo.frase') ?></p>
+      <div class="mt-8 grid gap-6 md:grid-cols-2">
         <?php foreach ($grupos as [$g, $path]): ?>
-          <article class="tarjeta bg-arena-50 p-6">
-            <div class="flex items-center gap-3">
-              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tierra-700 text-arena" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="<?= $path ?>"/></svg></span>
-              <h3 class="font-display text-xl font-medium"><?= t('rot.suelo.' . $g) ?></h3>
+          <details class="rot-mas tarjeta bg-arena-50 px-6 py-2">
+            <summary class="!min-h-[56px] font-display text-lg">
+              <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-tierra-700 text-arena" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="<?= $path ?>"/></svg></span>
+              <span class="flex-1"><?= t('rot.suelo.' . $g) ?></span>
+              <svg class="rot-chev shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="pb-4">
+              <p class="max-w-[65ch] text-base leading-normal"><?= t('rot.suelo.' . $g . '_t') ?></p>
+              <ul class="mt-3 flex flex-wrap gap-2" role="list">
+                <template x-for="c in grupo('<?= $g ?>')" :key="c.slug">
+                  <li class="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-azul-900/40 px-3 text-sm"><span class="font-medium" x-text="c.nombre"></span><span x-text="'· ' + c.dato"></span></li>
+                </template>
+              </ul>
+              <p class="mt-2 text-sm" x-show="grupo('<?= $g ?>').length === 0"><?= t('rot.suelo.ninguno') ?></p>
             </div>
-            <p class="mt-3 leading-relaxed"><?= t('rot.suelo.' . $g . '_t') ?></p>
-            <p class="mt-4 text-sm font-medium"><?= t('rot.suelo.ejemplos') ?></p>
-            <ul class="mt-2 flex flex-wrap gap-2" role="list">
-              <template x-for="c in grupo('<?= $g ?>')" :key="c.slug">
-                <li class="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-azul-900/30 px-3 text-sm"><span class="font-medium" x-text="c.nombre"></span><span class="opacity-80" x-text="'· ' + c.dato"></span></li>
-              </template>
-            </ul>
-            <p class="mt-2 text-sm" x-show="grupo('<?= $g ?>').length === 0"><?= t('rot.suelo.ninguno') ?></p>
-          </article>
+          </details>
         <?php endforeach; ?>
       </div>
-      <p class="mt-4 max-w-2xl text-sm"><?= t('rot.suelo.fuente') ?></p>
+      <p class="mt-4 max-w-[65ch] text-sm leading-normal"><?= t('rot.suelo.fuente') ?></p>
     </section>
 
-    <!-- Límites y qué NO reemplaza -->
-    <section aria-labelledby="rot-lim">
+    <!-- Límites -->
+    <section class="rot-sec" aria-labelledby="rot-lim">
       <h2 id="rot-lim" class="font-display text-3xl font-light sm:text-4xl"><?= t('rot.lim.h') ?></h2>
-      <div class="mt-6 grid gap-5 lg:grid-cols-2">
-        <div class="tarjeta bg-arena-50 p-6">
-          <h3 class="font-display text-xl font-medium"><?= t('rot.lim.limites') ?></h3>
-          <ul class="mt-3 space-y-3" role="list">
+      <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('rot.lim.frase') ?></p>
+      <div class="mt-8 grid gap-6 lg:grid-cols-2">
+        <details class="rot-mas tarjeta bg-arena-50 px-6 py-2">
+          <summary class="font-display text-lg"><span class="flex-1"><?= t('rot.lim.limites') ?></span><svg class="rot-chev shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul class="space-y-3 pb-4" role="list">
             <?php foreach (['dswx', 'retraso', 'power', 'imerg', 'gfs', 'reglas'] as $l): ?>
-              <li class="flex items-start gap-2 leading-relaxed"><svg class="mt-1 shrink-0 text-tierra-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg><span><?= t('rot.lim.' . $l) ?></span></li>
+              <li class="flex items-start gap-2 text-base leading-normal"><svg class="mt-1 shrink-0 text-tierra-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg><span><?= t('rot.lim.' . $l) ?></span></li>
             <?php endforeach; ?>
           </ul>
-        </div>
-        <div class="tarjeta bg-arena-50 p-6">
-          <h3 class="font-display text-xl font-medium"><?= t('rot.lim.no_reemplaza') ?></h3>
-          <ul class="mt-3 space-y-3" role="list">
+        </details>
+        <details class="rot-mas tarjeta bg-arena-50 px-6 py-2">
+          <summary class="font-display text-lg"><span class="flex-1"><?= t('rot.lim.no_reemplaza') ?></span><svg class="rot-chev shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul class="space-y-3 pb-4" role="list">
             <template x-for="(x, i) in (r.que_no_reemplaza || [])" :key="i">
-              <li class="flex items-start gap-2 leading-relaxed"><svg class="mt-1 shrink-0 text-azul-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg><span x-text="x"></span></li>
+              <li class="flex items-start gap-2 text-base leading-normal"><svg class="mt-1 shrink-0 text-azul-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg><span x-text="x"></span></li>
             </template>
           </ul>
-        </div>
+        </details>
       </div>
     </section>
   </div>
   </template>
 
-  <!-- PLANIFICADOR -->
-  <section aria-labelledby="rot-plan" data-recorrido="4">
+  <!-- PLANIFICADOR: el bloque destacado -->
+  <section class="on-dark rot-plan rounded-[28px] bg-azul-900 p-6 text-arena sm:rounded-[32px] sm:p-10" aria-labelledby="rot-plan" data-recorrido="4" style="margin-top:64px">
     <h2 id="rot-plan" class="font-display text-3xl font-light sm:text-4xl"><?= t('rot.plan.h') ?></h2>
-    <p class="mt-3 max-w-2xl leading-relaxed"><?= t('rot.plan.intro') ?></p>
+    <p class="mt-3 max-w-[65ch] text-base leading-normal sm:text-lg"><?= t('rot.plan.frase') ?></p>
 
-    <form class="tarjeta mt-6 grid gap-4 bg-arena-50 p-6 sm:grid-cols-[1fr_1fr_auto] sm:items-end" @submit.prevent="planificar()">
-      <div>
-        <label for="rot-parcela" class="text-sm font-medium"><?= t('rot.plan.parcela') ?></label>
-        <select id="rot-parcela" class="campo mt-1" x-model="sel.id" :disabled="!parcelas.length">
+    <form class="mt-8 grid gap-6" @submit.prevent="planificar()">
+      <div class="max-w-xl">
+        <label for="rot-parcela" class="text-base font-medium"><?= t('rot.plan.parcela') ?></label>
+        <select id="rot-parcela" class="campo mt-2" x-model="sel.id" :disabled="!parcelas.length">
           <template x-for="p in parcelas" :key="p.id"><option :value="String(p.id)" x-text="p.nombre"></option></template>
         </select>
       </div>
-      <div>
-        <label for="rot-prio" class="text-sm font-medium"><?= t('rot.plan.prioridad') ?></label>
-        <select id="rot-prio" class="campo mt-1" x-model="sel.prioridad">
-          <option value=""><?= t('rot.plan.prio_parcela') ?></option>
-          <template x-for="k in prioridades" :key="k"><option :value="k" x-text="window.t('rot.prio.' + k)"></option></template>
-        </select>
-      </div>
-      <button type="submit" class="btn-pill" :disabled="calc || !sel.id" :class="(calc || !sel.id) ? 'opacity-60' : ''"><span x-text="calc ? window.t('rot.plan.calculando') : window.t('rot.plan.ver')"></span></button>
+      <fieldset>
+        <legend class="text-base font-medium"><?= t('rot.plan.prioridad') ?></legend>
+        <div class="mt-2 flex flex-wrap gap-3" role="group">
+          <button type="button" class="rot-pt pill-toggle" :aria-pressed="sel.prioridad === '' ? 'true' : 'false'" @click="sel.prioridad = ''">
+            <svg x-show="sel.prioridad === ''" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><?= t('rot.plan.prio_parcela') ?></button>
+          <template x-for="k in prioridades" :key="k">
+            <button type="button" class="rot-pt pill-toggle" :aria-pressed="sel.prioridad === k ? 'true' : 'false'" @click="sel.prioridad = k">
+              <svg x-show="sel.prioridad === k" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span x-text="window.t('rot.prio.' + k)"></span></button>
+          </template>
+        </div>
+      </fieldset>
+      <div><button type="submit" class="btn-pill btn-pill-claro" :disabled="calc || !sel.id" :class="(calc || !sel.id) ? 'opacity-60' : ''"><span x-text="calc ? window.t('rot.plan.calculando') : window.t('rot.plan.ver')"></span></button></div>
     </form>
-    <p class="mt-3 text-sm" x-show="errParcelas" x-cloak><?= t('rot.plan.sin_parcelas') ?></p>
-    <p class="mt-3 flex items-start gap-2 text-sm" x-show="errCalc" x-cloak role="alert"><?= $aviso ?> <?= t('rot.plan.error') ?></p>
+    <p class="mt-4 text-base" x-show="errParcelas" x-cloak><?= t('rot.plan.sin_parcelas') ?></p>
+    <p class="mt-4 flex items-start gap-2 text-base" x-show="errCalc" x-cloak role="alert"><?= $aviso ?> <?= t('rot.plan.error') ?></p>
 
     <template x-if="res">
-      <div class="mt-6">
+      <div class="mt-10">
         <div class="flex items-center gap-3 rounded-2xl bg-tierra-700 px-5 py-3 text-arena" role="status">
           <svg class="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>
-          <p><strong class="font-medium"><?= t('sim.banner') ?></strong> <?= t('rot.plan.banner_t') ?></p>
+          <p class="text-base leading-normal"><strong class="font-medium"><?= t('sim.banner') ?></strong> <?= t('rot.plan.banner_t') ?></p>
         </div>
-        <p class="mt-4 font-display text-xl"><span x-text="res.parcela.nombre"></span></p>
-        <p class="mt-1 max-w-2xl" x-show="res.recomendacion.nombre_sugerido"><?= t('rot.plan.sugiere') ?> <strong class="font-medium" x-text="res.recomendacion.nombre_sugerido"></strong> · <span x-text="res.estado_hidrico.etiqueta"></span></p>
+        <p class="mt-6 font-display text-xl" x-text="res.parcela.nombre"></p>
+        <p class="mt-1 max-w-[65ch] text-base leading-normal" x-show="res.recomendacion.nombre_sugerido"><?= t('rot.plan.sugiere') ?> <strong class="font-medium" x-text="res.recomendacion.nombre_sugerido"></strong> · <span x-text="res.estado_hidrico.etiqueta"></span></p>
 
-        <div class="mt-5 grid gap-5 lg:grid-cols-2">
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
           <template x-for="(e, i) in res.estrategias" :key="i">
             <article class="tarjeta bg-arena-50 p-6">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-azul-700 px-3 text-sm font-medium text-arena" x-text="tipoTxt(e)"></span>
+                <span class="inline-flex min-h-[32px] items-center rounded-full bg-azul-700 px-3 text-sm font-medium text-arena" x-text="tipoTxt(e)"></span>
                 <span x-show="e.mejor_encaje" class="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-oliva-700 px-3 text-sm font-medium text-arena">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><?= t('rot.plan.mejor') ?></span>
               </div>
               <h3 class="mt-3 font-display text-lg font-medium leading-snug" x-text="e.nombre"></h3>
-              <p class="mt-1 text-sm" x-text="e.por_que"></p>
               <ol class="mt-4 space-y-3" role="list">
                 <template x-for="c in ciclosTop(e)" :key="c.n">
-                  <li class="rounded-2xl border border-azul-900/20 px-4 py-3">
+                  <li class="rounded-2xl border border-azul-900/25 px-4 py-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <p class="font-medium"><?= t('rot.plan.ciclo') ?> <span x-text="c.n"></span>: <span x-text="c.nombre"></span></p>
-                      <span x-show="c.nivel" class="inline-flex min-h-[28px] items-center gap-1 rounded-full px-2.5 text-xs font-medium" :class="nivelClase(c.nivel)">
+                      <p class="text-base font-medium"><?= t('rot.plan.ciclo') ?> <span x-text="c.n"></span>: <span x-text="c.nombre"></span></p>
+                      <span x-show="c.nivel" class="inline-flex min-h-[28px] items-center gap-1 rounded-full px-2.5 text-sm font-medium" :class="nivelClase(c.nivel)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x-html="nivelIcono(c.nivel)"></svg>
                         <span x-text="nivelTxt(c.nivel)"></span></span>
                     </div>
-                    <p class="mt-1 text-sm" x-show="c.siembra"><?= t('rot.plan.siembra') ?> <strong class="font-medium" x-text="fecha(c.siembra)"></strong> · <?= t('rot.plan.cosecha') ?> <span x-text="fecha(c.cosecha)"></span></p>
-                    <p class="mt-1 text-sm" x-show="!c.siembra && !sinFechas(e)"><?= t('rot.plan.fuera') ?></p>
-                    <p class="mt-1 text-sm" x-show="sinFechas(e)"><?= t('rot.plan.sin_fechas') ?></p>
+                    <p class="mt-1 text-base leading-normal" x-show="c.siembra"><?= t('rot.plan.siembra') ?> <strong class="font-medium" x-text="fecha(c.siembra)"></strong> · <?= t('rot.plan.cosecha') ?> <span x-text="fecha(c.cosecha)"></span></p>
+                    <p class="mt-1 text-sm leading-normal" x-show="!c.siembra && !sinFechas(e)"><?= t('rot.plan.fuera') ?></p>
+                    <p class="mt-1 text-sm leading-normal" x-show="sinFechas(e)"><?= t('rot.plan.sin_fechas') ?></p>
                   </li>
                 </template>
               </ol>
-              <p class="mt-3 text-sm"><?= t('rot.plan.encaje') ?>: <strong class="font-medium" x-text="encajePct(e) + ' %'"></strong></p>
+              <p class="mt-3 text-base"><?= t('rot.plan.encaje') ?>: <strong class="font-medium" x-text="encajePct(e) + ' %'"></strong></p>
             </article>
           </template>
         </div>
-
-        <p class="mt-5 text-sm" x-show="res.recomendacion.aviso" x-text="res.recomendacion.aviso"></p>
-        <p class="mt-4"><a :href="fichaUrl()" class="btn-pill btn-pill-claro"><?= t('rot.plan.ficha') ?> →</a></p>
+        <p class="mt-6"><a :href="fichaUrl()" class="enlace text-base"><?= t('rot.plan.ficha') ?> →</a></p>
       </div>
     </template>
   </section>
 
-  <p class="mt-10 max-w-2xl rounded-2xl bg-oliva-700 px-5 py-3 text-arena"><?= t('rot.validar_t') ?> <?= t('rot.validar') ?></p>
 </main>
 <?php require AV_RAIZ . '/frontend/partials/footer.php'; ?>

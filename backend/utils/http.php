@@ -17,6 +17,7 @@ function cors(): void
 
 function responderJson(array $datos, int $codigo = 200): void
 {
+    $datos = traducirEn($datos);
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
@@ -88,4 +89,34 @@ function avEscenario(): string
 {
     $e = $_GET['escenario'] ?? 'actual';
     return is_string($e) && in_array($e, ['actual', 'lluvias', 'crecida'], true) ? $e : 'actual';
+}
+
+/**
+ * Con lang=en, traduce recursivamente las cadenas fijas conocidas que algunos servicios devuelven solo en
+ * español (ver backend/config/traducciones_en.php). Con lang=es devuelve los datos tal cual.
+ */
+function traducirEn(array $datos): array
+{
+    if (($_GET['lang'] ?? 'es') !== 'en') {
+        return $datos;
+    }
+    static $dic = null;
+    $dic ??= require __DIR__ . '/../config/traducciones_en.php';
+    array_walk_recursive($datos, function (&$v) use ($dic) {
+        if (!is_string($v)) {
+            return;
+        }
+        if (isset($dic['exactas'][$v])) {
+            $v = $dic['exactas'][$v];
+            return;
+        }
+        if (preg_match('/^Parcela de ejemplo (\d+) · (.+)$/u', $v, $m)) {
+            $v = 'Example plot ' . $m[1] . ' · ' . ($dic['parcelas'][$m[2]] ?? $m[2]);
+            return;
+        }
+        if (preg_match('/^Parcela de ejemplo (\d+)$/u', $v, $m)) {
+            $v = 'Example plot ' . $m[1];
+        }
+    });
+    return $datos;
 }
