@@ -23,10 +23,10 @@
 | 4 Motor de rotación | ✅ estado hídrico, recomendación, 3+ estrategias; `api/recomendacion` |
 | 4B Innovación | ✅ calendario 52 semanas, zonas de restricción, plan de preparación, climatología IMERG |
 | 5 Interfaz | ✅ 9 vistas + pasada de diseño (DISENO.md), QA 375/768/1366 ES/EN sin errores de consola |
-| 6 Hardware | ✅ AR-001 guarda lecturas vía puente MQTT (`iniciar_puente.bat`); 🧑 falta altura, umbral y GPS |
+| 6 Hardware | ✅ cerrada: AR-001 guarda lecturas con el **puente en la nube** (Edge Function `puente-mqtt` + pg_cron cada minuto), sin laptop; `.bat` de respaldo; calibración cuando se instale en su lugar final |
 | 7 IA Gemini | ✅ `GeminiService` + `api/ia`, bloque «En palabras simples» y plan personalizado, respaldo sin IA |
-| 8 Extras | recortable |
-| 9 Cierre y entrega | ⏳ |
+| 8 Extras | ⏭️ saltada por decisión del equipo |
+| 9 Cierre y entrega | 🔄 checklist, preproceso, `docs/ENTREGA_SpaceApps.md`; **no** pasar a `main` sin confirmación |
 
 > El detalle cronológico de cada paso está en las secciones de abajo.
 
@@ -181,3 +181,19 @@ Al responder, marcar la casilla y anotar la decisión.
 - **Pruebas en el preview:** 18 análisis (9 parcelas × ES/EN) con IA y en caché (~1,5 s); las 4 parcelas con plan (1, 3, 6, 7) traen «Durante» encabezado por «No entrar en canales, ríos ni terrenos inundados». Parcela 7 EN: primer intento con 503 en los tres modelos → **plantilla sin romperse** (3,4 s); reintento → `flash-lite` OK y en caché. Escenario simulado → plantilla con su etiqueta.
 - **Fallo de IA probado en local** (clave inválida → 400, mismo camino que 429/503): ficha sin errores de consola, etiquetas «Template without AI» en el bloque y en el plan (`docs/capturas/ia_plantilla_en_*.png`). No pude reproducir un 429 en vivo: a esta hora `gemini-3.5-flash` vuelve a responder (la cuota se recuperó).
 - QA: 9 vistas × 3 anchos × ES/EN sin errores de consola ni desborde; interacciones del mapa OK; ficha, prototipos y mapa en el preview OK; tests del motor 4/4 OK; barrido EN de la API: solo nombres propios.
+
+## Fase 9 (2026-11-15)
+
+- Fase 6 cerrada: el ultrasónico funciona (999 = en reposo apuntando lejos); el puente ya guarda distancias reales. Calibración pendiente hasta la instalación final. Fase 8 saltada.
+- Checklist §15 (técnico): sin secretos en el historial ni archivos `.env`/secrets en git; sin logos de la NASA (favicon = gota propia); `php -l` limpio; las 10 rutas del preview abren sin login (200); pruebas de seguridad de Supabase 11/11 (la «RPC válida» dio 429 porque el puente del equipo había guardado hacía < 10 s, comportamiento correcto); 0 filas de prueba.
+- DOIs comprobados en NASA CMR y puestos en `docs/ENTREGA_SpaceApps.md` (inglés, con guion de video de 30 s).
+- **No pasar a producción (`main`) hasta que el equipo lo confirme.**
+
+## Puente en la nube (2026-11-15, antes de seguir la Fase 9)
+
+- **Puente principal = Edge Function `puente-mqtt`** (Supabase, Deno, `npm:mqtt` por `wss://broker.hivemq.com:8884`), `verify_jwt=false` con autenticación propia. **pg_cron** (`puente-mqtt`, `* * * * *`) la llama con `pg_net` y la cabecera `x-puente-secreto`. Código: `supabase/functions/puente-mqtt/index.ts`; SQL: `database/migraciones/puente_nube.sql`.
+- **Secretos en Supabase Vault** (decisión del equipo, porque no hay CLI ni token de acceso y la herramienta MCP de secretos mostraría el valor): `puente_cron_secret` generado en la base; `ar001_token` cargado con un script local sin imprimirlo (su sha256 coincide con `token_hash`). RPC `puente_verificar` solo para `service_role`.
+- Sin duplicados con el `.bat`: si hay una lectura de los últimos 30 s, la función se salta su turno; además la RPC mantiene 1 lectura cada 10 s.
+- **Prueba:** detuve el `.bat` (23:52) y en 5+ minutos la nube guardó 1 lectura por minuto (23:54, 23:55, 23:56, 23:57, 23:59; distancias reales 82–95 cm). Un turno (23:58) no recibió mensajes en 15 s → ahora los 15 s cuentan desde que conecta (v2, límite total 25 s). AR-001 «En línea» en el preview sin la laptop. 401 sin secreto o con secreto falso; 405 con GET.
+- Aviso del Security Advisor: `pg_net` instalado en `public` (el equipo rechazó moverlo a `extensions`); `registrar_lectura` ejecutable por anon (intencional, ya documentado).
+- El `.bat` sigue como respaldo (`docs/INTEGRACION_ESP01.md`).
