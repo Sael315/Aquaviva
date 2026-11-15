@@ -334,5 +334,17 @@
  "dp.usada_si": "✓ Usada en el cálculo del índice de su parcela.",
  "dp.usada_no": "No se usa en el cálculo (más de 2 horas sin lecturas o sin calibración).",
  "dp.ver_ficha": "Ver la ficha",
- "dp.ver_mapa": "Ver en el mapa"
+ "dp.ver_mapa": "Ver en el mapa",
+ "df.estatico": "Dato estático",
+ "df.dato": "Último dato real: {f}",
+ "df.fr_al_dia": "Al día",
+ "df.fr_retraso": "Retraso normal",
+ "df.fr_desactualizado": "Desactualizado",
+ "df.fr_estatico": "Estático",
+ "df.historial": "OPERA DSWx-S1 (historial para la climatología): desde {d}, {n} pasadas.",
+ "df.fecha_dato": "Fecha del dato",
+ "df.obtenido": "Obtenido",
+ "df.resolucion": "Resolución",
+ "df.frecuencia": "Actualización",
+ "df.enlace": "Ficha del producto"
 }

@@ -334,5 +334,17 @@
  "dp.usada_si": "✓ Used in its plot's index calculation.",
  "dp.usada_no": "Not used in the calculation (no readings for over 2 hours or no calibration).",
  "dp.ver_ficha": "View the plot page",
- "dp.ver_mapa": "View on the map"
+ "dp.ver_mapa": "View on the map",
+ "df.estatico": "Static data",
+ "df.dato": "Latest real data: {f}",
+ "df.fr_al_dia": "Up to date",
+ "df.fr_retraso": "Normal delay",
+ "df.fr_desactualizado": "Out of date",
+ "df.fr_estatico": "Static",
+ "df.historial": "OPERA DSWx-S1 (history for the climatology): since {d}, {n} passes.",
+ "df.fecha_dato": "Data date",
+ "df.obtenido": "Retrieved",
+ "df.resolucion": "Resolution",
+ "df.frecuencia": "Updates",
+ "df.enlace": "Product page"
 }

@@ -235,34 +235,33 @@ require AV_RAIZ . '/frontend/partials/header.php';
         <h2 id="dash-fr-t" class="sr-only"><?= t('dash.frescura') ?></h2>
         <h2 aria-hidden="true" class="font-display text-[clamp(1.5rem,3.5vw,2.25rem)] font-light"><?= t('dash.frescura') ?></h2>
         <p class="mt-2 max-w-[65ch] text-base leading-normal"><?= t('dash.frescura_intro') ?></p>
-        <div class="tarjeta mt-6 overflow-x-auto bg-arena-50">
-          <table class="dash-tabla w-full min-w-[28rem] text-base">
-            <thead><tr class="border-b border-azul-900/20 text-sm">
-              <th scope="col" class="font-medium"><?= t('dash.f.producto') ?></th>
-              <th scope="col" class="font-medium"><?= t('dash.f.dato') ?></th>
-              <th scope="col" class="font-medium"><?= t('dash.f.tipo') ?></th></tr></thead>
-            <tbody>
-              <tr class="bg-azul-700/10"><th colspan="3" scope="colgroup" class="text-sm font-medium"><?= t('dash.f.nasa') ?></th></tr>
-              <template x-for="f in nasa()" :key="f.producto">
-                <tr class="border-t border-azul-900/10">
-                  <th scope="row" class="font-medium" x-text="nProducto(f.producto)"></th>
-                  <td><span x-text="fechaCorta(f.ultimo_dato)"></span>
-                    <span class="block text-sm"><span x-show="f.producto === 'NASADEM'"><?= t('dash.f.estatico') ?> · </span><?= t('dash.f.obtenido') ?>: <span x-text="fechaHora(f.obtenido_en)"></span></span></td>
-                  <td x-text="tipoProducto(f.producto)"></td></tr>
-              </template>
-              <tr x-show="!nasa().length"><td colspan="3"><?= t('dash.f.sin') ?></td></tr>
-              <tr class="bg-azul-900/10"><th colspan="3" scope="colgroup" class="text-sm font-medium"><?= t('dash.f.noaa') ?></th></tr>
-              <template x-for="m in pronostico()" :key="m.modelo">
-                <tr class="border-t border-azul-900/10">
-                  <th scope="row" class="font-medium" x-text="nProducto(m.modelo)"></th>
-                  <td><?= t('dash.f.hasta') ?> <span x-text="fechaCorta(m.hasta)"></span>
-                    <span class="block text-sm"><?= t('dash.f.obtenido') ?>: <span x-text="fechaHora(m.obtenido_en)"></span></span></td>
-                  <td><?= t('dash.ft.pronosticado') ?></td></tr>
-              </template>
-              <tr x-show="!pronostico().length"><td colspan="3"><?= t('dash.f.sin') ?></td></tr>
-            </tbody>
-          </table>
-        </div>
+        <ul class="tarjeta mt-6 divide-y divide-azul-900/15 bg-arena-50 px-6">
+          <template x-for="f in fuentesDetalle()" :key="f.clave">
+            <li class="py-3">
+              <details class="df">
+                <summary class="flex min-h-[44px] cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <span><span class="df-flecha mr-2 inline-block w-4" aria-hidden="true"></span><strong class="font-medium" x-text="f.nombre"></strong>
+                    <span class="block pl-6 text-sm" x-text="f.frescura === 'estatico' ? t('df.estatico') : t('df.dato', { f: fechaCorta(f.ultimo_dato) })"></span></span>
+                  <span class="df-chip" :class="'df-' + f.frescura" x-text="t('df.fr_' + f.frescura)"></span>
+                </summary>
+                <div class="mt-3 grid gap-3 pl-0 text-sm leading-normal sm:pl-6">
+                  <ul class="grid gap-1" x-show="f.valores.length">
+                    <template x-for="v in f.valores" :key="v.donde"><li><span class="font-medium" x-text="v.donde"></span>: <span x-text="v.valor"></span></li></template>
+                  </ul>
+                  <p x-show="f.historial" x-text="f.historial ? t('df.historial', { d: f.historial.desde, n: f.historial.pasadas }) : ''"></p>
+                  <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                    <div><dt class="inline font-medium"><?= t('df.fecha_dato') ?>:</dt> <dd class="inline" x-text="fechaCorta(f.ultimo_dato) || '—'"></dd></div>
+                    <div><dt class="inline font-medium"><?= t('df.obtenido') ?>:</dt> <dd class="inline" x-text="fechaHora(f.obtenido_en) || '—'"></dd></div>
+                    <div><dt class="inline font-medium"><?= t('df.resolucion') ?>:</dt> <dd class="inline" x-text="f.resolucion"></dd></div>
+                    <div><dt class="inline font-medium"><?= t('df.frecuencia') ?>:</dt> <dd class="inline" x-text="f.frecuencia"></dd></div>
+                  </dl>
+                  <a class="enlace w-fit" :href="f.enlace" target="_blank" rel="noopener noreferrer"><?= t('df.enlace') ?></a>
+                </div>
+              </details>
+            </li>
+          </template>
+          <li class="py-3" x-show="!fuentesDetalle().length"><?= t('dash.f.sin') ?></li>
+        </ul>
         <p class="mt-4 text-base"><a class="enlace inline-flex min-h-[44px] items-center" href="<?= e(url('fuentes')) ?>"><?= t('dash.f.ver') ?></a></p>
       </section>
 

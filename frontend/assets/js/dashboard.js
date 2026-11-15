@@ -74,6 +74,7 @@
       parcelas: function () { return (this.d && this.d.parcelas) || []; },
       prototipos: function () { return (this.d && this.d.prototipos) || []; },
       nasa: function () { return (this.d && this.d.frescura && this.d.frescura.nasa) || []; },
+      fuentesDetalle: function () { return (this.d && this.d.frescura && this.d.frescura.detalle) || []; },
       pronostico: function () { return (this.d && this.d.frescura && this.d.frescura.pronostico) || []; },
       cultivosActuales: function () {
         var s = {};
