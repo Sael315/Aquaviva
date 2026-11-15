@@ -18,9 +18,17 @@ $cfg = [
     'api' => url('api/mapa', ['lang' => av_lang()]),
     'ficha' => url('parcela'),
     'calendario' => url('calendario'),
+    'reglas' => url('api/reglas', ['lang' => av_lang()]),
     'rios' => asset('geo/rios.geojson'),
     'aguaJson' => asset('geo/dswx_frecuencia.json'),
     'aguaPng' => asset('geo/dswx_frecuencia.png'),
+];
+
+$recorrido = [
+    ['main h1', 'rec.mapa.1.t', 'rec.mapa.1.x'],
+    ['section[aria-label] .m-seg', 'rec.mapa.2.t', 'rec.mapa.2.x'],
+    ['#mapa-el', 'rec.mapa.3.t', 'rec.mapa.3.x'],
+    ['.m-leyenda', 'rec.mapa.4.t', 'rec.mapa.4.x'],
 ];
 
 require AV_RAIZ . '/frontend/partials/head.php';

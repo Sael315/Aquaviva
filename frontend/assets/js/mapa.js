@@ -9,11 +9,6 @@
   // Categórica validada (validate_palette.js): par verde/magenta en zona 6-8 ΔE para daltonismo, por eso cada cultivo lleva pictograma propio.
   var COL_CULTIVO = { arroz: '#9A7414', platano: '#3F66C4', guineo: '#1E8A55', habichuela: '#B23C7E', maiz: '#0E8FA8', caupi: '#C4501F' };
   var COL_OTRO = '#5C6B73';
-  // Tolerancia al encharcamiento y a la sequía (1-5). Copia de backend/config/cultivos.php: estimación del equipo, a validar con técnicos.
-  var SENS = {
-    arroz: [5, 1], platano: [1, 2], guineo: [1, 2], habichuela: [1, 2], caupi: [2, 4], gandul: [2, 5],
-    maiz: [2, 3], yuca: [1, 5], batata: [1, 4], mucuna: [2, 4], barbecho: [3, 4]
-  };
   var VALVERDE = [[19.49, -71.19], [19.70, -70.92]];
   var BASES = {
     gris: {
@@ -80,7 +75,7 @@
     var suspendeUrl = false;
 
     return {
-      cfg: cfg, COL_ESTADO: COL_ESTADO, COL_REST: COL_REST, SENS: SENS,
+      cfg: cfg, COL_ESTADO: COL_ESTADO, COL_REST: COL_REST, SENS: {},
       cargando: true, error: false,
       capa: 'estado', vista: 'parcelas', base: 'gris', agua: false, aguaDisp: false, aguaMeta: null,
       cultivo: '', selId: null, hoja: 'med', escritorio: true,
@@ -94,7 +89,7 @@
         var fn = function (e) { self.escritorio = e.matches; setTimeout(function () { if (map) { map.invalidateSize(); } }, 60); };
         if (mq.addEventListener) { mq.addEventListener('change', fn); }
         this.leerUrl();
-        this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); });
+        this.$nextTick(function () { self.crearMapa(); self.cargar(); self.probarAgua(); self.cargarReglas(); });
       },
 
       leerUrl: function () {
@@ -209,6 +204,20 @@
             if (self.selId) { self.resaltar(); }
           });
         }).catch(function () { self.cargando = false; self.error = true; });
+      },
+
+      /* Sensibilidad al agua: api/reglas (cultivos.*.tolera_encharcamiento / tolera_sequia, escala 1-5) */
+      cargarReglas: function () {
+        var self = this;
+        fetch(cfg.reglas, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.cultivos) { return; }
+          var o = {};
+          Object.keys(j.cultivos).forEach(function (k) {
+            var c = j.cultivos[k];
+            if (c && c.tolera_encharcamiento != null && c.tolera_sequia != null) { o[k] = [c.tolera_encharcamiento, c.tolera_sequia]; }
+          });
+          self.SENS = o;
+        }).catch(function () { /* sin reglas: el panel dice «Información insuficiente» */ });
       },
 
       probarAgua: function () {
